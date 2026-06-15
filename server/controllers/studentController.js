@@ -88,267 +88,267 @@ import { getChangedFields } from "../utils/getChangedFields.js";
 // };
 // 🟢 Create new student (internship or project)
 export const createStudent = async (req, res) => {
-  try {
-    const { institution, category } = req.body;
-    console.log(req.body);
+    try {
+        const { institution, category } = req.body;
+        console.log(req.body);
 
-    // Generate prefix (TRY/NEX)
-    const prefix = institution === "nexus" ? "NEX" : "TRY";
+        // Generate prefix (TRY/NEX)
+        const prefix = institution === "nexus" ? "NEX" : "TRY";
 
-    // Get academic year (June to May) - NEXT year from June
-    const getAcademicYear = () => {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth() + 1; // January is 1, December is 12
+        // Get academic year (June to May) - NEXT year from June
+        const getAcademicYear = () => {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1; // January is 1, December is 12
 
-      // Academic year: June 2024 to May 2025 = "25" (NEXT year)
-      // Academic year: June 2025 to May 2026 = "26" (NEXT year)
-      if (month >= 6) {
-        // June to December - use NEXT year
-        return (year + 1).toString().slice(-2);
-      } else {
-        // January to May - use CURRENT year
-        return year.toString().slice(-2);
-      }
-    };
+            // Academic year: June 2024 to May 2025 = "25" (NEXT year)
+            // Academic year: June 2025 to May 2026 = "26" (NEXT year)
+            if (month >= 6) {
+                // June to December - use NEXT year
+                return (year + 1).toString().slice(-2);
+            } else {
+                // January to May - use CURRENT year
+                return year.toString().slice(-2);
+            }
+        };
 
-    const academicYear = getAcademicYear();
+        const academicYear = getAcademicYear();
 
-    // Find last entry with same prefix and academic year
-    const last = await Student.findOne({
-      formId: new RegExp(`^${prefix}${academicYear}`),
-    }).sort({ createdAt: -1 });
+        // Find last entry with same prefix and academic year
+        const last = await Student.findOne({
+            formId: new RegExp(`^${prefix}${academicYear}`),
+        }).sort({ createdAt: -1 });
 
-    let nextNumber = 1;
+        let nextNumber = 1;
 
-    if (last) {
-      // Extract the number part from formId (e.g., "TRY26001" -> 1)
-      const lastNumber = parseInt(last.formId.slice(5), 10); // Skip prefix(3) + year(2)
-      nextNumber = lastNumber + 1;
+        if (last) {
+            // Extract the number part from formId (e.g., "TRY26001" -> 1)
+            const lastNumber = parseInt(last.formId.slice(5), 10); // Skip prefix(3) + year(2)
+            nextNumber = lastNumber + 1;
+        }
+
+        // Format: TRY26001, NEX26001 (3-digit serial)
+        const formId = `${prefix}${academicYear}${String(nextNumber).padStart(
+            3,
+            "0"
+        )}`;
+
+        const newStudent = new Student({ ...req.body, formId });
+        await newStudent.save();
+
+        res.status(201).json({
+            success: true,
+            message: "Student registered successfully",
+            data: { formId },
+        });
+    } catch (err) {
+        console.error("❌ Error creating student:", err);
+        res.status(500).json({ success: false, message: "Server Error" });
     }
-
-    // Format: TRY26001, NEX26001 (3-digit serial)
-    const formId = `${prefix}${academicYear}${String(nextNumber).padStart(
-      3,
-      "0"
-    )}`;
-
-    const newStudent = new Student({ ...req.body, formId });
-    await newStudent.save();
-
-    res.status(201).json({
-      success: true,
-      message: "Student registered successfully",
-      data: { formId },
-    });
-  } catch (err) {
-    console.error("❌ Error creating student:", err);
-    res.status(500).json({ success: false, message: "Server Error" });
-  }
 };
 // 🟡 Get all students
 export const getStudents = async (req, res) => {
-  try {
-    const { category, institution } = req.query;
-    const filter = {};
-    if (category) filter.category = category;
-    if (institution) filter.institution = institution;
+    try {
+        const { category, institution } = req.query;
+        const filter = {};
+        if (category) filter.category = category;
+        if (institution) filter.institution = institution;
 
-    // Role-based filtering if necessary, but user said TL sees ALL.
-    // However, Staff should still see only theirs if they hit this?
-    // User specifically said "team lead want to see all students details"
-    // Staff "want to view their assigned project"
-    const { role, _id } = req.user || {};
-    if (role === "staff") {
-      filter["assignedStaff.staffId"] = _id;
+        // Role-based filtering if necessary, but user said TL sees ALL.
+        // However, Staff should still see only theirs if they hit this?
+        // User specifically said "team lead want to see all students details"
+        // Staff "want to view their assigned project"
+        const { role, _id } = req.user || {};
+        if (role === "staff") {
+            filter["assignedStaff.staffId"] = _id;
+        }
+
+        const students = await Student.find(filter).sort({ createdAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            count: students.length,
+            data: students,
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, message: "Server Error" });
     }
-
-    const students = await Student.find(filter).sort({ createdAt: -1 });
-
-    res.status(200).json({
-      success: true,
-      count: students.length,
-      data: students,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: "Server Error" });
-  }
 };
 
 // ... (existing getStudentById and updateStudent) ...
 
 // ✅ Update Project Progress (Percentage & Status)
 export const updateProjectProgress = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { percentage, status, message } = req.body;
-    const { name, _id } = req.user;
+    try {
+        const { id } = req.params;
+        const { percentage, status, message } = req.body;
+        const { name, _id } = req.user;
 
-    const student = await Student.findById(id);
-    if (!student) {
-      return res.status(404).json({ success: false, message: "Student not found" });
+        const student = await Student.findById(id);
+        if (!student) {
+            return res.status(404).json({ success: false, message: "Student not found" });
+        }
+
+        // Authorization check: Staff/TL must be assigned to this student
+        const isAssigned = student.assignedStaff.some(
+            (s) => s.staffId.toString() === _id.toString()
+        );
+        const isAdmin = ["admin", "superAdmin", "teamlead"].includes(req.user.role);
+
+        if (!isAssigned && !isAdmin) {
+            return res.status(403).json({ success: false, message: "Not authorized to update this project" });
+        }
+
+        if (percentage !== undefined) student.completionPercentage = percentage;
+        if (status) student.projectStatus = status;
+        if (message || percentage !== undefined) {
+            student.progressHistory.push({
+                message: message || `Updated progress to ${percentage}%`,
+                percentage: percentage ?? student.completionPercentage,
+                updatedBy: name,
+                updatedAt: new Date(),
+            });
+        }
+
+        await student.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Project progress updated successfully",
+            data: student,
+        });
+    } catch (err) {
+        console.error("❌ Error updating project progress:", err);
+        res.status(500).json({ success: false, message: "Server Error" });
     }
-
-    // Authorization check: Staff/TL must be assigned to this student
-    const isAssigned = student.assignedStaff.some(
-      (s) => s.staffId.toString() === _id.toString()
-    );
-    const isAdmin = ["admin", "superAdmin", "teamlead"].includes(req.user.role);
-
-    if (!isAssigned && !isAdmin) {
-      return res.status(403).json({ success: false, message: "Not authorized to update this project" });
-    }
-
-    if (percentage !== undefined) student.completionPercentage = percentage;
-    if (status) student.projectStatus = status;
-    if (message || percentage !== undefined) {
-      student.progressHistory.push({
-        message: message || `Updated progress to ${percentage}%`,
-        percentage: percentage ?? student.completionPercentage,
-        updatedBy: name,
-        updatedAt: new Date(),
-      });
-    }
-
-    await student.save();
-
-    res.status(200).json({
-      success: true,
-      message: "Project progress updated successfully",
-      data: student,
-    });
-  } catch (err) {
-    console.error("❌ Error updating project progress:", err);
-    res.status(500).json({ success: false, message: "Server Error" });
-  }
 };
 
 // routes/studentRoutes.js
 export const getStudentsByStaff = async (req, res) => {
-  try {
-    const staffId = req.user._id;
+    try {
+        const staffId = req.user._id;
 
-    const students = await Student.find({
-      "assignedStaff.staffId": staffId,
-    }).sort({ createdAt: -1 });
+        const students = await Student.find({
+            "assignedStaff.staffId": staffId,
+        }).sort({ createdAt: -1 });
 
-    res.status(200).json({
-      success: true,
-      count: students.length,
-      data: students,
-    });
-  } catch (err) {
-    console.error("❌ Error fetching staff students:", err);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
-  }
+        res.status(200).json({
+            success: true,
+            count: students.length,
+            data: students,
+        });
+    } catch (err) {
+        console.error("❌ Error fetching staff students:", err);
+        res.status(500).json({
+            success: false,
+            message: "Server Error",
+        });
+    }
 };
 
 // 🟠 Get student by ID
 export const getStudentById = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const student = await Student.findById(id);
-    if (!student)
-      return res
-        .status(404)
-        .json({ success: false, message: "Student not found" });
+    try {
+        const { id } = req.params;
+        const student = await Student.findById(id);
+        if (!student)
+            return res
+                .status(404)
+                .json({ success: false, message: "Student not found" });
 
-    res.status(200).json({ success: true, data: student });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: "Server Error" });
-  }
+        res.status(200).json({ success: true, data: student });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, message: "Server Error" });
+    }
 };
 
 // 🔵 Update student (with history)
 export const updateStudent = async (req, res) => {
-  try {
-    console.log(req.body);
+    try {
+        console.log(req.body);
 
-    const { id } = req.params;
-    console.log(id);
+        const { id } = req.params;
+        console.log(id);
 
-    const updatedData = req.body;
+        const updatedData = req.body;
 
-    const existing = await Student.findById(id);
-    if (!existing)
-      return res
-        .status(404)
-        .json({ success: false, message: "Student not found" });
+        const existing = await Student.findById(id);
+        if (!existing)
+            return res
+                .status(404)
+                .json({ success: false, message: "Student not found" });
 
-    const oldData = existing.toObject();
-    const changes = getChangedFields(oldData, updatedData);
+        const oldData = existing.toObject();
+        const changes = getChangedFields(oldData, updatedData);
 
-    if (Object.keys(changes).length === 0) {
-      return res
-        .status(200)
-        .json({
-          success: true,
-          message: "No changes detected",
-          data: existing,
+        if (Object.keys(changes).length === 0) {
+            return res
+                .status(200)
+                .json({
+                    success: true,
+                    message: "No changes detected",
+                    data: existing,
+                });
+        }
+
+        // Handle payment status update logic
+        if (updatedData.paymentInfo) {
+            const totalPaid =
+                updatedData.paymentInfo.totalPaid ?? existing.paymentInfo.totalPaid;
+            const fees = existing.fees;
+            updatedData.paymentStatus = totalPaid >= fees ? "completed" : "pending";
+            updatedData.paymentInfo.balance = fees - totalPaid;
+        }
+
+        const updated = await Student.findByIdAndUpdate(
+            id,
+            {
+                $set: updatedData,
+                $push: {
+                    history: {
+                        updatedBy: req.user?.email || "superadmin",
+                        updatedAt: new Date(),
+                        changes,
+                    },
+                },
+            },
+            { new: true, runValidators: true }
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Student updated successfully",
+            data: updated,
         });
+    } catch (err) {
+        console.error("❌ Error updating student:", err);
+        res.status(500).json({ success: false, message: "Server Error" });
     }
-
-    // Handle payment status update logic
-    if (updatedData.paymentInfo) {
-      const totalPaid =
-        updatedData.paymentInfo.totalPaid ?? existing.paymentInfo.totalPaid;
-      const fees = existing.fees;
-      updatedData.paymentStatus = totalPaid >= fees ? "completed" : "pending";
-      updatedData.paymentInfo.balance = fees - totalPaid;
-    }
-
-    const updated = await Student.findByIdAndUpdate(
-      id,
-      {
-        $set: updatedData,
-        $push: {
-          history: {
-            updatedBy: req.user?.email || "superadmin",
-            updatedAt: new Date(),
-            changes,
-          },
-        },
-      },
-      { new: true, runValidators: true }
-    );
-
-    res.status(200).json({
-      success: true,
-      message: "Student updated successfully",
-      data: updated,
-    });
-  } catch (err) {
-    console.error("❌ Error updating student:", err);
-    res.status(500).json({ success: false, message: "Server Error" });
-  }
 };
 
 // 🔴 Delete student
 export const deleteStudent = async (req, res) => {
-  console.log(".............", req.params);
+    console.log(".............", req.params);
 
-  try {
-    const { id } = req.params;
-    console.log(id);
+    try {
+        const { id } = req.params;
+        console.log(id);
 
-    const deleted = await Student.findByIdAndDelete(id);
-    if (!deleted)
-      return res
-        .status(404)
-        .json({ success: false, message: "Student not found" });
+        const deleted = await Student.findByIdAndDelete(id);
+        if (!deleted)
+            return res
+                .status(404)
+                .json({ success: false, message: "Student not found" });
 
-    res
-      .status(200)
-      .json({ success: true, message: "Student deleted successfully" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: "Server Error" });
-  }
+        res
+            .status(200)
+            .json({ success: true, message: "Student deleted successfully" });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, message: "Server Error" });
+    }
 };
 
 // for payment
@@ -419,204 +419,205 @@ export const deleteStudent = async (req, res) => {
 // };
 
 export const getstudentNamesById = async (req, res) => {
-  console.log("🔍 Query Params:", req.query);
+    console.log("🔍 Query Params:", req.query);
 
-  try {
-    const { id } = req.query;
+    try {
+        const { id } = req.query;
+        const trimmedId = id.trim();
 
-    if (!id) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide an ID (formId)",
-      });
+        if (!id) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide an ID (formId)",
+            });
+        }
+
+        // ✅ Search by formId (case-insensitive)
+        const students = await Student.find(
+            { $or: [ { formId: { $regex: new RegExp(`^${trimmedId}$`, "i") } }, { phone: trimmedId }, { "groupMembers.phone": trimmedId } ] },
+            {
+                name: 1,
+                groupMembers: 1,
+                formId: 1,
+                category: 1,
+                paymentInfo: 1,
+                college: 1,
+                fees: 1,
+                institution: 1,
+                projectName: 1,
+                _id: 0,
+                phone: 1,
+            }
+        );
+
+        console.log("📦 Students found:", students.length);
+
+        if (!students || students.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "No student found for the given formId",
+            });
+        }
+
+        const formatted = students.map((stu) => ({
+            formId: stu.formId,
+            institution: stu.institution,
+            category: stu.category,
+            phone: stu.phone || null,
+            studentName:
+                stu.category === "internship"
+                    ? stu.name
+                    : stu.groupMembers?.[0]?.name || "N/A",
+            projectName: stu.projectName || null,
+            college: stu.college,
+            fees: stu.fees,
+            balance: stu.paymentInfo?.balance ?? 0,
+            groupMembers: stu.groupMembers || [],
+        }));
+
+        res.status(200).json({
+            success: true,
+            data: formatted,
+        });
+    } catch (err) {
+        console.error("❌ Error fetching student by ID:", err);
+        res.status(500).json({
+            success: false,
+            message: "Server Error",
+        });
     }
-
-    // ✅ Search by formId (case-insensitive)
-    const students = await Student.find(
-      { formId: { $regex: new RegExp(`^${id}$`, "i") } },
-      {
-        name: 1,
-        groupMembers: 1,
-        formId: 1,
-        category: 1,
-        paymentInfo: 1,
-        college: 1,
-        fees: 1,
-        institution: 1,
-        projectName: 1,
-        _id: 0,
-        phone: 1,
-      }
-    );
-
-    console.log("📦 Students found:", students.length);
-
-    if (!students || students.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "No student found for the given formId",
-      });
-    }
-
-    const formatted = students.map((stu) => ({
-      formId: stu.formId,
-      institution: stu.institution,
-      category: stu.category,
-      phone: stu.phone || null,
-      studentName:
-        stu.category === "internship"
-          ? stu.name
-          : stu.groupMembers?.[0]?.name || "N/A",
-      projectName: stu.projectName || null,
-      college: stu.college,
-      fees: stu.fees,
-      balance: stu.paymentInfo?.balance ?? 0,
-      groupMembers: stu.groupMembers || [],
-    }));
-
-    res.status(200).json({
-      success: true,
-      data: formatted,
-    });
-  } catch (err) {
-    console.error("❌ Error fetching student by ID:", err);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
-  }
 };
 export const updateProjectStatus = async (req, res) => {
-  console.log(req.body, "rrrrrrrrrrrrrrrrrrrrrr");
+    console.log(req.body, "rrrrrrrrrrrrrrrrrrrrrr");
 
-  try {
-    const { id } = req.params; // Student ID (MongoDB _id or formId)
-    console.log(id);
-    
-    const { status } = req.body;
+    try {
+        const { id } = req.params; // Student ID (MongoDB _id or formId)
+        console.log(id);
 
-    if (!status) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a new project status",
-      });
+        const { status } = req.body;
+
+        if (!status) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a new project status",
+            });
+        }
+
+        // ✅ Validate allowed status values (optional but recommended)
+        const allowedStatuses = ["not started", "ongoing", "completed", "dropped"];
+        if (!allowedStatuses.includes(status.toLowerCase())) {
+            return res.status(400).json({
+                success: false,
+                message: `Invalid project status. Allowed: ${allowedStatuses.join(
+                    ", "
+                )}`,
+            });
+        }
+
+        // ✅ Find and update project status
+        const updated = await Student.findOneAndUpdate(
+            { _id: id }, // you can change to { formId: id } if you’re updating by formId
+            {
+                $set: { projectStatus: status },
+
+            },
+            { new: true }
+        );
+
+        if (!updated) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Project status updated successfully",
+            data: {
+                formId: updated.formId,
+                projectStatus: updated.status,
+            },
+        });
+    } catch (err) {
+        console.error("❌ Error updating project status:", err);
+        res.status(500).json({
+            success: false,
+            message: "Server Error",
+        });
     }
-
-    // ✅ Validate allowed status values (optional but recommended)
-    const allowedStatuses = ["not started", "ongoing", "completed", "dropped"];
-    if (!allowedStatuses.includes(status.toLowerCase())) {
-      return res.status(400).json({
-        success: false,
-        message: `Invalid project status. Allowed: ${allowedStatuses.join(
-          ", "
-        )}`,
-      });
-    }
-
-    // ✅ Find and update project status
-    const updated = await Student.findOneAndUpdate(
-      { _id: id }, // you can change to { formId: id } if you’re updating by formId
-      {
-        $set: { projectStatus:status },
-        
-      },
-      { new: true }
-    );
-
-    if (!updated) {
-      return res.status(404).json({
-        success: false,
-        message: "Student not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Project status updated successfully",
-      data: {
-        formId: updated.formId,
-        projectStatus: updated.status,
-      },
-    });
-  } catch (err) {
-    console.error("❌ Error updating project status:", err);
-    res.status(500).json({
-      success: false,
-      message: "Server Error",
-    });
-  }
 };
 
 // routes/studentRoutes.js
 export const assignStaffToStudent = async (req, res) => {
-  console.log(req.body);
-  
-  try {
-    const { studentId, staffIds } = req.body;
-    
-    if (!studentId || !staffIds || !Array.isArray(staffIds)) {
-      return res.status(400).json({
-        success: false,
-        message: "Student ID and staff IDs array are required"
-      });
+    console.log(req.body);
+
+    try {
+        const { studentId, staffIds } = req.body;
+
+        if (!studentId || !staffIds || !Array.isArray(staffIds)) {
+            return res.status(400).json({
+                success: false,
+                message: "Student ID and staff IDs array are required"
+            });
+        }
+
+        // Find the student
+        const student = await Student.findById(studentId);
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found"
+            });
+        }
+
+        // Get staff details
+        const staffMembers = await Staff.find({
+            _id: { $in: staffIds }
+        });
+
+        if (staffMembers.length !== staffIds.length) {
+            return res.status(404).json({
+                success: false,
+                message: "Some staff members not found"
+            });
+        }
+
+        // Prepare staff assignment data
+        const staffAssignments = staffMembers.map(staff => ({
+            staffId: staff._id,
+            staffName: staff.name,
+            staffEmployeeId: staff.employeeId,
+            assignedBy: req.user?.email || "system",
+            assignedAt: new Date()
+        }));
+
+        // Update student with assigned staff
+        const updatedStudent = await Student.findByIdAndUpdate(
+            studentId,
+            {
+                $push: {
+                    assignedStaff: { $each: staffAssignments }
+                },
+                projectStatus: 'assigned',
+
+            },
+            { new: true }
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Staff assigned successfully",
+            data: updatedStudent
+        });
+
+    } catch (err) {
+        console.error("❌ Error assigning staff:", err);
+        res.status(500).json({
+            success: false,
+            message: "Server Error"
+        });
     }
-
-    // Find the student
-    const student = await Student.findById(studentId);
-    if (!student) {
-      return res.status(404).json({
-        success: false,
-        message: "Student not found"
-      });
-    }
-
-    // Get staff details
-    const staffMembers = await Staff.find({ 
-      _id: { $in: staffIds } 
-    });
-
-    if (staffMembers.length !== staffIds.length) {
-      return res.status(404).json({
-        success: false,
-        message: "Some staff members not found"
-      });
-    }
-
-    // Prepare staff assignment data
-    const staffAssignments = staffMembers.map(staff => ({
-      staffId: staff._id,
-      staffName: staff.name,
-      staffEmployeeId: staff.employeeId,
-      assignedBy: req.user?.email || "system",
-      assignedAt: new Date()
-    }));
-
-    // Update student with assigned staff
-    const updatedStudent = await Student.findByIdAndUpdate(
-      studentId,
-      {
-        $push: { 
-          assignedStaff: { $each: staffAssignments }
-        },
-      projectStatus:'assigned',
-
-      },
-      { new: true }
-    );
-
-    res.status(200).json({
-      success: true,
-      message: "Staff assigned successfully",
-      data: updatedStudent
-    });
-
-  } catch (err) {
-    console.error("❌ Error assigning staff:", err);
-    res.status(500).json({ 
-      success: false, 
-      message: "Server Error" 
-    });
-  }
 };
 
 

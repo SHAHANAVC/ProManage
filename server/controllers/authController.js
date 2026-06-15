@@ -5,7 +5,7 @@
 // export const loginStaff = async (req, res) => {
 //   try {
 //     const { email, password } = req.body;
-    
+
 //     // Input validation
 //     if (!email || !password) {
 //       return res.status(400).json({ message: "Email and password required" });
@@ -61,9 +61,9 @@
 // export const refreshToken = async (req, res) => {
 //   try {
 //     const refreshToken = req.cookies.refreshToken;
-    
+
 //     console.log('🔍 Refresh token endpoint hit - Cookies:', req.cookies);
-    
+
 //     if (!refreshToken) {
 //       console.log('❌ No refresh token in cookies');
 //       return res.status(401).json({ message: "Refresh token required" });
@@ -72,13 +72,13 @@
 //     // Verify refresh token using service
 //     const decoded = tokenService.verifyRefreshToken(refreshToken);
 //     console.log('✅ Refresh token decoded:', decoded);
-    
+
 //     // Find staff with this refresh token
 //     const staff = await Staff.findOne({ 
 //       _id: decoded.id, 
 //       refreshToken: refreshToken 
 //     });
-    
+
 //     if (!staff) {
 //       console.log('❌ Staff not found with this refresh token');
 //       return res.status(401).json({ message: "Invalid refresh token" });
@@ -102,14 +102,14 @@
 
 //   } catch (error) {
 //     console.error('❌ Refresh token error:', error.message);
-    
+
 //     if (error.name === 'TokenExpiredError') {
 //       return res.status(401).json({ message: "Refresh token expired" });
 //     }
 //     if (error.name === 'JsonWebTokenError') {
 //       return res.status(401).json({ message: "Invalid refresh token" });
 //     }
-    
+
 //     res.status(500).json({ message: "Server error during token refresh" });
 //   }
 // };
@@ -117,7 +117,7 @@
 // export const logoutStaff = async (req, res) => {
 //   try {
 //     const refreshToken = req.cookies.refreshToken;
-    
+
 //     if (refreshToken) {
 //       try {
 //         const decoded = tokenService.verifyRefreshToken(refreshToken);
@@ -182,10 +182,10 @@
 
 // export const loginStaff = async (req, res) => {
 //   console.log(req.body,'authcontroll');
-  
+
 //   try {
 //     const { email, password } = req.body;
-    
+
 //     if (!email || !password) {
 //       return res.status(400).json({ message: "Email and password required" });
 //     }
@@ -247,9 +247,9 @@
 // export const refreshToken = async (req, res) => {
 //   try {
 //     const refreshToken = req.cookies.refreshToken;
-    
+
 //     console.log('🔄 Refresh token endpoint hit');
-    
+
 //     if (!refreshToken) {
 //       console.log('❌ No refresh token in cookies');
 //       return res.status(401).json({ message: "No refresh token" });
@@ -257,13 +257,13 @@
 
 //     // Verify refresh token
 //     const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-    
+
 //     // Find staff with this refresh token
 //     const staff = await Staff.findOne({ 
 //       _id: decoded.id, 
 //       refreshToken: refreshToken 
 //     });
-    
+
 //     if (!staff) {
 //       return res.status(401).json({ message: "Invalid refresh token" });
 //     }
@@ -297,7 +297,7 @@
 // export const logoutStaff = async (req, res) => {
 //   try {
 //     const refreshToken = req.cookies.refreshToken;
-    
+
 //     if (refreshToken) {
 //       try {
 //         const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
@@ -471,3 +471,15 @@ export const logoutStaff = async (req, res) => {
     res.status(500).json({ message: "Server error during logout" });
   }
 };
+// try {
+//   const staff = await Staff.findById(req.user.id).select('-password -refreshToken');
+//   if (!staff) {
+//     return res.status(404).json({ message: 'Staff not found' });
+//   }
+//   res.json({ staff });
+// } catch (err) {
+//   console.error(err);
+//   res.status(500).json({ message: 'Server error' });
+// }
+
+

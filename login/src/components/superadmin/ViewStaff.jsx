@@ -530,7 +530,7 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
               </div>
 
               {/* Table View - for screens 576px and above */}
-              <div className="d-none d-sm-block table-responsive">
+              <div className="d-none d-sm-block table-responsive" style={{ overflow: "visible" }}>
                 <Table hover variant="dark" className="mb-0 small">
                   <thead className="border-secondary">
                     <tr>

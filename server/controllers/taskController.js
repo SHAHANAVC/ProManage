@@ -63,7 +63,8 @@ export const getDashboardTasks = async (req, res) => {
 // ✅ Get all tasks (Admin view)
 export const getAllTasks = async (req, res) => {
   try {
-    const tasks = await Task.find().populate('assignedBy')
+    const tasks = await Task.find()
+      .populate('assignedBy', 'name email')
       .populate("assignedTo", "name email")
       .sort({ createdAt: -1 });
     res.status(200).json(tasks);
@@ -80,7 +81,9 @@ export const getTasksByStaff = async (req, res) => {
     console.log(req.params);
     
     const { staffId } = req.params;
-    const tasks = await Task.find({ assignedTo: staffId }).populate('assignedBy').sort({ createdAt: -1 });
+    const tasks = await Task.find({ assignedTo: staffId })
+      .populate('assignedBy', 'name email')
+      .sort({ createdAt: -1 });
     res.status(200).json(tasks);
   } catch (err) {
     res.status(500).json({ message: "Server error" });
@@ -134,7 +137,7 @@ export const updateTaskProgress = async (req, res) => {
     }
     // Add daily message
     if (message) {
-      task.progressUpdates.push({ message });
+      task.progressUpdates.push({ message, status: status || task.status });
     }
   // Update status if provided
     if (status) {

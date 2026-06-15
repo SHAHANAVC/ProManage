@@ -21,6 +21,8 @@ const paymentSchema = new Schema({
   paymentDate: { type: Date, default: Date.now }, 
   staffemail: { type: String, required: true },
   staffname: { type: String, required: true },
+  fees: { type: Number },
+  balance: { type: Number },
 
 });
 

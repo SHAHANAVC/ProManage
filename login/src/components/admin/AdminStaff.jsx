@@ -5,6 +5,7 @@ import {
 } from 'react-bootstrap';
 import StaffRegistrationForm from './StaffRegistraionForm'; // Adjust import path as needed
 import api from '../../api';
+import { SkeletonTableRows } from './SkeletonLoader';
 
 const AdminStaff = () => {
   const [staffMembers, setStaffMembers] = useState([]);
@@ -19,6 +20,7 @@ const AdminStaff = () => {
   const [itemsPerPage] = useState(8);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   // Departments, designations, qualifications arrays
   const departments = [
@@ -128,18 +130,17 @@ const AdminStaff = () => {
 
   useEffect(()=>{fetchStaffs()},[])
 
-  const fetchStaffs = async ()=>{
-    try{
-    const reqres = await api.get('/staff/all')
-    console.log(reqres);
-    setStaffMembers(reqres.data.staff);
-    }
-    catch(e){
+  const fetchStaffs = async () => {
+    try {
+      setLoading(true);
+      const reqres = await api.get('/staff/all');
+      setStaffMembers(reqres.data.staff);
+    } catch(e) {
       console.log(e);
-      
+    } finally {
+      setLoading(false);
     }
-
-    }
+  }
 
 
 
@@ -336,7 +337,9 @@ const AdminStaff = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {currentStaff.length > 0 ? (
+                  {loading ? (
+                    <SkeletonTableRows rows={8} cols={5} />
+                  ) : currentStaff.length > 0 ? (
                     currentStaff.map((staff) => (
                       <tr key={staff.id} className="align-middle">
                         <td className="border-secondary">
@@ -419,7 +422,7 @@ const AdminStaff = () => {
                         </td> */}
                       </tr>
                     ))
-                  ) : (
+                  ) : !loading ? (
                     <tr>
                       <td colSpan="7" className="text-center py-4 border-secondary">
                         <i className="bi bi-people fs-1 text-secondary d-block mb-2"></i>
@@ -430,7 +433,7 @@ const AdminStaff = () => {
                         </small>
                       </td>
                     </tr>
-                  )}
+                  ) : null}
                 </tbody>
               </Table>
             </div>

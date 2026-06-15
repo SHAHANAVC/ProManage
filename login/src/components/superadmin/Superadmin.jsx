@@ -22,6 +22,7 @@ import SuperadminStudent from "./SuperadminStudent";
 // import StaffRegistration from "../StaffRegistration";
 import { useAuth } from "../../context/AuthContext"; 
 import SuperadminTasks from "./SuperadminTasks";
+import SuperAdminProfile from "./SuperAdminProfile";
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activePage, setActivePage] = useState("dashboard");
@@ -38,6 +39,8 @@ const { auth, logout } = useAuth()
         // case "settings":
       case "tasks":
         return <SuperadminTasks userData={userData}/>
+      case "profile":
+        return <SuperAdminProfile userData={auth.user} />;
       // case "reports":
         // Return a placeholder or actual component
         return (
@@ -84,6 +87,7 @@ const handleLogout = async () => {
     { key: "students", label: "Students", icon: "people" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "payment", label: "Payment", icon: "credit-card" },
+    { key: "profile", label: "Profile", icon: "person" },
     // { key: "reports", label: "Reports", icon: "graph-up" },
     // { key: "settings", label: "Settings", icon: "gear" },
   ];
@@ -243,27 +247,29 @@ const handleLogout = async () => {
             </Dropdown> */}
 
             {/* Desktop Navigation Items */}
-            {/* <div className="d-none d-lg-flex align-items-center">
+            <div className="d-none d-lg-flex align-items-center">
               <Dropdown align="end">
                 <Dropdown.Toggle
                   variant="outline-light"
                   id="dropdown-user"
                   className="d-flex align-items-center ms-2"
                 >
-                  <img
-                    src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face"
-                    alt="User"
-                    className="rounded-circle me-2"
-                    style={{
-                      width: "32px",
-                      height: "32px",
-                      objectFit: "cover",
-                    }}
-                  />
-                  <span>superadmin</span>
+                  <span className="text-white me-2" style={{fontWeight:'600'}}>{auth.user.name?.charAt(0).toUpperCase()}</span>
+                  <span className="text-white">{auth.user.name}</span>
                 </Dropdown.Toggle>
 
                 <Dropdown.Menu className="custom-dropdown">
+                  <Dropdown.Item
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNavigation("profile");
+                    }}
+                    className="text-dark"
+                  >
+                    <i className="bi bi-person me-2"></i>
+                    Profile
+                  </Dropdown.Item>
                   <Dropdown.Item
                     href="#"
                     onClick={(e) => {
@@ -276,13 +282,13 @@ const handleLogout = async () => {
                     Settings
                   </Dropdown.Item>
                   <Dropdown.Divider />
-                  <Dropdown.Item href="#logout" className="text-dark">
+                  <Dropdown.Item href="#logout" className="text-dark" onClick={handleLogout}>
                     <i className="bi bi-box-arrow-right me-2"></i>
                     Sign Out
                   </Dropdown.Item>
                 </Dropdown.Menu>
               </Dropdown>
-            </div> */}
+            </div>
           </Container>
         </Navbar>
 

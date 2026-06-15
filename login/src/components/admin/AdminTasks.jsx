@@ -13,6 +13,7 @@ import {
   Spinner,
 } from "react-bootstrap";
 import api from "../../api";
+import { SkeletonStatCards, SkeletonTableRows } from "./SkeletonLoader";
 
 function AdminTasks({userData}) {
   const [tasks, setTasks] = useState([]);
@@ -75,6 +76,7 @@ function AdminTasks({userData}) {
         description: "",
         assignedTo: "",
         deadline: "",
+        assignedBy: userData.id,
       });
       fetchData();
     } catch (error) {
@@ -117,14 +119,6 @@ function AdminTasks({userData}) {
     }
   };
 
-  if (loading) {
-    return (
-      <Container fluid className="d-flex justify-content-center align-items-center" style={{ minHeight: "50vh" }}>
-        <Spinner animation="border" variant="light" />
-        <span className="text-white ms-3">Loading tasks...</span>
-      </Container>
-    );
-  }
 
   return (
     <Container fluid>
@@ -163,7 +157,7 @@ function AdminTasks({userData}) {
               <div className="d-flex justify-content-between">
                 <div>
                   <h6 className="card-title text-white">Total Tasks</h6>
-                  <h3 className="mb-0">{tasks.length}</h3>
+                  <h3 className="mb-0">{loading ? "—" : tasks.length}</h3>
                 </div>
                 <div className="align-self-center">
                   <i className="bi bi-list-task text-primary" style={{ fontSize: "1.5rem" }}></i>
@@ -247,75 +241,79 @@ function AdminTasks({userData}) {
                     </tr>
                   </thead>
                   <tbody>
-                    {tasks.map((task) => {
-                      const overdue = isOverdue(task.deadline, task.status);
-                      return (
-                        <tr key={task._id} className={overdue ? "table-warning" : ""}>
-                          <td>
-                            <div>
-                              <strong>{task.title}</strong>
-                              {overdue && (
-                                <Badge bg="warning" text="dark" className="ms-2">
-                                  Overdue
+                    {loading ? (
+                      <SkeletonTableRows rows={6} cols={7} />
+                    ) : (
+                      <>
+                        {tasks.map((task) => {
+                          const overdue = isOverdue(task.deadline, task.status);
+                          return (
+                            <tr key={task._id} className={overdue ? "table-warning" : ""}>
+                              <td>
+                                <div>
+                                  <strong>{task.title}</strong>
+                                  {overdue && (
+                                    <Badge bg="warning" text="dark" className="ms-2">
+                                      Overdue
+                                    </Badge>
+                                  )}
+                                </div>
+                                <small className="text-white">{task.description.substring(0, 50)}...</small>
+                              </td>
+                              <td>
+                                {task.assignedTo && (
+                                  <Badge bg="light" text="dark">
+                                    {task.assignedTo.name}
+                                  </Badge>
+                                )}
+                              </td>
+                              <td>
+                                <Badge bg="light" text="dark">
+                                  {task.assignedBy?.email || "Admin"}
                                 </Badge>
-                              )}
-                            </div>
-                            <small className="text-white">{task.description.substring(0, 50)}...</small>
-                          </td>
-                          <td>
-                            {task.assignedTo && (
-                              <Badge bg="light" text="dark">
-                                {task.assignedTo.name}
-                              </Badge>
-                            )}
-                          </td>
-                          <td>
-                            {task.assignedBy && (
-                              <Badge bg="light" text="dark">
-                                {task.assignedBy.email}
-                              </Badge>
-                            )}
-                          </td>
-                          <td>
-                            <div>{new Date(task.dueDate).toLocaleDateString()}</div>
-                            <small className={overdue ? "text-warning" : "text-white"}>
-                              {overdue ? "Past due" : "Due"}
-                            </small>
-                          </td>
-                          <td>{getStatusBadge(task.status)}</td>
-                          <td>
-                            <Badge bg="info">
-                              {task.updates ? task.updates.length : 0} updates
-                            </Badge>
-                          </td>
-                          <td>
-                            <div className="d-flex gap-1 flex-wrap">
-                              <Button
-                                size="sm"
-                                variant="outline-info"
-                                onClick={() => viewTaskDetails(task)}
-                              >
-                                <i className="bi bi-eye"></i>
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline-danger"
-                                onClick={() => deleteTask(task._id)}
-                              >
-                                <i className="bi bi-trash"></i>
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {tasks.length === 0 && (
-                      <tr>
-                        <td colSpan="6" className="text-center py-4">
-                          <i className="bi bi-inbox display-4 text-white d-block mb-2"></i>
-                          <span className="text-white">No tasks assigned yet</span>
-                        </td>
-                      </tr>
+                              </td>
+                              <td>
+                                <div>{new Date(task.dueDate).toLocaleDateString()}</div>
+                                <small className={overdue ? "text-warning" : "text-white"}>
+                                  {overdue ? "Past due" : "Due"}
+                                </small>
+                              </td>
+                              <td>{getStatusBadge(task.status)}</td>
+                              <td>
+                                <Badge bg="info">
+                                  {task.progressUpdates ? task.progressUpdates.length : 0} updates
+                                </Badge>
+                              </td>
+                              <td>
+                                <div className="d-flex gap-1 flex-wrap">
+                                  <Button
+                                    size="sm"
+                                    variant="outline-info"
+                                    onClick={() => viewTaskDetails(task)}
+                                  >
+                                    <i className="bi bi-eye"></i>
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline-danger"
+                                    onClick={() => deleteTask(task._id)}
+                                  >
+                                    <i className="bi bi-trash"></i>
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {tasks.length === 0 && (
+                          <tr>
+                            <td colSpan="7" className="text-center py-4">
+                              <i className="bi bi-inbox display-4 text-white d-block mb-2"></i>
+                              <span className="text-white">No tasks assigned yet</span>
+                            </td>
+                          </tr>
+                        )}
+                      </>
                     )}
                   </tbody>
                 </Table>

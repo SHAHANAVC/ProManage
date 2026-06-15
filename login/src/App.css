@@ -355,7 +355,10 @@ a{
   color: white !important;
 }
 /* .....................................payment styles............................................................. */
-/* Add these styles to your existing CSS */
+.modal-header .btn-close {
+  filter: invert(1);
+}
+
 
 /* Payment specific styles */
 .payment-card {

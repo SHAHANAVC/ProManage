@@ -10,6 +10,10 @@ const progressSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    status: {
+      type: String,
+      default: "Ongoing",
+    },
   },
   { _id: false }
 );

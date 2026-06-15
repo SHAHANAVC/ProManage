@@ -1240,6 +1240,8 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
      dateOfJoining: student?.dateOfJoining ? student.dateOfJoining.split("T")[0] : '',
     fees: student?.fees || '',
     technology: student?.technology || '',
+  leaderName: student?.leaderName || '',
+
     projectName: student?.projectName || '',
     department: student?.department || '',
     modeOfCourse: student?.modeOfCourse || '',
@@ -1572,8 +1574,8 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
     if (!formData.college) newErrors.college = 'College name is required';
     if (!formData.dateOfJoining) newErrors.dateOfJoining = 'Date of joining is required';
     if (!formData.fees) newErrors.fees = 'Fees is required';
-    if (!formData.technology) newErrors.technology = 'Technology is required';
-    if (!formData.projectName) newErrors.projectName = 'Project name is required';
+    // if (!formData.technology) newErrors.technology = 'Technology is required';
+    // if (!formData.projectName) newErrors.projectName = 'Project name is required';
     if (!formData.modeOfCourse) newErrors.modeOfCourse = 'Mode of course required';
     if (!formData.department) newErrors.department = 'Department is required';
 
@@ -1604,6 +1606,7 @@ if (!member.phone) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setApiError('');
+    console.log(formData,'ppppppppppppp');
     
     if (validateForm()) {
       setIsLoading(true);
@@ -1647,6 +1650,7 @@ if (!member.phone) {
         institution: '',
         college: '',
         dateOfJoining: '',
+        leaderName:" ",
         fees: '',
         technology: '',
         projectName: '',
@@ -1675,7 +1679,7 @@ if (!member.phone) {
               {student ? 'Edit Again' : 'Add Another Student'}
             </Button>
             {onCancel && (
-              <Button variant="secondary" onClick={onCancel}>
+              <Button variant="secondary " onClick={onCancel}>
                 Close
               </Button>
             )}
@@ -1788,126 +1792,6 @@ if (!member.phone) {
               )}
             </Form.Group>
           </Col>
-
-          {/* Rest of your form fields with disabled={isLoading} added */}
-          <Col md={6}>
-            <Form.Group>
-              <Form.Label>Date of Joining *</Form.Label>
-              <Form.Control
-                type="date"
-                name="dateOfJoining"
-                value={formData.dateOfJoining}
-                onChange={handleChange}
-                isInvalid={!!errors.dateOfJoining}
-                className="bg-dark text-white"
-                disabled={isLoading}
-              />
-              <Form.Control.Feedback type="invalid">
-                {errors.dateOfJoining}
-              </Form.Control.Feedback>
-            </Form.Group>
-          </Col>
-
-          <Col md={6}>
-            <Form.Group>
-              <Form.Label>Fees *</Form.Label>
-              <Form.Control
-                type="number"
-                name="fees"
-                value={formData.fees}
-                onChange={handleChange}
-                isInvalid={!!errors.fees}
-                className="bg-dark text-white"
-                placeholder="Enter fees amount"
-                disabled={isLoading}
-              />
-              <Form.Control.Feedback type="invalid">
-                {errors.fees}
-              </Form.Control.Feedback>
-            </Form.Group>
-          </Col>
-
-          <Col md={6}>
-            <Form.Group>
-              <Form.Label>Technology *</Form.Label>
-              <Form.Control
-                type="text"
-                name="technology"
-                value={formData.technology}
-                onChange={handleChange}
-                isInvalid={!!errors.technology}
-                className="bg-dark text-white"
-                placeholder="Enter technology stack"
-                disabled={isLoading}
-              />
-              <Form.Control.Feedback type="invalid">
-                {errors.technology}
-              </Form.Control.Feedback>
-            </Form.Group>
-          </Col>
-
-          <Col md={6}>
-            <Form.Group>
-              <Form.Label>Project Category *</Form.Label>
-              <Form.Select
-                name="pcategory"
-                value={formData.pcategory}
-                onChange={handleChange}
-                isInvalid={!!errors.pcategory}
-                className="bg-dark text-white"
-                placeholder="Enter project category"
-                disabled={isLoading}
-              >
-                <option value="">Select Project Category</option>
-                <option value="cs">CS</option>
-                <option value="ec">EC</option>
-                </Form.Select>
-              <Form.Control.Feedback type="invalid">
-                {errors.pcategory}
-              </Form.Control.Feedback>
-            </Form.Group>
-          </Col>
-{/* 
-          <Col md={6}>
-            <Form.Group>
-              <Form.Label>Institution *</Form.Label>
-              <Form.Select
-                name="institution"
-                value={formData.institution}
-                onChange={handleChange}
-                isInvalid={!!errors.institution}
-                className="bg-dark text-white"
-                disabled={isLoading || !!student}
-              >
-                <option value="">Select Institution</option>
-                <option value="nexus">Nexus</option>
-                <option value="trycode">Trycode</option>
-              </Form.Select>
-              <Form.Control.Feedback type="invalid">
-                {errors.institution}
-              </Form.Control.Feedback>
-            </Form.Group>
-          </Col> */}
-
-          <Col md={6}>
-            <Form.Group>
-              <Form.Label>Project Name *</Form.Label>
-              <Form.Control
-                type="text"
-                name="projectName"
-                value={formData.projectName}
-                onChange={handleChange}
-                isInvalid={!!errors.projectName}
-                className="bg-dark text-white"
-                placeholder="Enter project name"
-                disabled={isLoading}
-              />
-              <Form.Control.Feedback type="invalid">
-                {errors.projectName}
-              </Form.Control.Feedback>
-            </Form.Group>
-          </Col>
-
           <Col md={6}>
             <Form.Group className="position-relative">
               <Form.Label>Department *</Form.Label>
@@ -1988,6 +1872,145 @@ if (!member.phone) {
             </Form.Group>
           </Col>
 
+{/* leadename */}
+<Col md={6}>
+   <Form.Group>
+              <Form.Label>Leader Name *</Form.Label>
+              <Form.Control
+                type="text"
+                name="leaderName"
+                value={formData.leaderName}
+                onChange={handleChange}
+                isInvalid={!!errors.leaderName}
+                className="bg-dark text-white"
+                placeholder="Enter leader name"
+                disabled={isLoading}
+              />
+              <Form.Control.Feedback type="invalid">
+                {errors.leaderName}
+              </Form.Control.Feedback>
+            </Form.Group>
+</Col>
+          {/* Rest of your form fields with disabled={isLoading} added */}
+          <Col md={6}>
+            <Form.Group>
+              <Form.Label>Date of Joining *</Form.Label>
+              <Form.Control
+                type="date"
+                name="dateOfJoining"
+                value={formData.dateOfJoining}
+                onChange={handleChange}
+                isInvalid={!!errors.dateOfJoining}
+                className="bg-dark text-white"
+                disabled={isLoading}
+              />
+              <Form.Control.Feedback type="invalid">
+                {errors.dateOfJoining}
+              </Form.Control.Feedback>
+            </Form.Group>
+          </Col>
+
+          <Col md={6}>
+            <Form.Group>
+              <Form.Label>Fees *</Form.Label>
+              <Form.Control
+                type="number"
+                name="fees"
+                value={formData.fees}
+                onChange={handleChange}
+                isInvalid={!!errors.fees}
+                className="bg-dark text-white"
+                placeholder="Enter fees amount"
+                disabled={isLoading}
+              />
+              <Form.Control.Feedback type="invalid">
+                {errors.fees}
+              </Form.Control.Feedback>
+            </Form.Group>
+          </Col>
+
+          <Col md={6}>
+            <Form.Group>
+              <Form.Label>Technology *</Form.Label>
+              <Form.Control
+                type="text"
+                name="technology"
+                value={formData.technology}
+                onChange={handleChange}
+                // isInvalid={!!errors.technology}
+                className="bg-dark text-white"
+                placeholder="Enter technology stack"
+                disabled={isLoading}
+              />
+              <Form.Control.Feedback type="invalid">
+                {errors.technology}
+              </Form.Control.Feedback>
+            </Form.Group>
+          </Col>
+
+          <Col md={6}>
+            <Form.Group>
+              <Form.Label>Project Category *</Form.Label>
+              <Form.Select
+                name="pcategory"
+                value={formData.pcategory}
+                onChange={handleChange}
+                isInvalid={!!errors.pcategory}
+                className="bg-dark text-white"
+                placeholder="Enter project category"
+                disabled={isLoading}
+              >
+                <option value="">Select Project Category</option>
+                <option value="cs">CS</option>
+                <option value="ec">EC</option>
+                </Form.Select>
+              <Form.Control.Feedback type="invalid">
+                {errors.pcategory}
+              </Form.Control.Feedback>
+            </Form.Group>
+          </Col>
+{/* 
+          <Col md={6}>
+            <Form.Group>
+              <Form.Label>Institution *</Form.Label>
+              <Form.Select
+                name="institution"
+                value={formData.institution}
+                onChange={handleChange}
+                isInvalid={!!errors.institution}
+                className="bg-dark text-white"
+                disabled={isLoading || !!student}
+              >
+                <option value="">Select Institution</option>
+                <option value="nexus">Nexus</option>
+                <option value="trycode">Trycode</option>
+              </Form.Select>
+              <Form.Control.Feedback type="invalid">
+                {errors.institution}
+              </Form.Control.Feedback>
+            </Form.Group>
+          </Col> */}
+
+          <Col md={6}>
+            <Form.Group>
+              <Form.Label>Project Name *</Form.Label>
+              <Form.Control
+                type="text"
+                name="projectName"
+                value={formData.projectName}
+                onChange={handleChange}
+                // isInvalid={!!errors.projectName}
+                className="bg-dark text-white"
+                placeholder="Enter project name"
+                disabled={isLoading}
+              />
+              <Form.Control.Feedback type="invalid">
+                {errors.projectName}
+              </Form.Control.Feedback>
+            </Form.Group>
+          </Col>
+
+          
           <Col md={6}>
             <Form.Group>
               <Form.Label>Mode of Course *</Form.Label>

@@ -1,11 +1,11 @@
 // routes/authRoutes.js
 import express from "express";
-import { 
-  loginStaff, 
-  refreshToken, 
-  logoutStaff, 
-//   getStaffProfile,
-//   debugCookies 
+import {
+  loginStaff,
+  refreshToken,
+  logoutStaff,
+  //   getStaffProfile,
+  //   debugCookies 
 } from "../controllers/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 

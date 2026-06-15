@@ -108,6 +108,8 @@ console.log(registration,'------------------------');
 
     let memberEmail = null;
     let memberName = null;
+    let fees = 0;
+    let balance = 0;
 
     // If project payment and groupMember ID is provided
     if (registration.category === "project" && groupMember) {
@@ -117,21 +119,21 @@ console.log(registration,'------------------------');
       memberEmail = member.email;
       memberName = member.name;
 
-      // Update the member payment info
-      const memberFeeShare = registration.fees / registration.groupMembers.length;
-      const memberTotalPaid = (member.paymentInfo?.totalPaid || 0) + paidAmount;
-      const memberBalance = Math.max(memberFeeShare - memberTotalPaid, 0);
-
-      member.paymentInfo = {
-        totalPaid: memberTotalPaid,
-        balance: memberBalance,
-        lastPaymentDate: new Date()
-      };
+      // Use total project fees (not split per member)
+      fees = registration.fees;
+      const totalPaidSoFar = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
+      balance = Math.max(registration.fees - totalPaidSoFar, 0);
     }
    // 🧩 CASE 2: Internship -> Use registration's own details
     else if (registration.category === "internship") {
       memberEmail = registration.email;
       memberName = registration.name;
+
+      const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
+      const internshipBalance = Math.max(registration.fees - totalPaid, 0);
+
+      fees = registration.fees;
+      balance = internshipBalance;
     }
     // Create Payment record using info from registration/member
     const payment = await Payment.create({
@@ -144,16 +146,18 @@ console.log(registration,'------------------------');
       paidAmount,
       paymentMethod,
       staffname,
-      staffemail
+      staffemail,
+      fees,
+      balance
     });
 
     // Update overall registration payment info
     const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
-    const balance = Math.max(registration.fees - totalPaid, 0);
+    const regBalance = Math.max(registration.fees - totalPaid, 0);
 
     registration.paymentInfo = {
       totalPaid,
-      balance,
+      balance: regBalance,
       lastPaymentDate: new Date()
     };
 // if (totalPaid === 0) registration.paymentStatus = "pending";
@@ -203,16 +207,58 @@ export const getAllPayments = async (req, res) => {
     console.log("Payments found:", payments.length);
 
     if (!payments.length) {
-      return res.status(404).json({
-        success: false,
-        message: "No payment history found for the selected date range."
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        data: []
       });
     }
 
+    // Enhance payments with fees and balance if missing
+    const formIds = payments.filter(p => p.formId).map(p => p.formId);
+    const groupNos = payments.filter(p => p.groupNo).map(p => p.groupNo);
+
+    let students = [];
+    if (formIds.length > 0 || groupNos.length > 0) {
+      const orConditions = [];
+      if (formIds.length > 0) orConditions.push({ formId: { $in: formIds } });
+      if (groupNos.length > 0) orConditions.push({ groupNo: { $in: groupNos } });
+      
+      students = await Student.find({ $or: orConditions });
+    }
+
+    const studentMap = {};
+    students.forEach(student => {
+      if (student.formId) studentMap[student.formId.toLowerCase()] = student;
+      if (student.groupNo) studentMap[student.groupNo.toLowerCase()] = student;
+    });
+
+    const enhancedPayments = payments.map(p => {
+      const paymentObj = p.toObject();
+      
+      if (paymentObj.fees === undefined || paymentObj.balance === undefined) {
+        const key = (paymentObj.formId || paymentObj.groupNo || "").toLowerCase();
+        const student = studentMap[key];
+        
+        if (student) {
+          if (paymentObj.category === "project") {
+            // Use total project fees and overall remaining balance (not per-member split)
+            paymentObj.fees = paymentObj.fees ?? student.fees;
+            paymentObj.balance = paymentObj.balance ?? (student.paymentInfo?.balance ?? student.fees);
+          } else {
+            paymentObj.fees = paymentObj.fees ?? student.fees;
+            paymentObj.balance = paymentObj.balance ?? (student.paymentInfo?.balance ?? student.fees);
+          }
+        }
+      }
+      
+      return paymentObj;
+    });
+
     res.status(200).json({
       success: true,
-      count: payments.length,
-      data: payments
+      count: enhancedPayments.length,
+      data: enhancedPayments
     });
 
   } catch (error) {

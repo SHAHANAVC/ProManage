@@ -1,14 +1,14 @@
 import express from "express";
-import { 
-  registerStaff, 
-  getAllStaff, 
-  updateStaffRole, 
-  getStaffById, 
-  updateStaff, 
-  deleteStaff, 
-  changeStaffPassword, 
+import {
+  registerStaff,
+  getAllStaff,
+  updateStaffRole,
+  getStaffById,
+  updateStaff,
+  deleteStaff,
+  changeStaffPassword,
   AllStaffData,
- 
+
 } from "../controllers/staffController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { assignStaffToStudent, getStudentsByStaff, updateProjectStatus } from "../controllers/studentController.js";
@@ -24,7 +24,7 @@ router.put("/:id", updateStaff);
 router.put("/:staffId/role", updateStaffRole);
 router.delete("/:id", deleteStaff);
 router.put("/:id/change-password", changeStaffPassword);
-router.get("/staffalldata/:staffID",AllStaffData);
+router.get("/staffalldata/:staffID", AllStaffData);
 
 
 
