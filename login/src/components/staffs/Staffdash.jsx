@@ -9,6 +9,7 @@ import {
   ProgressBar,
 } from "react-bootstrap";
 import api from "../../api";
+import { SkeletonStatCards, SkeletonBox } from "../admin/SkeletonLoader";
 
 function Staffdash({ staffData }) {
   const [stats, setStats] = useState({
@@ -47,7 +48,34 @@ function Staffdash({ staffData }) {
     fetchDashboardData();
   }, []);
 
-  if (loading) return <div className="text-white p-4">Loading Dashboard...</div>;
+  if (loading) {
+    return (
+      <Container fluid>
+        <Row className="mb-4 mt-3">
+          <Col>
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+              <div>
+                <h2 className="mb-1 text-white" style={{ fontWeight: "600" }}>
+                  Dashboard Overview
+                </h2>
+                <p className="text-light mb-0">Loading your data...</p>
+              </div>
+            </div>
+          </Col>
+        </Row>
+        <SkeletonStatCards count={3} />
+        <Row>
+          <Col lg={12}>
+            <Card className="custom-card mb-4 bg-dark border-secondary">
+              <Card.Body className="p-4">
+                 <SkeletonBox height="200px" />
+              </Card.Body>
+            </Card>
+          </Col>
+        </Row>
+      </Container>
+    );
+  }
 
   return (
     <>

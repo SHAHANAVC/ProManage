@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Button, Form, ProgressBar } from "react-bootstrap";
 import api from "../../api";
+import { SkeletonBox, SkeletonTable } from "../admin/SkeletonLoader";
 
 export default function StaffProjects() {
   const [students, setStudents] = useState([]);
@@ -64,7 +65,21 @@ export default function StaffProjects() {
     );
   });
 
-  if (loading) return <div className="text-white p-3">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="p-3 text-white">
+        <h2 className="mb-3" style={{ fontSize: "22px", fontWeight: "bold" }}>
+          Assigned Students / Projects
+        </h2>
+        <SkeletonBox width="300px" height="38px" className="mb-3" />
+        <SkeletonTable 
+          rows={5} 
+          cols={7} 
+          headers={['Name', 'Project/Course', 'Category', 'Completion', 'Status', 'Latest Update', 'Actions']} 
+        />
+      </div>
+    );
+  }
   if (error) return <div className="text-danger p-3">{error}</div>;
 
   return (

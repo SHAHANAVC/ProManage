@@ -17,6 +17,7 @@ import {
 import api from '../../api';
 import StaffRegistrationForm from '../admin/StaffRegistraionForm';
 import StaffRegistration from '../StaffRegistration';
+import { SkeletonTable } from '../admin/SkeletonLoader';
 
 const ViewStaff = () => {
   const [staffList, setStaffList] = useState([]);
@@ -250,13 +251,29 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
 
   if (loading) {
     return (
-      <Container className="px-2 px-md-3 py-3">
-        <div className="text-center text-white">
-          <div className="spinner-border" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-          <p className="mt-2">Loading staff data...</p>
-        </div>
+      <Container fluid className="px-2 px-sm-1 py-3">
+        {/* Header placeholder */}
+        <Row className="mb-3">
+          <Col>
+            <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
+              <div className="text-center text-sm-start mb-1 mb-sm-0">
+                <h2 className="text-white mb-0 h4">Staff Management</h2>
+                <p className="text-light mb-0 small d-none d-sm-block">View and manage all staff members</p>
+              </div>
+            </div>
+          </Col>
+        </Row>
+        
+        {/* Table skeleton */}
+        <Row>
+          <Col>
+            <SkeletonTable 
+              rows={6} 
+              cols={7} 
+              headers={['Name', 'Phone', 'Department', 'Designation', 'Role', 'Status', 'Actions']} 
+            />
+          </Col>
+        </Row>
       </Container>
     );
   }

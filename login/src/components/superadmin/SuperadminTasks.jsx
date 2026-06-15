@@ -10,9 +10,9 @@ import {
   Badge,
   Modal,
   Alert,
-  Spinner,
 } from "react-bootstrap";
 import api from "../../api";
+import { SkeletonStatCards, SkeletonTable } from "../admin/SkeletonLoader";
 
 function SuperadminTasks({userData}) {
   const [tasks, setTasks] = useState([]);
@@ -119,9 +119,30 @@ function SuperadminTasks({userData}) {
 
   if (loading) {
     return (
-      <Container fluid className="d-flex justify-content-center align-items-center" style={{ minHeight: "50vh" }}>
-        <Spinner animation="border" variant="light" />
-        <span className="text-white ms-3">Loading tasks...</span>
+      <Container fluid>
+        {/* Header placeholder */}
+        <Row className="mb-4">
+          <Col>
+            <div className="d-flex justify-content-between align-items-center flex-wrap">
+              <div>
+                <h2 className="text-white mb-1">Task Management</h2>
+                <p className="text-light mb-0">Assign tasks and track progress across all staff</p>
+              </div>
+            </div>
+          </Col>
+        </Row>
+        {/* Stat card skeletons */}
+        <SkeletonStatCards count={4} />
+        {/* Table skeleton */}
+        <Row>
+          <Col>
+            <SkeletonTable
+              rows={6}
+              cols={7}
+              headers={["Title", "Assigned To", "Assigned By", "Deadline", "Status", "Updates", "Actions"]}
+            />
+          </Col>
+        </Row>
       </Container>
     );
   }

@@ -149,6 +149,7 @@ import {
   ListGroup,
 } from "react-bootstrap";
 import api from "../../api";
+import { SkeletonStatCards, SkeletonCardGrid } from "../admin/SkeletonLoader";
 
 function StaffViewTasks({ userData }) {
   const [tasks, setTasks] = useState([]);
@@ -262,9 +263,24 @@ function StaffViewTasks({ userData }) {
 
   if (loading) {
     return (
-      <Container fluid className="d-flex justify-content-center align-items-center" style={{ minHeight: "50vh" }}>
-        <Spinner animation="border" variant="light" />
-        <span className="text-white ms-3">Loading your tasks...</span>
+      <Container fluid>
+        {/* Header Section Skeleton */}
+        <Row className="mb-4 mt-3">
+          <Col>
+            <div className="d-flex justify-content-between align-items-center flex-wrap">
+              <div>
+                <h2 className="text-white mb-1">My Tasks</h2>
+                <p className="text-light mb-0">View and update your assigned tasks</p>
+              </div>
+            </div>
+          </Col>
+        </Row>
+        
+        {/* Stats Cards Skeleton */}
+        <SkeletonStatCards count={4} />
+
+        {/* Tasks Grid Skeleton */}
+        <SkeletonCardGrid count={4} />
       </Container>
     );
   }
