@@ -4,9 +4,9 @@ import React, { useState } from 'react';
 import { Modal, Button, Form, Row, Col, InputGroup, Badge, Alert } from 'react-bootstrap';
 import api from '../../api';
 
-const StaffRegistrationForm = ({ 
-  show, 
-  onHide, 
+const StaffRegistrationForm = ({
+  show,
+  onHide,
   onStaffAdded,
   departments = [],
   designations = [],
@@ -38,7 +38,7 @@ const StaffRegistrationForm = ({
     // if (name === 'documents') {
     //   setDocumentFiles(Array.from(files));
     // } else 
-      if (name.startsWith('emergencyContact.')) {
+    if (name.startsWith('emergencyContact.')) {
       const key = name.split('.')[1]; // name, phone, or relation
       setStaffData(prev => ({
         ...prev,
@@ -96,51 +96,51 @@ const StaffRegistrationForm = ({
     return Object.keys(newErrors).length === 0;
   };
 
- 
-const handleSubmit = async (e) => {
-  e.preventDefault();
 
-  if (validateForm()) {
-    const newStaff = {
-      ...staffData,
-      // documents: documentFiles
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-    try {
-      const reqres = await api.post('/staff/register', newStaff);
-      console.log('Staff registered:', reqres.data);
+    if (validateForm()) {
+      const newStaff = {
+        ...staffData,
+        // documents: documentFiles
+      };
 
-      // ✅ Show success alert first
-      alert(reqres.data.message || 'Successfully registered staff');
+      try {
+        const reqres = await api.post('/staff/register', newStaff);
+        console.log('Staff registered:', reqres.data);
 
-      // ✅ Then close modal immediately
-      if (onStaffAdded) onStaffAdded();
-      handleClose();
-      resetForm();
+        // ✅ Show success alert first
+        alert(reqres.data.message || 'Successfully registered staff');
 
-    } catch (e) {
-      console.error('Error adding staff:', e);
+        // ✅ Then close modal immediately
+        if (onStaffAdded) onStaffAdded();
+        handleClose();
+        resetForm();
 
-      // ✅ Extract detailed backend message
-      const msg =
-        e.response?.data?.message ||
-        e.response?.data?.error ||
-        e.message ||
-        'Failed to add staff. Please try again.';
+      } catch (e) {
+        console.error('Error adding staff:', e);
 
-      alert(msg);
+        // ✅ Extract detailed backend message
+        const msg =
+          e.response?.data?.message ||
+          e.response?.data?.error ||
+          e.message ||
+          'Failed to add staff. Please try again.';
 
-      // ✅ Inline field validation for backend errors
-      const lowerMsg = msg.toLowerCase();
+        alert(msg);
 
-      setErrors((prev) => ({
-        ...prev,
-        email: lowerMsg.includes('email') ? msg : prev.email,
-        phone: lowerMsg.includes('phone') || lowerMsg.includes('mobile') ? msg : prev.phone,
-      }));
+        // ✅ Inline field validation for backend errors
+        const lowerMsg = msg.toLowerCase();
+
+        setErrors((prev) => ({
+          ...prev,
+          email: lowerMsg.includes('email') ? msg : prev.email,
+          phone: lowerMsg.includes('phone') || lowerMsg.includes('mobile') ? msg : prev.phone,
+        }));
+      }
     }
-  }
-};
+  };
 
   const resetForm = () => {
     setStaffData({

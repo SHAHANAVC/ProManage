@@ -18,14 +18,19 @@ import { AuthProvider } from "./context/AuthContext";
 import PrivateRoute from "./components/PrivateRoute";
 import TLhomePage from "./components/TeamLead/TLhomePage";
 import CertificateGeneration from "./components/admin/CertificateGeneration";
+import { KTUProvider } from "./context/KTUContext";
+import KTURegister from "./pages/KTURegister";
+import KTURegistrations from "./pages/admin/KTURegistrations";
 
 
 function App() {
   return (
     <>
     <AuthProvider>
+      <KTUProvider>
       <Routes>
         <Route path={"/"} element={<Login />}></Route>
+        <Route path={"/internship-register"} element={<KTURegister />}></Route>
         <Route
           path="/superadmin"
           element={
@@ -75,7 +80,9 @@ function App() {
 
           <Route path={'/teamlead'} element={<PrivateRoute roles={["teamlead"]}><TLhomePage/></PrivateRoute>}></Route>
           <Route path="/certificate" element={<CertificateGeneration/>}/>
+          <Route path="/admin/ktu-registrations" element={<PrivateRoute roles={["admin", "superAdmin"]}><KTURegistrations/></PrivateRoute>}/>
       </Routes>
+      </KTUProvider>
           </AuthProvider>
     </>
   );

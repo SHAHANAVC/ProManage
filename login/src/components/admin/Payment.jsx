@@ -106,7 +106,7 @@ function Payment({staffData, onSuccess}) {
     message += `💳 *Payment Method:* ${paymentMethod === 'cash' ? 'Cash' : 'GPay'}\n`;
     message += `📊 *Balance Remaining:* ₹${balanceRemaining}\n\n`;
     message += `Thank you for your payment! 🎊\n\n`;
-    message += `Best regards,\nTeam Innovate Tech`;
+    
     
     return message;
   };
@@ -114,7 +114,7 @@ function Payment({staffData, onSuccess}) {
   // Get phone number based on type and selected member
   const getPhoneNumber = () => {
     if (type === "internship") {
-      console.log('ggggggggggggggg', formData?.phone);
+      console.log('gg', formData?.phone);
       return formData?.phone || "";
     } else if (type === "project" && selectedMember) {
       const member = groupMembers.find(member => 

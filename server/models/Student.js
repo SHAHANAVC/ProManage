@@ -68,6 +68,45 @@ const studentSchema = new Schema({
     course: String,
     preferredDuration: String,
 
+    // 🔹 KTU specific fields
+    semester: { type: String },
+    internshipOption: {
+        type: String,
+        enum: ["Diploma", "FYUG", "B.Tech"]
+    },
+    technologyPreferred: {
+        type: String,
+        enum: [
+            "AI & Machine Learning",
+            "AI & Robotics",
+            "AI & Data Science",
+            "Web Application Development (Python Django)",
+            "Web Development (MERN Stack)",
+            "Static Website Development (HTML5, CSS, Bootstrap, JS)",
+            "UI / Frontend Development (React.js)",
+            "Backend Development (Node.js, Express.js)",
+            "Mobile Application Development (Flutter Dart)",
+            "Embedded Systems Development",
+            "IoT with Python",
+            "Digital Marketing"
+        ]
+    },
+    preferredDate: { type: Date },
+    laptopAvailable: { type: Boolean },
+    examRegistrationNumber: { type: String },
+    registrationStatus: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        default: "pending"
+    },
+    rejectionReason: { type: String },
+    approvedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Staff"
+    },
+    approvedAt: { type: Date },
+
+
     // 🔹 Project specific fields
     projectName: String,
     technology: String,
@@ -120,6 +159,16 @@ const studentSchema = new Schema({
     ],
 
     createdAt: { type: Date, default: Date.now },
+});
+
+studentSchema.index({ institution: 1, category: 1 });
+studentSchema.index({ registrationStatus: 1 });
+studentSchema.index({ examRegistrationNumber: 1 });
+studentSchema.index({ 
+    name: "text", 
+    college: "text", 
+    phone: "text",
+    examRegistrationNumber: "text"
 });
 
 const Student = model("Student", studentSchema);

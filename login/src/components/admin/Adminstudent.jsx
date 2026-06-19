@@ -18,9 +18,13 @@ const Adminstudent = () => {
   const [enrollmentFilter, setEnrollmentFilter] = useState('all');
 
   const [showStatusModal, setShowStatusModal] = useState(false);
-const [selectedStudent, setSelectedStudent] = useState(null);
-const [newStatus, setNewStatus] = useState('notstarted');
-  
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [updateStatusData, setUpdateStatusData] = useState({
+    projectStatus: 'not started',
+    totalPaid: 0,
+    course: '',
+    modeOfCourse: ''
+  });
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -103,7 +107,12 @@ const [newStatus, setNewStatus] = useState('notstarted');
   };
 const handleCurrentStatus = (student) => {
   setSelectedStudent(student);
-  setNewStatus(student.projectStatus);
+  setUpdateStatusData({
+    projectStatus: student.projectStatus || 'not started',
+    totalPaid: student.paymentInfo?.totalPaid || 0,
+    course: student.category === 'project' ? (student.technology || '') : (student.course || ''),
+    modeOfCourse: student.modeOfCourse || ''
+  });
   setShowStatusModal(true);
 }; 
 
@@ -152,36 +161,32 @@ const fetchData = async ()=>{
 
   // Mobile Card View - Enhanced for very small screens
   const handleSaveStatus = async () => {
-    
-    
   if (!selectedStudent) return;
 
   const studentId = selectedStudent._id;
-  const newStatus = "dropped";
-  console.log(newStatus);
+  const updatePayload = {
+    projectStatus: updateStatusData.projectStatus,
+    paymentInfo: {
+      totalPaid: Number(updateStatusData.totalPaid)
+    },
+    modeOfCourse: updateStatusData.modeOfCourse
+  };
+
+  if (selectedStudent.category === 'project') {
+    updatePayload.technology = updateStatusData.course;
+  } else {
+    updatePayload.course = updateStatusData.course;
+  }
 
   try {
-    // ✅ Update status in backend
-    const response = await api.put(`/registrations/${studentId}/projectstatus`, { status: newStatus });
-    console.log(response,"updated statusssssssssssssssssssssssss");
-    
-
-    // ✅ Update local state immediately to reflect changes in UI
-    // setStudents((prev) =>
-    //   prev.map((s) =>
-    //     s._id === studentId ? { ...s, status: newStatus } : s
-    //   )
-    // );
-
-    // ✅ Close modal and clear selection
-    alert("Status updated Successfully!!")
+    const response = await api.put(`/registrations/${studentId}`, updatePayload);
+    alert("Details updated successfully!!");
     setShowStatusModal(false);
     setSelectedStudent(null);
     fetchStudents();
   } catch (error) {
-    alert("Status updation failed!!")
-    console.error("Error updating status:", error);
-
+    alert("Updation failed!!");
+    console.error("Error updating details:", error);
   }
 };
 
@@ -326,14 +331,14 @@ const fetchData = async ()=>{
             <span className="d-none d-xs-inline">Delete</span>
           </Button> */}
           <Button
-            variant="outline-danger"
+            variant="outline-warning"
             size="sm"
             onClick={() => handleCurrentStatus(student)}
-            title="Edit"
+            title="Update Status & Details"
             className="d-flex align-items-center justify-content-center"
             style={{width: '32px', height: '32px'}}
           >
-            <i className="bi bi-trash"></i>
+            <i className="bi bi-sliders"></i>
           </Button>
         </div>
       </Card.Body>
@@ -459,14 +464,14 @@ const fetchData = async ()=>{
             <i className="bi bi-pencil"></i>
           </Button>
           <Button
-            variant="outline-danger"
+            variant="outline-warning"
             size="sm"
             onClick={() => handleCurrentStatus(student)}
-            title="Edit"
+            title="Update Status & Details"
             className="d-flex align-items-center justify-content-center"
             style={{width: '32px', height: '32px'}}
           >
-            <i className="bi bi-trash"></i>
+            <i className="bi bi-sliders"></i>
           </Button>
         </div>
       </td>
@@ -803,59 +808,80 @@ const fetchData = async ()=>{
       </Modal>
 
 
-      <Modal 
+<Modal 
   show={showStatusModal} 
   onHide={() => setShowStatusModal(false)}
   centered
   contentClassName="bg-dark text-white"
-  size="sm"
 >
   <Modal.Header closeButton closeVariant="white" className="border-secondary py-2">
     <Modal.Title className="fs-6">
       <i className="bi bi-gear me-2"></i>
-      Change Project Status
+      Update Details
     </Modal.Title>
   </Modal.Header>
-  {/* <Modal.Body className="bg-dark text-white text-center">
-    <Form.Select
-  className="bg-dark text-white border-secondary mb-3"
-  value={newStatus}
-  onChange={(e) => setNewStatus(e.target.value)}
->
-  <option value="notstarted" disabled>Not Started</option>
-  <option value="dropped">Dropped</option>
-</Form.Select>
+  <Modal.Body className="bg-dark text-white">
+    <Form>
+      <Form.Group className="mb-3">
+        <Form.Label>Status</Form.Label>
+        <Form.Select
+          className="bg-dark text-white border-secondary"
+          value={updateStatusData.projectStatus}
+          onChange={(e) => setUpdateStatusData({...updateStatusData, projectStatus: e.target.value})}
+        >
+          <option value="not started">Not Started</option>
+          <option value="ongoing">Ongoing</option>
+          <option value="completed">Completed</option>
+          <option value="dropped">Dropped</option>
+          <option value="assigned">Assigned</option>
+        </Form.Select>
+      </Form.Group>
 
+      <Form.Group className="mb-3">
+        <Form.Label>Total Paid (Payment Details)</Form.Label>
+        <Form.Control
+          type="number"
+          className="bg-dark text-white border-secondary"
+          value={updateStatusData.totalPaid}
+          onChange={(e) => setUpdateStatusData({...updateStatusData, totalPaid: e.target.value})}
+        />
+      </Form.Group>
 
-    <div className="d-flex justify-content-center gap-2">
-      <Button 
-        variant="secondary" 
-        size="sm" 
-        onClick={() => setShowStatusModal(false)}
-      >
+      <Form.Group className="mb-3">
+        <Form.Label>{selectedStudent?.category === 'project' ? 'Technology' : 'Course'}</Form.Label>
+        <Form.Control
+          type="text"
+          className="bg-dark text-white border-secondary"
+          value={updateStatusData.course}
+          onChange={(e) => setUpdateStatusData({...updateStatusData, course: e.target.value})}
+        />
+      </Form.Group>
+
+      <Form.Group className="mb-3">
+        <Form.Label>Mode of Course</Form.Label>
+        <Form.Select
+          className="bg-dark text-white border-secondary"
+          value={updateStatusData.modeOfCourse}
+          onChange={(e) => setUpdateStatusData({...updateStatusData, modeOfCourse: e.target.value})}
+        >
+          <option value="">Select Mode</option>
+          <option value="Detailed">Detailed</option>
+          <option value="Fastrack">Fastrack</option>
+          <option value="Online">Online</option>
+          <option value="Offline">Offline</option>
+        </Form.Select>
+      </Form.Group>
+    </Form>
+
+    <div className="d-flex justify-content-end gap-2 mt-4">
+      <Button variant="secondary" size="sm" onClick={() => setShowStatusModal(false)}>
         Cancel
       </Button>
-      <Button 
-        variant="primary" 
-        size="sm" 
-        onClick={handleSaveStatus}
-      >
-        Save
+      <Button variant="primary" size="sm" onClick={handleSaveStatus}>
+        Save Changes
       </Button>
     </div>
-  </Modal.Body> */}
-  <Modal.Body className="bg-dark text-white text-center">
-  <p>Are you sure you want to mark this project as <strong>Dropped</strong>?</p>
-  <div className="d-flex justify-content-center gap-2">
-    <Button variant="secondary" size="sm" onClick={() => setShowStatusModal(false)}>
-      Cancel
-    </Button>
-    <Button variant="danger" size="sm" onClick={handleSaveStatus}>
-      Confirm Drop
-    </Button>
-  </div>
-</Modal.Body>
-
+  </Modal.Body>
 </Modal>
 
     </Container>

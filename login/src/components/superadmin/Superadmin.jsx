@@ -23,6 +23,7 @@ import SuperadminStudent from "./SuperadminStudent";
 import { useAuth } from "../../context/AuthContext"; 
 import SuperadminTasks from "./SuperadminTasks";
 import SuperAdminProfile from "./SuperAdminProfile";
+import KTUInternshipList from "../admin/KTUInternshipList";
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activePage, setActivePage] = useState("dashboard");
@@ -35,6 +36,7 @@ const { auth, logout } = useAuth()
       // Add more cases as you create components
       case "staffs": return <ViewStaff/>
       case "students": return <SuperadminStudent/>
+      case "ktuinternship": return <KTUInternshipList/>
       case "payment": return <PaymentView staffData={userData}/>
         // case "settings":
       case "tasks":
@@ -85,6 +87,7 @@ const handleLogout = async () => {
     // { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
     { key: "staffs", label: "Staffs", icon: "people" },
     { key: "students", label: "Students", icon: "people" },
+    { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "payment", label: "Payment", icon: "credit-card" },
     { key: "profile", label: "Profile", icon: "person" },

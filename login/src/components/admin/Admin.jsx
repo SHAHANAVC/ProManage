@@ -337,6 +337,7 @@ import { useAuth } from "../../context/AuthContext";
 import AdminTasks from "./AdminTasks";
 import ViewTasks from "./ViewTasks";
 import CertificateGeneration from './CertificateGeneration'
+import KTUInternshipList from './KTUInternshipList';
 
 function Admin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -408,8 +409,10 @@ function Admin() {
         //     </Row>
         //   </Container>
         // );
-            case "certificate":
+      case "certificate":
         return <CertificateGeneration/>
+      case "ktuinternship":
+        return <KTUInternshipList />;
       default:
         return <Adminstudent />;
     }
@@ -433,6 +436,7 @@ function Admin() {
     { key: "staffs", label: "Staffs", icon: "people" },
     { key: "payment", label: "Payment", icon: "credit-card" }, 
     { key: "tasks", label: "Tasks", icon: "check-square" },
+    { key: "ktuinternship", label: "KTU Internships", icon: "mortarboard" },
     { key: "settings", label: "Profile", icon: "person" },
     { key: "certificate", label: "Certificate", icon: "person" },
 

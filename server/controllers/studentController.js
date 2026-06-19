@@ -163,6 +163,9 @@ export const getStudents = async (req, res) => {
             filter["assignedStaff.staffId"] = _id;
         }
 
+        // Exclude KTU internships from general student list
+        filter.formId = { $not: /^KTU-/ };
+
         const students = await Student.find(filter).sort({ createdAt: -1 });
 
         res.status(200).json({
@@ -294,12 +297,19 @@ export const updateStudent = async (req, res) => {
         }
 
         // Handle payment status update logic
-        if (updatedData.paymentInfo) {
-            const totalPaid =
-                updatedData.paymentInfo.totalPaid ?? existing.paymentInfo.totalPaid;
-            const fees = existing.fees;
-            updatedData.paymentStatus = totalPaid >= fees ? "completed" : "pending";
-            updatedData.paymentInfo.balance = fees - totalPaid;
+        if (updatedData.paymentInfo || updatedData.fees !== undefined) {
+            const newFees = updatedData.fees !== undefined ? Number(updatedData.fees) : existing.fees;
+            const newTotalPaid = updatedData.paymentInfo?.totalPaid !== undefined 
+                ? Number(updatedData.paymentInfo.totalPaid) 
+                : (existing.paymentInfo?.totalPaid || 0);
+
+            updatedData.paymentStatus = (newTotalPaid >= newFees && newFees > 0) ? "completed" : "pending";
+            
+            updatedData.paymentInfo = {
+                ...(existing.paymentInfo ? existing.paymentInfo.toObject() : {}),
+                ...(updatedData.paymentInfo || {})
+            };
+            updatedData.paymentInfo.balance = Math.max(0, newFees - newTotalPaid);
         }
 
         const updated = await Student.findByIdAndUpdate(
