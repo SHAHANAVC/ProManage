@@ -417,6 +417,63 @@ const   StudentDetails = () => {
           </Col>
         </Row>
       )}
+      {/* Progress History Section */}
+      <Row className="mt-4">
+        <Col>
+          <Card className="bg-dark text-white">
+            <Card.Header className="border-secondary d-flex justify-content-between align-items-center">
+              <h5 className="mb-0">
+                <i className="bi bi-clock-history me-2"></i>
+                Progress & Status History
+              </h5>
+              <Badge bg="info">
+                {student.progressHistory ? student.progressHistory.length : 0} Update(s)
+              </Badge>
+            </Card.Header>
+            <Card.Body className="p-0">
+              {!student.progressHistory || student.progressHistory.length === 0 ? (
+                <div className="text-center py-4 text-light opacity-75">
+                  <i className="bi bi-info-circle fs-3 d-block mb-2"></i>
+                  No progress updates recorded for this student.
+                </div>
+              ) : (
+                <div className="table-responsive">
+                  <Table hover variant="dark" className="mb-0">
+                    <thead>
+                      <tr>
+                        <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Date & Time</th>
+                        <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Progress</th>
+                        <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Update Message</th>
+                        <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Updated By</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {student.progressHistory.slice().reverse().map((history, index) => (
+                        <tr key={index}>
+                          <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                            {new Date(history.updatedAt || history.date).toLocaleString()}
+                          </td>
+                          <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                            <Badge bg={history.percentage === 100 ? "success" : "warning"}>
+                              {history.percentage}%
+                            </Badge>
+                          </td>
+                          <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-wrap">
+                            {history.message}
+                          </td>
+                          <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                            <span className="text-info">{history.updatedBy || "N/A"}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              )}
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
     </Container>
   );
 };

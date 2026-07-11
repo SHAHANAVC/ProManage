@@ -24,6 +24,7 @@ import { useAuth } from "../../context/AuthContext";
 import SuperadminTasks from "./SuperadminTasks";
 import SuperAdminProfile from "./SuperAdminProfile";
 import KTUInternshipList from "../admin/KTUInternshipList";
+import ThemeToggle from "../ThemeToggle";
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activePage, setActivePage] = useState("dashboard");
@@ -31,9 +32,8 @@ const { auth, logout } = useAuth()
   const renderPage = () => {
      const userData = auth.user;
     switch (activePage) {
-      // case "dashboard":
-      //   return <Dashboard />;
-      // Add more cases as you create components
+      case "dashboard":
+        return <Dashboard />;
       case "staffs": return <ViewStaff/>
       case "students": return <SuperadminStudent/>
       case "ktuinternship": return <KTUInternshipList/>
@@ -58,7 +58,7 @@ const { auth, logout } = useAuth()
           </Container>
         );
       default:
-        return <SuperadminStudent />;
+        return <Dashboard />;
     }
   };
 const handleLogout = async () => {
@@ -84,7 +84,7 @@ const handleLogout = async () => {
 
   // Menu items configuration
   const menuItems = [
-    // { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
+    { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
     { key: "staffs", label: "Staffs", icon: "people" },
     { key: "students", label: "Students", icon: "people" },
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
@@ -97,12 +97,12 @@ const handleLogout = async () => {
 
   return (
     <div
-      className="d-flex text-white"
+      className="d-flex"
       style={{
         minHeight: "100vh",
         fontFamily: "'Inter', sans-serif",
-        background:
-          "linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 50%, #2d2d2d 100%)",
+        background: "var(--bg-gradient)",
+        color: "var(--text-primary)"
       }}
     >
       {/* Sidebar */}
@@ -112,17 +112,17 @@ const handleLogout = async () => {
           width: "300px",
           position: sidebarOpen ? "fixed" : "static",
           height: sidebarOpen ? "100vh" : "auto",
-          background: "rgba(255, 255, 255, 0.1)",
+          background: "var(--sidebar-bg)",
           backdropFilter: "blur(20px)",
           WebkitBackdropFilter: "blur(20px)",
-          borderRight: "1px solid rgba(255, 255, 255, 0.2)",
+          borderRight: "1px solid var(--sidebar-border)",
           zIndex: 1000,
         }}
       >
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
-          <h3 className="mb-0 fw-bolder text-white">Super Admin Panel</h3>
+          <h3 className="mb-0 fw-bolder">Super Admin Panel</h3>
           <button
-            className="text-white buttons d-lg-none p-2"
+            className="buttons d-lg-none p-2"
             style={{ background: "none", border: "none" }}
             onClick={() => setSidebarOpen(false)}
           >
@@ -171,94 +171,43 @@ const handleLogout = async () => {
         {/* Navbar */}
         <Navbar
           style={{
-            background: "rgba(255, 255, 255, 0.1)",
+            background: "var(--nav-bg)",
             backdropFilter: "blur(20px)",
-            borderBottom: "1px solid rgba(255, 255, 255, 0.2)",
+            borderBottom: "1px solid var(--nav-border)",
             position: "relative",
             zIndex: 1030,
             overflow: "visible",
           }}
         >
           <Container fluid>
-            <div className="d-flex align-items-center">
-              <button
-                className="text-white buttons2 d-lg-none me-3"
-                style={{ background: "none", border: "none" }}
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-              >
-                <i className="bi bi-list" style={{ fontSize: "1.5rem" }}></i>
-              </button>
-              <Navbar.Brand href="#" className="d-lg-none text-white">
-                <h5 className="mb-0 text-capitalize">{activePage}</h5>
-              </Navbar.Brand>
+            {/* Mobile Header Nav */}
+            <div className="d-flex align-items-center justify-content-between w-100 d-lg-none">
+              <div className="d-flex align-items-center">
+                <button
+                  className="buttons2 me-3"
+                  style={{ background: "none", border: "none" }}
+                  onClick={() => setSidebarOpen(!sidebarOpen)}
+                >
+                  <i className="bi bi-list" style={{ fontSize: "1.5rem" }}></i>
+                </button>
+                <Navbar.Brand href="#" className="text-white">
+                  <h5 className="mb-0 text-capitalize">{activePage}</h5>
+                </Navbar.Brand>
+              </div>
+              <ThemeToggle />
             </div>
 
-            {/* Search Bar - Hidden on mobile */}
-            {/* <Form className="d-none d-lg-flex me-auto">
-              <InputGroup style={{ width: "300px" }}>
-                <Form.Control
-                  type="search"
-                  placeholder="Search..."
-                  aria-label="Search"
-                  className="search-input"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.1)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    color: "white",
-                  }}
-                />
-                <Button
-                  variant="outline-secondary"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.1)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    color: "white",
-                  }}
-                >
-                  <i className="bi bi-search"></i>
-                </Button>
-              </InputGroup>
-            </Form> */}
-
-            {/* Three Dots Menu - Visible on small screens */}
-            {/* <Dropdown className="d-lg-none">
-              <Dropdown.Toggle
-                variant="outline-light"
-                id="mobile-menu"
-                className="d-flex align-items-center"
-              >
-                <i className="bi bi-three-dots-vertical"></i>
-              </Dropdown.Toggle>
-              <Dropdown.Menu align="end" className="custom-dropdown">
-                <Dropdown.Item
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleNavigation("settings");
-                  }}
-                  className="text-dark"
-                >
-                  <i className="bi bi-gear me-2"></i>
-                  Settings
-                </Dropdown.Item>
-                <Dropdown.Divider />
-                <Dropdown.Item href="#logout" className="text-dark">
-                  <i className="bi bi-box-arrow-right me-2"></i>
-                  Sign Out
-                </Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown> */}
-
             {/* Desktop Navigation Items */}
-            <div className="d-none d-lg-flex align-items-center">
+            <div className="d-none d-lg-flex align-items-center ms-auto">
+              <ThemeToggle className="me-3" />
               <Dropdown align="end">
                 <Dropdown.Toggle
                   variant="outline-light"
                   id="dropdown-user"
                   className="d-flex align-items-center ms-2"
                 >
-                  <span className="text-white me-2" style={{fontWeight:'600'}}>{auth.user.name?.charAt(0).toUpperCase()}</span>
-                  <span className="text-white">{auth.user.name}</span>
+                  <span className="me-2" style={{fontWeight:'600'}}>{auth.user.name?.charAt(0).toUpperCase()}</span>
+                  <span>{auth.user.name}</span>
                 </Dropdown.Toggle>
 
                 <Dropdown.Menu className="custom-dropdown">

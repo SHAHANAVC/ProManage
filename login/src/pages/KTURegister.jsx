@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { registerStudent } from "../api/ktuApi";
 import { Container, Card, Form, Button, Row, Col, Alert } from "react-bootstrap";
+import ThemeToggle from "../components/ThemeToggle";
 
 // Zod Schema
 const schema = z.object({
@@ -129,8 +130,11 @@ const KTURegister = () => {
 
   if (successData) {
     return (
-      <Container fluid className="vh-100 bg-light d-flex align-items-center justify-content-center p-4">
-        <Card className="shadow text-center p-4 border-top border-success border-4" style={{ maxWidth: '400px', width: '100%' }}>
+      <Container fluid className="vh-100 d-flex align-items-center justify-content-center p-4" style={{ background: "var(--bg-gradient)", color: "var(--text-primary)" }}>
+        <div style={{ position: 'absolute', top: '20px', right: '20px', zIndex: 10 }}>
+          <ThemeToggle />
+        </div>
+        <Card className="shadow text-center p-4 border-top border-success border-4" style={{ maxWidth: '400px', width: '100%', background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
           <Card.Body>
             <div className="d-flex justify-content-center mb-3">
               <div className="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '60px', height: '60px' }}>
@@ -140,7 +144,7 @@ const KTURegister = () => {
             <Card.Title className="fs-4 fw-bold mb-2">Registration Successful!</Card.Title>
             <Card.Text className="text-muted mb-4">Your application has been submitted successfully.</Card.Text>
             
-            <div className="bg-light p-3 rounded mb-4">
+            <div className="bg-light p-3 rounded mb-4" style={{ background: "var(--input-bg)", color: "var(--input-text)" }}>
               <div className="small text-muted text-uppercase fw-bold">Your Application ID</div>
               <div className="fs-3 font-monospace fw-bold text-primary mt-1">{successData}</div>
             </div>
@@ -162,7 +166,10 @@ const KTURegister = () => {
   }
 
   return (
-    <Container fluid className="min-vh-100 bg-light py-5 px-3">
+    <Container fluid className="min-vh-100 py-5 px-3" style={{ background: "var(--bg-gradient)", color: "var(--text-primary)" }}>
+      <div style={{ position: 'absolute', top: '20px', right: '20px', zIndex: 10 }}>
+        <ThemeToggle />
+      </div>
       <Row className="justify-content-center">
         <Col xs={12} md={10} lg={8}>
           <Card className="shadow-sm border-0 rounded-3 overflow-hidden">

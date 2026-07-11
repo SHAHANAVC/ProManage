@@ -18,6 +18,7 @@ import ViewTasks from "../admin/ViewTasks";
 import Profile from "../admin/Profile";
 import TLStudent from "./TLviewStudent";
 import StaffProjects from "../staffs/StaffProjects";
+import ThemeToggle from "../ThemeToggle";
 
 
 function TeamLead() {
@@ -121,24 +122,25 @@ function TeamLead() {
   ];
 
   return (
-    <div className="d-flex text-white" style={{
+    <div className="d-flex" style={{
       minHeight: "100vh",
       fontFamily: "'Inter', sans-serif",
-      background: "linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 50%, #2d2d2d 100%)",
+      background: "var(--bg-gradient)",
+      color: "var(--text-primary)"
     }}>
       {/* Sidebar */}
       <div className={`d-lg-block ${sidebarOpen ? "d-block" : "d-none"}`} style={{
         width: "300px",
         position: sidebarOpen ? "fixed" : "static",
         height: sidebarOpen ? "100vh" : "auto",
-        background: "rgba(255, 255, 255, 0.1)",
+        background: "var(--sidebar-bg)",
         backdropFilter: "blur(20px)",
-        borderRight: "1px solid rgba(255, 255, 255, 0.2)",
+        borderRight: "1px solid var(--sidebar-border)",
         zIndex: 1000,
       }}>
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
-          <h3 className="mb-0 fw-bolder text-white">Team Lead Panel</h3>
-          <button className="text-white buttons d-lg-none p-2" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
+          <h3 className="mb-0 fw-bolder">Team Lead Panel</h3>
+          <button className="buttons d-lg-none p-2" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
             <i className="bi bi-x-lg"></i>
           </button>
         </div>
@@ -166,32 +168,37 @@ function TeamLead() {
       {/* Main Content */}
       <div className="flex-grow-1 d-flex flex-column" style={{ marginLeft: sidebarOpen ? "300px" : "0" }}>
         <Navbar style={{
-          background: "rgba(255, 255, 255, 0.1)",
+          background: "var(--nav-bg)",
           backdropFilter: "blur(20px)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.2)",
+          borderBottom: "1px solid var(--nav-border)",
           position: "relative",
           zIndex: 1030,
         }}>
           <Container fluid>
-            <div className="d-flex align-items-center">
-              <button className="text-white buttons2 d-lg-none me-3" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(!sidebarOpen)}>
-                <i className="bi bi-list" style={{ fontSize: "1.5rem" }}></i>
-              </button>
-              <Navbar.Brand href="#" className="d-lg-none text-white">
-                <h5 className="mb-0 text-capitalize">{activePage}</h5>
-              </Navbar.Brand>
+            {/* Mobile Header Nav */}
+            <div className="d-flex align-items-center justify-content-between w-100 d-lg-none">
+              <div className="d-flex align-items-center">
+                <button className="buttons2 me-3" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(!sidebarOpen)}>
+                  <i className="bi bi-list" style={{ fontSize: "1.5rem" }}></i>
+                </button>
+                <Navbar.Brand href="#" className="text-white">
+                  <h5 className="mb-0 text-capitalize">{activePage}</h5>
+                </Navbar.Brand>
+              </div>
+              <ThemeToggle />
             </div>
 
             <Form className="d-none d-lg-flex me-auto">
               <InputGroup style={{ width: "300px" }}>
-                <Form.Control type="search" placeholder="Search..." className="search-input" style={{ background: "rgba(255, 255, 255, 0.1)", border: "1px solid rgba(255, 255, 255, 0.2)", color: "white" }} />
-                <Button variant="outline-secondary" style={{ background: "rgba(255, 255, 255, 0.1)", border: "1px solid rgba(255, 255, 255, 0.2)", color: "white" }}>
+                <Form.Control type="search" placeholder="Search..." className="search-input" />
+                <Button variant="outline-secondary" style={{ border: "1px solid var(--card-border)" }}>
                   <i className="bi bi-search"></i>
                 </Button>
               </InputGroup>
             </Form>
 
             <div className="d-none d-lg-flex align-items-center">
+              <ThemeToggle className="me-3" />
               <Dropdown align="end">
                 <Dropdown.Toggle variant="outline-light" id="dropdown-user" className="d-flex align-items-center ms-2">
                   <div className="rounded-circle d-flex align-items-center justify-content-center me-3" style={{ width: '40px', height: '40px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', fontSize: '1.5rem', fontWeight: '600', color: 'white' }}>

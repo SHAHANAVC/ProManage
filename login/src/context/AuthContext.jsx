@@ -119,7 +119,7 @@ export const AuthProvider = ({ children }) => {
       const res = await api.post("/auth/login", { email, password });
       console.log(res);
       
-      const { staff, accessToken } = res.data;
+      const { staff, accessToken, refreshToken } = res.data;
 
       // Set authorization header
       api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
@@ -127,6 +127,9 @@ export const AuthProvider = ({ children }) => {
       // Store in localStorage as backup
       localStorage.setItem('userData', JSON.stringify(staff));
       localStorage.setItem('accessToken', accessToken);
+      if (refreshToken) {
+        localStorage.setItem('refreshToken', refreshToken);
+      }
       
       setAuth({ 
         user: staff, 
@@ -153,6 +156,7 @@ export const AuthProvider = ({ children }) => {
       setAuth({ user: null, token: null, loading: false });
       localStorage.removeItem('userData');
       localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
       delete api.defaults.headers.common["Authorization"];
       window.location.href = '/';
     }
@@ -163,11 +167,17 @@ export const AuthProvider = ({ children }) => {
     const autoLogin = async () => {
       try {
         console.log('🔄 Checking auto-login...');
+        const localRefreshToken = localStorage.getItem('refreshToken');
         
-        const response = await api.post("/auth/refresh-token");
-        const { accessToken, staff } = response.data;
+        const response = await api.post("/auth/refresh-token", { refreshToken: localRefreshToken });
+        const { accessToken, staff, refreshToken: newRefreshToken } = response.data;
         
         console.log('✅ Auto-login successful');
+        
+        localStorage.setItem('accessToken', accessToken);
+        if (newRefreshToken) {
+          localStorage.setItem('refreshToken', newRefreshToken);
+        }
         
         api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
         setAuth({ 

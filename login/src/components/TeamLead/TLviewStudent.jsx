@@ -1842,102 +1842,97 @@ const Adminstudent = () => {
   };
 
   // Mobile Card View
-  const MobileStudentCard = ({ student }) => (
-    <Card 
-      className="bg-dark text-white mb-2 border-secondary"
-      style={{ cursor: 'pointer' }}
-      onClick={() => handleViewDetails(student)}
-    >
-      <Card.Body className="p-2 p-sm-3">
-        {/* Header with basic info */}
-        <div className="d-flex justify-content-between align-items-start mb-2">
-          <div className="d-flex align-items-center flex-grow-1 me-2">
-            <div 
-              className="rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0"
-              style={{ 
-                width: '36px', 
-                height: '36px', 
-                background: 'rgba(255,255,255,0.1)',
-                fontSize: '0.875rem'
-              }}
-            >
-              <i className="bi bi-person-fill"></i>
-            </div>
-          <div className="min-w-0 flex-grow-1">
-              <h6 className="mb-0 fw-bold text-truncate small">
-                {student.category === 'internship' ? student.name : (student.projectName || student.name)}
-              </h6>
-              {student.category === 'project' && (
-                <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
-                  Lead: {student.groupMembers?.[0]?.name || "N/A"}
-                </small>
-              )}
-              <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
-                {student.formId}
-              </small>
-            </div>
-          </div>
-          <span 
-            className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} flex-shrink-0`}
-            style={{fontSize: '0.65rem'}}
-          >
-            {student.category === 'project' ? 'Project' : 'Internship'}
-          </span>
-        </div>
-
-        {/* Course/Project Info */}
-        <div className="mb-2">
-          <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
-            {student.category === 'project' ? 'Technology' : 'Technology'}:
-          </small>
-          <div className="fw-bold text-truncate" style={{fontSize: '0.8rem'}}>
-            {student.category === 'project' ? student.technology : student.course}
-          </div>
-        </div>
-
-        {/* Institute & College */}
-        <div className="row g-1 mb-2">
-          <Col xs={6}>
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Institute</small>
-            <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.institution}</div>
-          </Col>
-          <Col xs={6}>
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>College</small>
-            <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.college}</div>
-          </Col>
-        </div>
-
-        {/* Date & Mode */}
-        <div className="row g-1 mb-2">
-          <Col xs={6}>
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Mode</small>
-            <div style={{fontSize: '0.75rem'}}>{student.modeOfCourse}</div>
-          </Col>
-          <Col xs={6}>
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Status</small>
-            <div style={{fontSize: '0.75rem'}}>{student.projectStatus}</div>
-          </Col>
-          <Col xs={6}>
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Progress</small>
-            <div style={{fontSize: '0.75rem'}}>
-              <Form.Control
-                type="number"
-                size="sm"
-                defaultValue={student.completionPercentage || 0}
-                onBlur={async (e) => {
-                  const val = parseInt(e.target.value);
-                  if (!isNaN(val) && val !== student.completionPercentage) {
-                    try {
-                      await api.put(`/registrations/${student._id}/progress`, { percentage: val });
-                    } catch (err) {
-                      console.error("Error updating progress:", err);
-                    }
-                  }
+  const MobileStudentCard = ({ student }) => {
+    const isCompleted = (student.completionPercentage || 0) === 100;
+    return (
+      <Card 
+        className="bg-dark text-white mb-2 border-secondary"
+        style={{ 
+          cursor: 'pointer',
+          backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.15)' : 'rgba(255, 193, 7, 0.15)'
+        }}
+        onClick={() => handleViewDetails(student)}
+      >
+        <Card.Body className="p-2 p-sm-3">
+          {/* Header with basic info */}
+          <div className="d-flex justify-content-between align-items-start mb-2">
+            <div className="d-flex align-items-center flex-grow-1 me-2">
+              <div 
+                className="rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0"
+                style={{ 
+                  width: '36px', 
+                  height: '36px', 
+                  background: 'rgba(255,255,255,0.1)',
+                  fontSize: '0.875rem'
                 }}
-                style={{ width: '60px', height: '24px', fontSize: '0.7rem', background: 'transparent', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}
-              />
+              >
+                <i className="bi bi-person-fill"></i>
+              </div>
+              <div className="min-w-0 flex-grow-1">
+                <h6 className="mb-0 fw-bold text-truncate small">
+                  {student.category === 'internship' ? student.name : (student.projectName || student.name)}
+                </h6>
+                {student.category === 'project' && (
+                  <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
+                    Lead: {student.groupMembers?.[0]?.name || "N/A"}
+                  </small>
+                )}
+                {student.assignedStaff && student.assignedStaff.length > 0 && (
+                  <small className="text-info text-truncate d-block" style={{fontSize: '0.7rem'}}>
+                    Assigned: {student.assignedStaff.map(s => s.staffName).join(', ')}
+                  </small>
+                )}
+                <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
+                  {student.formId}
+                </small>
+              </div>
             </div>
-          </Col>
+            <span 
+              className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} flex-shrink-0`}
+              style={{fontSize: '0.65rem'}}
+            >
+              {student.category === 'project' ? 'Project' : 'Internship'}
+            </span>
+          </div>
+
+          {/* Course/Project Info */}
+          <div className="mb-2">
+            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
+              {student.category === 'project' ? 'Technology' : 'Technology'}:
+            </small>
+            <div className="fw-bold text-truncate" style={{fontSize: '0.8rem'}}>
+              {student.category === 'project' ? student.technology : student.course}
+            </div>
+          </div>
+
+          {/* Institute & College */}
+          <div className="row g-1 mb-2">
+            <Col xs={6}>
+              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Institute</small>
+              <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.institution}</div>
+            </Col>
+            <Col xs={6}>
+              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>College</small>
+              <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.college}</div>
+            </Col>
+          </div>
+
+          {/* Date & Mode */}
+          <div className="row g-1 mb-2">
+            <Col xs={6}>
+              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Mode</small>
+              <div style={{fontSize: '0.75rem'}}>{student.modeOfCourse}</div>
+            </Col>
+            <Col xs={6}>
+              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Status</small>
+              <div style={{fontSize: '0.75rem'}}>{student.projectStatus}</div>
+            </Col>
+            <Col xs={6}>
+              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Progress</small>
+              <div style={{fontSize: '0.75rem'}} className="fw-semibold">
+                {student.completionPercentage || 0}%
+              </div>
+            </Col>
           <Col xs={12} className="mt-2 text-info">
             <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Latest Update</small>
             <div className="text-truncate" style={{fontSize: '0.75rem'}}>
@@ -1974,93 +1969,87 @@ const Adminstudent = () => {
       </Card.Body>
     </Card>
   );
+};
 
   // Desktop Table Row
-  const DesktopTableRow = ({ student }) => (
-    <tr 
-      className="align-middle cursor-pointer"
-      style={{ cursor: 'pointer' }}
-      onClick={() => handleViewDetails(student)}
-    >
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-        <code className="small">{student.groupNo || student.formId}</code>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-        <div className="d-flex align-items-center">
-          <div 
-            className="rounded-circle d-flex align-items-center justify-content-center me-2 me-md-3 flex-shrink-0"
-            style={{ 
-              width: '36px', 
-              height: '36px', 
-              background: 'rgba(255,255,255,0.1)',
-              fontSize: '0.875rem'
-            }}
-          >
-            <i className="bi bi-person-fill"></i>
-          </div>
-          <div className="min-w-0">
-            <div className="fw-bold text-truncate small">
-              {student.category === 'internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
+  const DesktopTableRow = ({ student }) => {
+    const isCompleted = (student.completionPercentage || 0) === 100;
+    return (
+      <tr 
+        className="align-middle cursor-pointer"
+        style={{ 
+          cursor: 'pointer',
+          backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.15)' : 'rgba(255, 193, 7, 0.15)'
+        }}
+        onClick={() => handleViewDetails(student)}
+      >
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
+          <code className="small">{student.groupNo || student.formId}</code>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+          <div className="d-flex align-items-center">
+            <div 
+              className="rounded-circle d-flex align-items-center justify-content-center me-2 me-md-3 flex-shrink-0"
+              style={{ 
+                width: '36px', 
+                height: '36px', 
+                background: 'rgba(255,255,255,0.1)',
+                fontSize: '0.875rem'
+              }}
+            >
+              <i className="bi bi-person-fill"></i>
             </div>
-            {student.category === 'project' && (
-              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
-                Lead: {student.groupMembers?.[0]?.name || "N/A"}
+            <div className="min-w-0">
+              <div className="fw-bold text-truncate small">
+                {student.category === 'internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
+              </div>
+              {student.category === 'project' && (
+                <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
+                  Lead: {student.groupMembers?.[0]?.name || "N/A"}
+                </small>
+              )}
+              {student.assignedStaff && student.assignedStaff.length > 0 && (
+                <small className="text-info d-block" style={{fontSize: '0.7rem'}}>
+                  Assigned: {student.assignedStaff.map(s => s.staffName).join(', ')}
+                </small>
+              )}
+              <small className="text-light opacity-75 d-none d-md-block" style={{fontSize: '0.7rem'}}>
+                {student.regNumber}
               </small>
-            )}
-            <small className="text-light opacity-75 d-none d-md-block" style={{fontSize: '0.7rem'}}>
-              {student.regNumber}
-            </small>
+            </div>
           </div>
-        </div>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-        <div className="text-truncate" style={{maxWidth: '150px'}}>{student.institution}</div>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-        <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college}</div>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-        <span className="small">{student.modeOfCourse}</span>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-        <div className="text-truncate small" style={{maxWidth: '120px'}}>
-          {student.category === 'project' ? student.technology : student.course}
-        </div>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
-        <span 
-          className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} small`}
-        >
-          {student.category}
-        </span>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-        <span className="badge bg-secondary small">
-          {student.projectStatus}
-        </span>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-        <div style={{ minWidth: '100px' }}>
-          <Form.Control
-            type="number"
-            size="sm"
-            placeholder="%"
-            defaultValue={student.completionPercentage || 0}
-            onBlur={async (e) => {
-              const val = parseInt(e.target.value);
-              if (!isNaN(val) && val !== student.completionPercentage) {
-                try {
-                  await api.put(`/registrations/${student._id}/progress`, { percentage: val });
-                  // Optional: fetchStudents() to refresh? Or just trust the update.
-                } catch (err) {
-                  console.error("Error updating progress:", err);
-                }
-              }
-            }}
-            style={{ width: '70px', background: 'rgba(255,255,255,0.05)', color: 'white', border: '1px solid rgba(255,255,255,0.1)' }}
-          />
-        </div>
-      </td>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
+          <div className="text-truncate" style={{maxWidth: '150px'}}>{student.institution}</div>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
+          <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college}</div>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
+          <span className="small">{student.modeOfCourse}</span>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+          <div className="text-truncate small" style={{maxWidth: '120px'}}>
+            {student.category === 'project' ? student.technology : student.course}
+          </div>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
+          <span 
+            className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} small`}
+          >
+            {student.category}
+          </span>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+          <span className="badge bg-secondary small">
+            {student.projectStatus}
+          </span>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+          <span className="fw-semibold">
+            {student.completionPercentage || 0}%
+          </span>
+        </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
         <div className="text-truncate text-info small" style={{maxWidth: '150px'}} title={student.progressHistory && student.progressHistory.length > 0 ? student.progressHistory[student.progressHistory.length - 1].message : ""}>
           {student.progressHistory && student.progressHistory.length > 0 
@@ -2094,7 +2083,8 @@ const Adminstudent = () => {
         </div>
       </td>
     </tr>
-  );
+    );
+  };
 
   return (
     <Container fluid className="px-1 px-sm-2 px-md-3 py-2">

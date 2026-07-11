@@ -1,40 +1,238 @@
 // Dashboard.jsx
-import React, { useState } from "react";
-import {
-  Container,
-  Row,
-  Col,
-  Card,
-  Button,
-  Badge,
-  ProgressBar,
-  Navbar,
-  Nav,
-  Form,
-  InputGroup,
-  Dropdown,
-} from "react-bootstrap";
+import React, { useState, useEffect } from "react";
+import { Container, Row, Col, Card, Badge, Table, Spinner } from "react-bootstrap";
+import api from "../../api";
 
 function Dashboard() {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        setLoading(true);
+        const res = await api.get("/auth/dashboard-stats");
+        if (res.data && res.data.success) {
+          setData(res.data.stats);
+        } else {
+          throw new Error("Failed to fetch dashboard statistics");
+        }
+      } catch (err) {
+        console.error("Error fetching dashboard statistics:", err);
+        setError(err.response?.data?.message || err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
+  if (loading) {
+    return (
+      <Container fluid className="px-0">
+        <style>{`
+          .shimmer-placeholder {
+            background: linear-gradient(90deg, 
+              var(--card-bg) 25%, 
+              var(--table-hover) 50%, 
+              var(--card-bg) 75%
+            );
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite linear;
+            border-radius: 8px;
+            display: inline-block;
+          }
+          @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+          }
+        `}</style>
+        {/* Page Header Skeleton */}
+        <Row className="mb-4">
+          <Col>
+            <div className="shimmer-placeholder" style={{ width: "250px", height: "32px", marginBottom: "8px" }}></div>
+            <br />
+            <div className="shimmer-placeholder" style={{ width: "400px", height: "18px" }}></div>
+          </Col>
+        </Row>
+
+        {/* Stats Cards Skeleton */}
+        <Row className="mb-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Col key={i} xl={3} lg={6} md={6} className="mb-3">
+              <Card className="glass-card p-4" style={{ border: "1px solid var(--card-border)", minHeight: "130px", background: "var(--card-bg)" }}>
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <div className="shimmer-placeholder mb-2" style={{ width: "100px", height: "14px" }}></div>
+                    <div className="shimmer-placeholder" style={{ width: "130px", height: "28px" }}></div>
+                  </div>
+                  <div className="shimmer-placeholder" style={{ width: "48px", height: "48px", borderRadius: "12px" }}></div>
+                </div>
+                <div className="shimmer-placeholder" style={{ width: "160px", height: "12px" }}></div>
+              </Card>
+            </Col>
+          ))}
+        </Row>
+
+        {/* Charts & Details Section Skeleton */}
+        <Row className="mb-4">
+          <Col xs={12} lg={8} className="mb-4 mb-lg-0">
+            <Card className="glass-card p-4" style={{ border: "1px solid var(--card-border)", minHeight: "350px", background: "var(--card-bg)" }}>
+              <div className="d-flex justify-content-between mb-4">
+                <div className="shimmer-placeholder" style={{ width: "180px", height: "24px" }}></div>
+                <div className="shimmer-placeholder" style={{ width: "100px", height: "20px" }}></div>
+              </div>
+              <div className="shimmer-placeholder w-100" style={{ height: "240px" }}></div>
+            </Card>
+          </Col>
+          <Col xs={12} lg={4}>
+            <Card className="glass-card p-4" style={{ border: "1px solid var(--card-border)", minHeight: "350px", background: "var(--card-bg)" }}>
+              <div className="shimmer-placeholder mb-4" style={{ width: "150px", height: "24px" }}></div>
+              <div className="d-flex justify-content-center align-items-center mb-4">
+                <div className="shimmer-placeholder" style={{ width: "180px", height: "180px", borderRadius: "50%" }}></div>
+              </div>
+              <div className="shimmer-placeholder w-100 mt-2" style={{ height: "40px" }}></div>
+            </Card>
+          </Col>
+        </Row>
+      </Container>
+    );
+  }
+
+  if (error) {
+    return (
+      <Container fluid className="py-4">
+        <div className="alert alert-danger">
+          <h4 className="alert-heading">⚠️ Error loading statistics</h4>
+          <p className="mb-0">{error}</p>
+        </div>
+      </Container>
+    );
+  }
+
+  // Safe variables mapping
+  const totalStudents = data?.students?.total || 0;
+  
+  // Extract internships count
+  const internshipsData = data?.students?.byCategory?.find(c => c._id === "internship");
+  const totalInternships = internshipsData?.count || 0;
+
+  // Extract projects count
+  const projectsData = data?.students?.byCategory?.find(c => c._id === "project");
+  const totalProjects = projectsData?.count || 0;
+
+  const totalStaff = data?.staff?.total || 0;
+  const totalRevenue = data?.finance?.totalRevenue || 0;
+  const totalBalance = data?.finance?.totalBalance || 0;
+
+  // Calculate percentages
+  const internshipPercent = totalStudents > 0 ? Math.round((totalInternships / totalStudents) * 100) : 0;
+  const projectPercent = totalStudents > 0 ? Math.round((totalProjects / totalStudents) * 100) : 0;
+
+  // Prepare Technology statistics
+  const techStats = data?.technology || [];
+
+  // Generate Area/Line SVG Path helpers
+  const generateAreaPath = (trendData, key, width, height) => {
+    if (!trendData || trendData.length === 0) return { linePath: "", areaPath: "", points: [] };
+    const paddingX = 40;
+    const paddingY = 20;
+    const chartWidth = width - paddingX * 2;
+    const chartHeight = height - paddingY * 2;
+    
+    const maxVal = Math.max(...trendData.map(d => d[key] || 0), 5);
+    const xStep = chartWidth / (trendData.length - 1 || 1);
+    
+    let points = [];
+    for (let i = 0; i < trendData.length; i++) {
+      const val = trendData[i][key] || 0;
+      const x = paddingX + i * xStep;
+      const y = paddingY + chartHeight - (val / maxVal) * chartHeight;
+      points.push({ x, y, val, label: trendData[i].month });
+    }
+    
+    let d = `M ${points[0].x} ${points[0].y}`;
+    for (let i = 1; i < points.length; i++) {
+      d += ` L ${points[i].x} ${points[i].y}`;
+    }
+    
+    const areaD = `${d} L ${points[points.length - 1].x} ${paddingY + chartHeight} L ${points[0].x} ${paddingY + chartHeight} Z`;
+    
+    return { linePath: d, areaPath: areaD, points };
+  };
+
+  const trendData = data?.monthlyTrends || [];
+  const totalGraph = generateAreaPath(trendData, "total", 500, 200);
+
   return (
     <>
-      <Container fluid>
+      <style>{`
+        .glass-card {
+          background: rgba(255, 255, 255, 0.05) !important;
+          backdrop-filter: blur(10px) !important;
+          border: 1px solid rgba(255, 255, 255, 0.1) !important;
+          border-radius: 16px !important;
+          transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+        }
+        .glass-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3) !important;
+          border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        }
+        .stats-badge {
+          background: rgba(255, 255, 255, 0.1);
+          padding: 8px 12px;
+          border-radius: 8px;
+          font-weight: 600;
+        }
+        .custom-progress-bar {
+          height: 8px;
+          border-radius: 4px;
+          background: rgba(255, 255, 255, 0.1);
+          overflow: hidden;
+        }
+        .custom-progress-fill {
+          height: 100%;
+          border-radius: 4px;
+          transition: width 1s ease-in-out;
+        }
+        .table-dark-custom {
+          background: transparent !important;
+        }
+        .table-dark-custom th, .table-dark-custom td {
+          border-color: var(--card-border) !important;
+          color: var(--text-secondary) !important;
+          background: transparent !important;
+        }
+        .table-dark-custom th {
+          font-weight: 600;
+          color: var(--text-primary) !important;
+        }
+        .circle-chart {
+          transform: rotate(-90deg);
+        }
+        .chart-point {
+          cursor: pointer;
+          transition: r 0.2s ease;
+        }
+        .chart-point:hover {
+          r: 6 !important;
+        }
+      `}</style>
+
+      <Container fluid className="px-0">
         {/* Page Header */}
         <Row className="mb-4">
           <Col>
-            <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
-              <div>
-                <h2 className="mb-1 text-white" style={{ fontWeight: "600" }}>
-                  Dashboard Overview
-                </h2>
-                <p className="text-light mb-0">
-                  Welcome back, admin! Here's what's happening today.
-                </p>
-              </div>
-              <button className="d-flex p-2 button align-items-center gap-2">
-                <i className="bi bi-plus-circle"></i>
-                Add New
-              </button>
+            <div>
+              <h2 className="mb-1 text-white" style={{ fontWeight: "600" }}>
+                Super Admin Dashboard
+              </h2>
+              <p className="text-light opacity-75 mb-0">
+                Real-time overview of registrations, tasks, finances, and student metrics.
+              </p>
             </div>
           </Col>
         </Row>
@@ -43,43 +241,56 @@ function Dashboard() {
         <Row className="mb-4">
           {[
             {
-              title: "Total Clients",
-              value: "24",
-              icon: "people",
-              color: "primary",
+              title: "Total Students",
+              value: totalStudents,
+              subtitle: `${totalInternships} Interns, ${totalProjects} Projects`,
+              icon: "people-fill",
+              color: "linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)",
             },
             {
-              title: "Active Projects",
-              value: "18",
-              icon: "folder",
-              color: "success",
+              title: "Staff Members",
+              value: totalStaff,
+              subtitle: "Registered trainers & TLs",
+              icon: "person-badge-fill",
+              color: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
             },
             {
-              title: "Pending Tasks",
-              value: "8",
-              icon: "clock",
-              color: "warning",
+              title: "Total Revenue",
+              value: `₹${totalRevenue.toLocaleString("en-IN")}`,
+              subtitle: "Total collections processed",
+              icon: "currency-rupee",
+              color: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
             },
             {
-              title: "Revenue",
-              value: "$12.4K",
-              icon: "currency-dollar",
-              color: "info",
+              title: "Pending Balance",
+              value: `₹${totalBalance.toLocaleString("en-IN")}`,
+              subtitle: "Unpaid student fees",
+              icon: "exclamation-triangle-fill",
+              color: "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)",
             },
           ].map((stat, index) => (
             <Col xl={3} lg={6} md={6} className="mb-3" key={index}>
-              <Card className="custom-card stats-card">
-                <Card.Body className="p-4">
-                  <div className="d-flex align-items-center">
-                    <div className={`icon-container bg-${stat.color} me-3`}>
-                      <i
-                        className={`bi bi-${stat.icon} text-${stat.color}`}
-                      ></i>
-                    </div>
+              <Card className="glass-card h-100">
+                <Card.Body className="p-4 d-flex flex-column justify-content-between">
+                  <div className="d-flex justify-content-between align-items-start mb-3">
                     <div>
-                      <h4 className="fw-bold mb-0 text-white">{stat.value}</h4>
-                      <small className="text-light">{stat.title}</small>
+                      <small className="text-light opacity-75 d-block mb-1">{stat.title}</small>
+                      <h3 className="fw-bold mb-0 text-white">{stat.value}</h3>
                     </div>
+                    <div 
+                      className="d-flex align-items-center justify-content-center rounded-3"
+                      style={{ 
+                        background: stat.color, 
+                        width: "48px", 
+                        height: "48px",
+                        boxShadow: "0 4px 15px rgba(0, 0, 0, 0.2)"
+                      }}
+                    >
+                      <i className={`bi bi-${stat.icon} text-white fs-4`}></i>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-top border-secondary border-opacity-25">
+                    <small className="text-light opacity-50">{stat.subtitle}</small>
                   </div>
                 </Card.Body>
               </Card>
@@ -87,113 +298,291 @@ function Dashboard() {
           ))}
         </Row>
 
-        {/* Main Content Area */}
-        <Row>
-          <Col lg={8}>
-            {/* Recent Projects */}
-            <Card className="custom-card mb-4">
+        {/* Charts & Graphs Row */}
+        <Row className="mb-4">
+          {/* 1. Monthly Registration Trend Area Chart */}
+          <Col lg={8} className="mb-3">
+            <Card className="glass-card h-100">
               <Card.Body className="p-4">
-                <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-                  <h6 className="fw-bold mb-0 text-white">Recent Projects</h6>
-                  <button className="p-2 button">View All</button>
-                </div>
+                <h5 className="fw-bold text-white mb-3">Registration Trends (Last 6 Months)</h5>
+                {trendData.length > 0 ? (
+                  <div className="text-center">
+                    <svg viewBox="0 0 500 200" className="w-100" style={{ maxHeight: "250px" }}>
+                      <defs>
+                        <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.4" />
+                          <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.0" />
+                        </linearGradient>
+                      </defs>
+                      
+                      {/* Grid Lines */}
+                      {[0, 0.25, 0.5, 0.75, 1].map((r, i) => (
+                        <line 
+                          key={i}
+                          x1="40" 
+                          y1={20 + r * 160} 
+                          x2="460" 
+                          y2={20 + r * 160} 
+                          stroke="rgba(255, 255, 255, 0.05)" 
+                          strokeWidth="1"
+                        />
+                      ))}
+                      
+                      {/* Graph Area & Line */}
+                      {totalGraph.areaPath && (
+                        <path d={totalGraph.areaPath} fill="url(#chartGradient)" />
+                      )}
+                      {totalGraph.linePath && (
+                        <path 
+                          d={totalGraph.linePath} 
+                          fill="none" 
+                          stroke="#4f46e5" 
+                          strokeWidth="3" 
+                          strokeLinecap="round"
+                        />
+                      )}
 
-                {/* Project List */}
-                {[
-                  {
-                    name: "Website Redesign",
-                    status: "In Progress",
-                    progress: 65,
-                    due: "Dec 15, 2024",
-                    color: "primary",
-                  },
-                  {
-                    name: "Mobile App",
-                    status: "Completed",
-                    progress: 100,
-                    due: "Nov 10, 2024",
-                    color: "success",
-                  },
-                ].map((project, index) => (
-                  <div
-                    key={index}
-                    className={`border-start border-3 border-${project.color} ps-3 mb-4`}
-                  >
-                    <div className="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
-                      <h6 className="fw-bold mb-0 text-white">
-                        {project.name}
-                      </h6>
-                      <Badge bg={project.color} className="px-2 badge py-1">
-                        {project.status}
-                      </Badge>
-                    </div>
-                    <p className="text-light small mb-2">
-                      {project.name === "Website Redesign"
-                        ? "Complete redesign of company website"
-                        : "iOS and Android application"}
-                    </p>
-                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                      <small className="text-light">Due: {project.due}</small>
-                      <ProgressBar
-                        now={project.progress}
-                        variant={project.color}
-                        className="custom-progress"
-                      />
+                      {/* Points & Tooltips */}
+                      {totalGraph.points.map((p, i) => (
+                        <g key={i}>
+                          <circle 
+                            className="chart-point"
+                            cx={p.x} 
+                            cy={p.y} 
+                            r="4" 
+                            fill="#818cf8" 
+                            stroke="#ffffff" 
+                            strokeWidth="2"
+                          />
+                          {/* Label value */}
+                          <text 
+                            x={p.x} 
+                            y={p.y - 10} 
+                            fill="white" 
+                            fontSize="8" 
+                            textAnchor="middle"
+                            fontWeight="600"
+                          >
+                            {p.val}
+                          </text>
+                          {/* X Axis label */}
+                          <text 
+                            x={p.x} 
+                            y="195" 
+                            fill="rgba(255, 255, 255, 0.4)" 
+                            fontSize="8" 
+                            textAnchor="middle"
+                          >
+                            {p.label}
+                          </text>
+                        </g>
+                      ))}
+                    </svg>
+                    <div className="d-flex justify-content-center gap-3 mt-2">
+                      <span className="small text-light opacity-75">
+                        <i className="bi bi-circle-fill me-1" style={{ color: "#4f46e5" }}></i> Total Monthly Registrations
+                      </span>
                     </div>
                   </div>
-                ))}
+                ) : (
+                  <div className="text-center py-5 text-light opacity-50">No registration history available yet</div>
+                )}
               </Card.Body>
             </Card>
           </Col>
 
-          <Col lg={4}>
-            {/* Recent Activity */}
-            <Card className="custom-card">
-              <Card.Body className="p-4">
-                <h6 className="fw-bold mb-4 text-white">Recent Activity</h6>
-
-                {[
-                  {
-                    icon: "file-earmark-text",
-                    title: "New project",
-                    time: "2 hours ago",
-                    desc: "Project created",
-                    color: "primary",
-                  },
-                  {
-                    icon: "check-circle",
-                    title: "Task completed",
-                    time: "1 day ago",
-                    desc: "Mobile app design approved",
-                    color: "success",
-                  },
-                  {
-                    icon: "chat-dots",
-                    title: "New message",
-                    time: "2 days ago",
-                    desc: "Client feedback received",
-                    color: "info",
-                  },
-                ].map((activity, index) => (
-                  <div key={index} className="d-flex align-items-start mb-3">
-                    <div
-                      className={`icon-container-sm bg-${activity.color} me-3`}
-                    >
-                      <i
-                        className={`bi bi-${activity.icon} text-${activity.color}`}
-                      ></i>
-                    </div>
-                    <div className="flex-grow-1">
-                      <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                        <h6 className="fw-bold mb-0 text-white">
-                          {activity.title}
-                        </h6>
-                        <small className="text-light">{activity.time}</small>
+          {/* 2. Course Category Donut Chart */}
+          <Col lg={4} className="mb-3">
+            <Card className="glass-card h-100">
+              <Card.Body className="p-4 d-flex flex-column justify-content-between">
+                <h5 className="fw-bold text-white mb-2">Category Split</h5>
+                {totalStudents > 0 ? (
+                  <div className="d-flex flex-column align-items-center my-auto">
+                    {/* SVG Donut */}
+                    <svg width="140" height="140" className="circle-chart">
+                      <circle
+                        cx="70"
+                        cy="70"
+                        r="55"
+                        fill="transparent"
+                        stroke="rgba(255, 255, 255, 0.05)"
+                        strokeWidth="16"
+                      />
+                      <circle
+                        cx="70"
+                        cy="70"
+                        r="55"
+                        fill="transparent"
+                        stroke="#4f46e5"
+                        strokeWidth="16"
+                        strokeDasharray="345.5"
+                        strokeDashoffset={345.5 - (345.5 * internshipPercent) / 100}
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    
+                    <div className="w-100 mt-4">
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <span className="text-light opacity-75">
+                          <i className="bi bi-circle-fill text-primary me-2"></i> Internships
+                        </span>
+                        <span className="fw-bold text-white">{totalInternships} ({internshipPercent}%)</span>
                       </div>
-                      <p className="text-light small mb-0">{activity.desc}</p>
+                      <div className="custom-progress-bar mb-3">
+                        <div className="custom-progress-fill bg-primary" style={{ width: `${internshipPercent}%` }}></div>
+                      </div>
+                      
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <span className="text-light opacity-75">
+                          <i className="bi bi-circle-fill text-success me-2"></i> Projects
+                        </span>
+                        <span className="fw-bold text-white">{totalProjects} ({projectPercent}%)</span>
+                      </div>
+                      <div className="custom-progress-bar">
+                        <div className="custom-progress-fill bg-success" style={{ width: `${projectPercent}%` }}></div>
+                      </div>
                     </div>
                   </div>
-                ))}
+                ) : (
+                  <div className="text-center py-5 text-light opacity-50">No students registered yet</div>
+                )}
+              </Card.Body>
+            </Card>
+          </Col>
+        </Row>
+
+        {/* Detailed Data Row */}
+        <Row>
+          {/* Left: Popular Technologies & Institutions */}
+          <Col lg={6} className="mb-4">
+            {/* Tech preferences */}
+            <Card className="glass-card mb-4">
+              <Card.Body className="p-4">
+                <h5 className="fw-bold text-white mb-3">Popular Courses & Technologies</h5>
+                {techStats.length > 0 ? (
+                  techStats.map((tech, idx) => {
+                    const maxCount = Math.max(...techStats.map(t => t.count), 1);
+                    const percent = Math.round((tech.count / maxCount) * 100);
+                    return (
+                      <div key={idx} className="mb-3">
+                        <div className="d-flex justify-content-between mb-1">
+                          <span className="text-light text-truncate" style={{ maxWidth: "80%" }}>{tech._id || "Not Specified"}</span>
+                          <span className="text-white fw-bold">{tech.count}</span>
+                        </div>
+                        <div className="custom-progress-bar">
+                          <div className="custom-progress-fill" style={{ width: `${percent}%`, background: "linear-gradient(90deg, #6366f1 0%, #3b82f6 100%)" }}></div>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="text-center py-5 text-light opacity-50">No course data populated yet</div>
+                )}
+              </Card.Body>
+            </Card>
+
+            {/* Institution comparison */}
+            <Card className="glass-card">
+              <Card.Body className="p-4">
+                <h5 className="fw-bold text-white mb-3">Institution Breakdown</h5>
+                {data?.students?.institutionSplit && data?.students?.institutionSplit.length > 0 ? (
+                  data.students.institutionSplit.map((inst, idx) => {
+                    const isTrycode = inst._id === "trycode";
+                    const color = isTrycode ? "#10b981" : "#3b82f6";
+                    return (
+                      <div key={idx} className="d-flex align-items-center justify-content-between mb-3 p-3 rounded-3" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                        <div className="d-flex align-items-center">
+                          <i className={`bi bi-building text-capitalize fs-4 me-3`} style={{ color }}></i>
+                          <div>
+                            <h6 className="text-capitalize text-white mb-0 fw-bold">{inst._id}</h6>
+                            <small className="text-light opacity-50">Registrations</small>
+                          </div>
+                        </div>
+                        <span className="fs-5 fw-bold text-white">{inst.count}</span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="text-center py-4 text-light opacity-50">No registrations categorized by institution yet</div>
+                )}
+              </Card.Body>
+            </Card>
+          </Col>
+
+          {/* Right: Recent Ledger & Task Logs */}
+          <Col lg={6} className="mb-4">
+            <Card className="glass-card mb-4">
+              <Card.Body className="p-4">
+                <h5 className="fw-bold text-white mb-3">Recent Payments Ledger</h5>
+                {data?.recentPayments && data.recentPayments.length > 0 ? (
+                  <div className="table-responsive">
+                    <Table className="table-dark-custom mb-0">
+                      <thead>
+                        <tr>
+                          <th>Student</th>
+                          <th>Method</th>
+                          <th>Amount</th>
+                          <th>Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.recentPayments.map((pay, idx) => (
+                          <tr key={idx}>
+                            <td>{pay.memberName || pay.memberEmail}</td>
+                            <td>
+                              <Badge bg="secondary" className="text-capitalize">{pay.paymentMethod}</Badge>
+                            </td>
+                            <td className="text-success fw-bold">₹{pay.paidAmount.toLocaleString("en-IN")}</td>
+                            <td>{new Date(pay.paymentDate).toLocaleDateString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                ) : (
+                  <div className="text-center py-5 text-light opacity-50">No payments captured yet</div>
+                )}
+              </Card.Body>
+            </Card>
+
+            <Card className="glass-card">
+              <Card.Body className="p-4">
+                <h5 className="fw-bold text-white mb-3">Recent Tasks Log</h5>
+                {data?.recentTasks && data.recentTasks.length > 0 ? (
+                  <div className="table-responsive">
+                    <Table className="table-dark-custom mb-0">
+                      <thead>
+                        <tr>
+                          <th>Task Title</th>
+                          <th>Assigned To</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.recentTasks.map((task, idx) => {
+                          const statusColors = {
+                            pending: "warning",
+                            "in-progress": "info",
+                            ongoing: "info",
+                            completed: "success"
+                          };
+                          const badgeColor = statusColors[task.status?.toLowerCase()] || "secondary";
+                          return (
+                            <tr key={idx}>
+                              <td>{task.title}</td>
+                              <td>{task.assignedTo?.name || "Unassigned"}</td>
+                              <td>
+                                <Badge bg={badgeColor} className="text-capitalize">{task.status}</Badge>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </Table>
+                  </div>
+                ) : (
+                  <div className="text-center py-5 text-light opacity-50">No tasks created yet</div>
+                )}
               </Card.Body>
             </Card>
           </Col>

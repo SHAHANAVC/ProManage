@@ -22,6 +22,7 @@ import { useNavigate } from "react-router-dom";
 import StaffTasks from "./StaffTasks";
 import StaffViewTasks from "./StaffTasks";
 import StaffProjects from "./StaffProjects";
+import ThemeToggle from "../ThemeToggle";
 
 
 function Staff() {
@@ -94,23 +95,24 @@ const navigate = useNavigate();
 
   return (
     <div
-      className="d-flex flex-column text-white"
+      className="d-flex flex-column"
       style={{
         minHeight: "100vh",
         fontFamily: "'Inter', sans-serif",
-        background:
-          "linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 50%, #2d2d2d 100%)",
+        background: "var(--bg-gradient)",
+        color: "var(--text-primary)",
+        overflowX: "hidden"
       }}
     >
       {/* Navbar */}
       <Navbar
         expand="lg"
         style={{
-          background: "rgba(255, 255, 255, 0.1)",
+          background: "var(--nav-bg)",
           backdropFilter: "blur(20px)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.2)",
+          borderBottom: "1px solid var(--nav-border)",
           position: "relative",
-          zIndex: 1030,
+          zIndex: 1080,
         }}
       >
         <Container fluid className="px-2 px-sm-3">
@@ -120,22 +122,26 @@ const navigate = useNavigate();
             <h5 className="mb-0 fw-bolder d-sm-none">Staff</h5>
           </Navbar.Brand>
 
-          {/* Mobile Toggle */}
-          <Navbar.Toggle 
-            aria-controls="staff-navbar"
-            className="border-0 d-lg-none"
-            style={{
-              background: "rgba(255, 255, 255, 0.1)",
-              color: "white"
-            }}
-          >
-            <i className="bi bi-list"></i>
-          </Navbar.Toggle>
+          {/* Mobile Header elements (ThemeToggle + Burger menu) */}
+          <div className="d-flex align-items-center ms-auto d-lg-none">
+            <ThemeToggle className="me-2" />
+            <Navbar.Toggle 
+              aria-controls="staff-navbar"
+              className="border-0"
+              style={{
+                background: "rgba(255, 255, 255, 0.1)",
+                color: "white"
+              }}
+            >
+              <i className="bi bi-list"></i>
+            </Navbar.Toggle>
+          </div>
 
           {/* Navbar Collapse - Contains both desktop and mobile content */}
           <Navbar.Collapse id="staff-navbar">
             {/* Navigation and User Dropdowns */}
             <Nav className="ms-lg-auto d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 gap-lg-3">
+              <ThemeToggle className="d-none d-lg-flex" />
               {/* Navigation Dropdown */}
               <Dropdown>
                 <Dropdown.Toggle
@@ -193,7 +199,7 @@ const navigate = useNavigate();
               </Dropdown>
 
               {/* User Dropdown */}
-              <Dropdown>
+              <Dropdown align="end">
                 <Dropdown.Toggle
                   variant="outline-light"
                   id="dropdown-user"

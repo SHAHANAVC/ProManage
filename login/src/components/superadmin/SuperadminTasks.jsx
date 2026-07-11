@@ -23,6 +23,15 @@ function SuperadminTasks({userData}) {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
 
+  const formatDate = (dateString) => {
+    if (!dateString) return "";
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
   // Form state
 //   console.log(userData,"----------------------------------------");
   
@@ -271,7 +280,12 @@ function SuperadminTasks({userData}) {
                     {tasks.map((task) => {
                       const overdue = isOverdue(task.deadline, task.status);
                       return (
-                        <tr key={task._id} className={overdue ? "table-warning" : ""}>
+                        <tr 
+                          key={task._id} 
+                          className={overdue ? "table-warning" : ""}
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => viewTaskDetails(task)}
+                        >
                           <td>
                             <div>
                               <strong>{task.title}</strong>
@@ -309,15 +323,8 @@ function SuperadminTasks({userData}) {
                               {task.progressUpdates ? task.progressUpdates.length : 0} updates
                             </Badge>
                           </td>
-                          <td>
+                          <td onClick={(e) => e.stopPropagation()}>
                             <div className="d-flex gap-1 flex-wrap">
-                              <Button
-                                size="sm"
-                                variant="outline-info"
-                                onClick={() => viewTaskDetails(task)}
-                              >
-                                <i className="bi bi-eye"></i>
-                              </Button>
                               <Button
                                 size="sm"
                                 variant="outline-danger"
@@ -469,7 +476,7 @@ function SuperadminTasks({userData}) {
                     <Col sm={6}>
                       <strong>Deadline:</strong>
                       <div className={isOverdue(selectedTask.dueDate, selectedTask.status) ? "text-warning" : "text-light"}>
-                        {new Date(selectedTask.dueDate).toLocaleString()}
+                        {formatDate(selectedTask.dueDate)}
                         {isOverdue(selectedTask.dueDate, selectedTask.status) && (
                           <Badge bg="warning" text="dark" className="ms-2">
                             Overdue
@@ -480,7 +487,7 @@ function SuperadminTasks({userData}) {
                     <Col sm={6}>
                       <strong>Created:</strong>
                       <div className="text-light">
-                        {new Date(selectedTask.createdAt).toLocaleString()}
+                        {formatDate(selectedTask.createdAt)}
                       </div>
                     </Col>
                   </Row>
@@ -504,7 +511,7 @@ function SuperadminTasks({userData}) {
                             {update.status}
                           </Badge>
                           <small className="text-white">
-                            {new Date(update.date).toLocaleString()}
+                            {formatDate(update.date)}
                           </small>
                         </div>
                         <p className="mb-0 text-light">{update.message}</p>

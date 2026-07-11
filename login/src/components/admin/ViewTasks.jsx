@@ -116,13 +116,7 @@ function ViewTasks({ userData }) {
   };
 
   const formatDateTime = (dateString) => {
-    return new Date(dateString).toLocaleString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    return formatDate(dateString);
   };
 
   if (loading) {
@@ -266,9 +260,6 @@ function ViewTasks({ userData }) {
                   className={`h-100 border-secondary ${
                     overdue ? "border-warning" : ""
                   }`}
-                  style={{
-                    background: "linear-gradient(145deg, #1a1a1a, #262626)",
-                  }}
                 >
                   <Card.Header className={`d-flex justify-content-between align-items-center border-secondary ${
                     overdue ? "bg-warning bg-opacity-10" : "bg-secondary bg-opacity-25"

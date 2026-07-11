@@ -21,70 +21,71 @@ import CertificateGeneration from "./components/admin/CertificateGeneration";
 import { KTUProvider } from "./context/KTUContext";
 import KTURegister from "./pages/KTURegister";
 import KTURegistrations from "./pages/admin/KTURegistrations";
+import { ThemeProvider } from "./context/ThemeContext";
 
 
 function App() {
   return (
-    <>
-    <AuthProvider>
-      <KTUProvider>
-      <Routes>
-        <Route path={"/"} element={<Login />}></Route>
-        <Route path={"/internship-register"} element={<KTURegister />}></Route>
-        <Route
-          path="/superadmin"
-          element={
-            <PrivateRoute roles={["superAdmin"]}>
-              <Superadmin />
-            </PrivateRoute>
-          }
-        />
-        {/* <Route path={"/superadmin"} element={<Superadmin />}></Route> */}
-        <Route path={"/dashboard"} element={<Dashboard />}></Route>
-                <Route
-          path="/admin"
-          element={
-            <PrivateRoute roles={["admin"]}>
-              <Admin />
-            </PrivateRoute>
-          }
-        />
-       
-        {/* <Route path={"/admin"} element={<Admin />}></Route> */}
-        <Route
-          path="/admindash"
-          element={
-            <PrivateRoute roles={["admin"]}>
-              <Admindash />
-            </PrivateRoute>
-          }
-        />
-        {/* <Route path={"/admindash"} element={<Admindash/>}></Route> */}
-        <Route path={"/adminstudent"} element={<Adminstudent/>}></Route>
-        <Route path="/student-details" element={<StudentDetails />} />  
-        <Route path={"/settings"} element={<Settings />}></Route>
-        <Route path={"/staff"} element={  <PrivateRoute roles={["staff"]}><Staff /></PrivateRoute>}></Route>
-         <Route
-          path="/staffdash"
-          element={
-            <PrivateRoute roles={["staff"]}>
-              <Staffdash />
-            </PrivateRoute>
-          }
-        />
-        {/* <Route path={"/staffdash"} element={<Staffdash/>}></Route> */}
-        <Route path={"/superadminviewstaff"} element={
-            <PrivateRoute roles={["superAdmin"]}>
-          <ViewStaff/></PrivateRoute>}></Route>
-        <Route path={"/admin/staff/staffreg"} element={<StaffRegistration/>}></Route>
+    <ThemeProvider>
+      <AuthProvider>
+        <KTUProvider>
+          <Routes>
+            <Route path={"/"} element={<Login />}></Route>
+            <Route path={"/internship-register"} element={<KTURegister />}></Route>
+            <Route
+              path="/superadmin"
+              element={
+                <PrivateRoute roles={["superAdmin"]}>
+                  <Superadmin />
+                </PrivateRoute>
+              }
+            />
+            {/* <Route path={"/superadmin"} element={<Superadmin />}></Route> */}
+            <Route path={"/dashboard"} element={<Dashboard />}></Route>
+            <Route
+              path="/admin"
+              element={
+                <PrivateRoute roles={["admin"]}>
+                  <Admin />
+                </PrivateRoute>
+              }
+            />
+           
+            {/* <Route path={"/admin"} element={<Admin />}></Route> */}
+            <Route
+              path="/admindash"
+              element={
+                <PrivateRoute roles={["admin"]}>
+                  <Admindash />
+                </PrivateRoute>
+              }
+            />
+            {/* <Route path={"/admindash"} element={<Admindash/>}></Route> */}
+            <Route path={"/adminstudent"} element={<Adminstudent/>}></Route>
+            <Route path="/student-details" element={<StudentDetails />} />  
+            <Route path={"/settings"} element={<Settings />}></Route>
+            <Route path={"/staff"} element={  <PrivateRoute roles={["staff"]}><Staff /></PrivateRoute>}></Route>
+             <Route
+              path="/staffdash"
+              element={
+                <PrivateRoute roles={["staff"]}>
+                  <Staffdash />
+                </PrivateRoute>
+              }
+            />
+            {/* <Route path={"/staffdash"} element={<Staffdash/>}></Route> */}
+            <Route path={"/superadminviewstaff"} element={
+                <PrivateRoute roles={["superAdmin"]}>
+              <ViewStaff/></PrivateRoute>}></Route>
+            <Route path={"/admin/staff/staffreg"} element={<StaffRegistration/>}></Route>
 
-          <Route path={'/teamlead'} element={<PrivateRoute roles={["teamlead"]}><TLhomePage/></PrivateRoute>}></Route>
-          <Route path="/certificate" element={<CertificateGeneration/>}/>
-          <Route path="/admin/ktu-registrations" element={<PrivateRoute roles={["admin", "superAdmin"]}><KTURegistrations/></PrivateRoute>}/>
-      </Routes>
-      </KTUProvider>
-          </AuthProvider>
-    </>
+              <Route path={'/teamlead'} element={<PrivateRoute roles={["teamlead"]}><TLhomePage/></PrivateRoute>}></Route>
+              <Route path="/certificate" element={<CertificateGeneration/>}/>
+              <Route path="/admin/ktu-registrations" element={<PrivateRoute roles={["admin", "superAdmin"]}><KTURegistrations/></PrivateRoute>}/>
+          </Routes>
+        </KTUProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

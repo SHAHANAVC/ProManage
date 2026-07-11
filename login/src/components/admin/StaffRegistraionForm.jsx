@@ -31,6 +31,8 @@ const StaffRegistrationForm = ({
   const [errors, setErrors] = useState({});
   // const [documentFiles, setDocumentFiles] = useState([]);
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
@@ -234,17 +236,25 @@ const StaffRegistrationForm = ({
             <Col xs={12} md={6}>
               <Form.Group>
                 <Form.Label className="text-light small">Password *</Form.Label>
-                <Form.Control
-                  size="sm"
-                  type="password"
-                  name="password"
-                  value={staffData.password}
-                  onChange={handleChange}
-                  isInvalid={!!errors.password}
-                  className="bg-dark text-white border-secondary"
-                  placeholder="Enter password"
-                />
-                <Form.Control.Feedback type="invalid" className="small">{errors.password}</Form.Control.Feedback>
+                <InputGroup size="sm">
+                  <Form.Control
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    value={staffData.password}
+                    onChange={handleChange}
+                    isInvalid={!!errors.password}
+                    className="bg-dark text-white border-secondary"
+                    placeholder="Enter password"
+                  />
+                  <InputGroup.Text
+                    className="bg-dark text-white border-secondary"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    <i className={`bi ${showPassword ? 'bi-eye-slash-fill text-danger' : 'bi-eye-fill text-white'}`}></i>
+                  </InputGroup.Text>
+                  <Form.Control.Feedback type="invalid" className="small">{errors.password}</Form.Control.Feedback>
+                </InputGroup>
               </Form.Group>
             </Col>
 
@@ -252,17 +262,25 @@ const StaffRegistrationForm = ({
             <Col xs={12} md={6}>
               <Form.Group>
                 <Form.Label className="text-light small">Confirm Password *</Form.Label>
-                <Form.Control
-                  size="sm"
-                  type="password"
-                  name="confirmPassword"
-                  value={staffData.confirmPassword}
-                  onChange={handleChange}
-                  isInvalid={!!errors.confirmPassword}
-                  className="bg-dark text-white border-secondary"
-                  placeholder="Confirm password"
-                />
-                <Form.Control.Feedback type="invalid" className="small">{errors.confirmPassword}</Form.Control.Feedback>
+                <InputGroup size="sm">
+                  <Form.Control
+                    type={showConfirmPassword ? "text" : "password"}
+                    name="confirmPassword"
+                    value={staffData.confirmPassword}
+                    onChange={handleChange}
+                    isInvalid={!!errors.confirmPassword}
+                    className="bg-dark text-white border-secondary"
+                    placeholder="Confirm password"
+                  />
+                  <InputGroup.Text
+                    className="bg-dark text-white border-secondary"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  >
+                    <i className={`bi ${showConfirmPassword ? 'bi-eye-slash-fill text-danger' : 'bi-eye-fill text-white'}`}></i>
+                  </InputGroup.Text>
+                  <Form.Control.Feedback type="invalid" className="small">{errors.confirmPassword}</Form.Control.Feedback>
+                </InputGroup>
               </Form.Group>
             </Col>
 

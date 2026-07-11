@@ -24,6 +24,15 @@ function AdminTasks({userData}) {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
 
+  const formatDate = (dateString) => {
+    if (!dateString) return "";
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
   // Form state
 //   console.log(userData,"----------------------------------------");
   
@@ -446,7 +455,7 @@ function AdminTasks({userData}) {
                     <Col sm={6}>
                       <strong>Deadline:</strong>
                       <div className={isOverdue(selectedTask.dueDate, selectedTask.status) ? "text-warning" : "text-light"}>
-                        {new Date(selectedTask.dueDate).toLocaleString()}
+                        {formatDate(selectedTask.dueDate)}
                         {isOverdue(selectedTask.dueDate, selectedTask.status) && (
                           <Badge bg="warning" text="dark" className="ms-2">
                             Overdue
@@ -457,7 +466,7 @@ function AdminTasks({userData}) {
                     <Col sm={6}>
                       <strong>Created:</strong>
                       <div className="text-light">
-                        {new Date(selectedTask.createdAt).toLocaleString()}
+                        {formatDate(selectedTask.createdAt)}
                       </div>
                     </Col>
                   </Row>
@@ -481,7 +490,7 @@ function AdminTasks({userData}) {
                             {update.status}
                           </Badge>
                           <small className="text-white">
-                            {new Date(update.date).toLocaleString()}
+                            {formatDate(update.date)}
                           </small>
                         </div>
                         <p className="mb-0 text-light">{update.message}</p>

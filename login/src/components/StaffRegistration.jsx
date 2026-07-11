@@ -333,6 +333,9 @@ const StaffFormContent = ({
   staffData, errors, success, loading, isEdit, departments, qualifications, roles, 
    onHandleChange, onHandleSubmit, onHandleReset, getStatusVariant, showHeader 
 }) => {
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   return (
     <>
       {showHeader && (
@@ -438,36 +441,54 @@ const StaffFormContent = ({
                       <Col md={6}>
                         <Form.Group>
                           <Form.Label className="text-light">Password *</Form.Label>
-                          <Form.Control
-                            type="password"
-                            name="password"
-                            value={staffData.password}
-                            onChange={onHandleChange}
-                            isInvalid={!!errors.password}
-                            className="bg-dark text-white border-secondary"
-                            placeholder="Enter password"
-                          />
-                          <Form.Control.Feedback type="invalid">
-                            {errors.password}
-                          </Form.Control.Feedback>
+                          <InputGroup>
+                            <Form.Control
+                              type={showPassword ? "text" : "password"}
+                              name="password"
+                              value={staffData.password}
+                              onChange={onHandleChange}
+                              isInvalid={!!errors.password}
+                              className="bg-dark text-white border-secondary"
+                              placeholder="Enter password"
+                            />
+                            <InputGroup.Text
+                              className="bg-dark text-white border-secondary"
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => setShowPassword(!showPassword)}
+                            >
+                              <i className={`bi ${showPassword ? 'bi-eye-slash-fill text-danger' : 'bi-eye-fill text-white'}`}></i>
+                            </InputGroup.Text>
+                            <Form.Control.Feedback type="invalid">
+                              {errors.password}
+                            </Form.Control.Feedback>
+                          </InputGroup>
                         </Form.Group>
                       </Col>
 
                       <Col md={6}>
                         <Form.Group>
                           <Form.Label className="text-light">Confirm Password *</Form.Label>
-                          <Form.Control
-                            type="password"
-                            name="confirmPassword"
-                            value={staffData.confirmPassword}
-                            onChange={onHandleChange}
-                            isInvalid={!!errors.confirmPassword}
-                            className="bg-dark text-white border-secondary"
-                            placeholder="Confirm password"
-                          />
-                          <Form.Control.Feedback type="invalid">
-                            {errors.confirmPassword}
-                          </Form.Control.Feedback>
+                          <InputGroup>
+                            <Form.Control
+                              type={showConfirmPassword ? "text" : "password"}
+                              name="confirmPassword"
+                              value={staffData.confirmPassword}
+                              onChange={onHandleChange}
+                              isInvalid={!!errors.confirmPassword}
+                              className="bg-dark text-white border-secondary"
+                              placeholder="Confirm password"
+                            />
+                            <InputGroup.Text
+                              className="bg-dark text-white border-secondary"
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            >
+                              <i className={`bi ${showConfirmPassword ? 'bi-eye-slash-fill text-danger' : 'bi-eye-fill text-white'}`}></i>
+                            </InputGroup.Text>
+                            <Form.Control.Feedback type="invalid">
+                              {errors.confirmPassword}
+                            </Form.Control.Feedback>
+                          </InputGroup>
                         </Form.Group>
                       </Col>
                     </>

@@ -444,7 +444,12 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
               <div className="d-block d-sm-none">
                 <div className="p-2">
                   {filteredStaff.map((staff) => (
-                    <Card key={staff._id} className="bg-secondary-dark text-white mb-2 border-secondary">
+                    <Card 
+                      key={staff._id} 
+                      className="bg-secondary-dark text-white mb-2 border-secondary"
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => handleView(staff)}
+                    >
                       <Card.Body className="p-2">
                         <div className="d-flex justify-content-between align-items-start mb-2">
                           <div className="flex-grow-1">
@@ -456,16 +461,7 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
                             )}
                             <div className="small text-muted">{staff.phone}</div>
                           </div>
-                          <div className="d-flex gap-1">
-                            <Button
-                              variant="outline-info"
-                              size="sm"
-                              onClick={() => handleView(staff)}
-                              className="p-1"
-                              title="View Details"
-                            >
-                              <i className="bi bi-eye"></i>
-                            </Button>
+                          <div className="d-flex gap-1" onClick={(e) => e.stopPropagation()}>
                             <Dropdown>
                               <Dropdown.Toggle 
                                 variant="outline-secondary" 
@@ -563,7 +559,11 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
                   </thead>
                   <tbody>
                     {filteredStaff.map((staff) => (
-                      <tr key={staff._id}>
+                      <tr 
+                        key={staff._id}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => handleView(staff)}
+                      >
                         <td className="fw-semibold">
                           <div className="d-flex flex-column">
                             <span>{staff.name}</span>
@@ -593,19 +593,8 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
                           </Badge>
                         </td>
                         <td className="d-none d-lg-table-cell">{formatDate(staff.dateOfJoining)}</td>
-                        <td>
+                        <td onClick={(e) => e.stopPropagation()}>
                           <div className="d-flex gap-1">
-                            <Button
-                              variant="outline-info"
-                              size="sm"
-                              onClick={() => handleView(staff)}
-                              className="d-flex align-items-center"
-                              title="View Details"
-                            >
-                              <i className="bi bi-eye"></i>
-                              <span className="d-none d-xl-inline ms-1">View</span>
-                            </Button>
-                            
                             <Dropdown>
                               <Dropdown.Toggle 
                                 variant="outline-secondary" 

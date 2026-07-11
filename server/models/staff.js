@@ -80,6 +80,13 @@ const staffSchema = new Schema({
     }
   ],
 
+  resetPasswordOTP: {
+    type: String,
+  },
+  resetPasswordExpires: {
+    type: Date,
+  },
+
   createdAt: {
     type: Date,
     default: Date.now,

@@ -120,22 +120,26 @@ api.interceptors.response.use(
 
       try {
         console.log('🔄 Attempting token refresh...');
+        const localRefreshToken = localStorage.getItem('refreshToken');
 
         // Request new access token
         const refreshRes = await axios.post(
           `${API_BASE}/auth/refresh-token`,
-          {},
+          { refreshToken: localRefreshToken },
           {
             withCredentials: true,
           }
         );
 
-        const { accessToken } = refreshRes.data;
+        const { accessToken, refreshToken: newRefreshToken } = refreshRes.data;
 
         console.log('✅ Token refreshed successfully');
 
-        // Save new token
+        // Save new tokens
         localStorage.setItem('accessToken', accessToken);
+        if (newRefreshToken) {
+          localStorage.setItem('refreshToken', newRefreshToken);
+        }
 
         // Update headers
         api.defaults.headers.common[
@@ -154,6 +158,7 @@ api.interceptors.response.use(
 
         // Clear storage
         localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
 
         // Prevent infinite redirect loop
         if (window.location.pathname !== '/') {

@@ -233,24 +233,47 @@ export const getAllPayments = async (req, res) => {
       if (student.groupNo) studentMap[student.groupNo.toLowerCase()] = student;
     });
 
+    // Fetch ALL payments for these student formIds/groupNos to calculate exact running balances
+    let allRelatedPayments = [];
+    if (formIds.length > 0 || groupNos.length > 0) {
+      const orConditions = [];
+      if (formIds.length > 0) orConditions.push({ formId: { $in: formIds } });
+      if (groupNos.length > 0) orConditions.push({ groupNo: { $in: groupNos } });
+      
+      allRelatedPayments = await Payment.find({ $or: orConditions }).sort({ paymentDate: 1 });
+    }
+
+    // Group all payments by student key (formId/groupNo)
+    const paymentsByStudent = {};
+    allRelatedPayments.forEach(p => {
+      const key = (p.formId || p.groupNo || "").toLowerCase();
+      if (!paymentsByStudent[key]) {
+        paymentsByStudent[key] = [];
+      }
+      paymentsByStudent[key].push(p);
+    });
+
+    // Calculate chronological running balance for each payment
+    const computedBalances = {};
+    const computedFees = {};
+    Object.keys(paymentsByStudent).forEach(key => {
+      const student = studentMap[key];
+      const totalFees = student ? student.fees : 25000; // fallback if student not found
+      
+      let remaining = totalFees;
+      paymentsByStudent[key].forEach(p => {
+        remaining = Math.max(remaining - p.paidAmount, 0);
+        computedBalances[p._id.toString()] = remaining;
+        computedFees[p._id.toString()] = totalFees;
+      });
+    });
+
     const enhancedPayments = payments.map(p => {
       const paymentObj = p.toObject();
+      const pIdStr = paymentObj._id.toString();
       
-      if (paymentObj.fees === undefined || paymentObj.balance === undefined) {
-        const key = (paymentObj.formId || paymentObj.groupNo || "").toLowerCase();
-        const student = studentMap[key];
-        
-        if (student) {
-          if (paymentObj.category === "project") {
-            // Use total project fees and overall remaining balance (not per-member split)
-            paymentObj.fees = paymentObj.fees ?? student.fees;
-            paymentObj.balance = paymentObj.balance ?? (student.paymentInfo?.balance ?? student.fees);
-          } else {
-            paymentObj.fees = paymentObj.fees ?? student.fees;
-            paymentObj.balance = paymentObj.balance ?? (student.paymentInfo?.balance ?? student.fees);
-          }
-        }
-      }
+      paymentObj.fees = computedFees[pIdStr] !== undefined ? computedFees[pIdStr] : (paymentObj.fees || 25000);
+      paymentObj.balance = computedBalances[pIdStr] !== undefined ? computedBalances[pIdStr] : (paymentObj.balance || 0);
       
       return paymentObj;
     });

@@ -100,7 +100,7 @@ export default function StaffProjects() {
 
       {/* Table */}
       <div className="table-responsive">
-        <table className="table table-dark table-hover border-secondary">
+        <table className="table table-hover border-secondary">
           <thead>
             <tr>
               <th>Name</th>
@@ -113,40 +113,49 @@ export default function StaffProjects() {
             </tr>
           </thead>
           <tbody>
-            {filteredStudents.map((item) => (
-              <tr key={item._id} className="align-middle">
-                <td>{item.category === "internship" ? item.name : (item.groupMembers?.[0]?.name || "Group")}</td>
-                <td>{item.category === "internship" ? (item.course || "N/A") : (item.projectName || "N/A")}</td>
-                <td>
-                  <span className={`badge ${item.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'}`}>
-                    {item.category}
-                  </span>
-                </td>
-                <td style={{ width: "150px" }}>
-                  <ProgressBar now={item.completionPercentage || 0} label={`${item.completionPercentage || 0}%`} variant="success" />
-                </td>
-                <td>
-                  <span className="badge bg-secondary">{item.projectStatus}</span>
-                </td>
-                <td style={{ maxWidth: "200px" }} className="text-truncate">
-                  {item.progressHistory && item.progressHistory.length > 0 
-                    ? item.progressHistory[item.progressHistory.length - 1].message 
-                    : "No updates yet"}
-                </td>
-                <td>
-                  <Button variant="outline-info" size="sm" onClick={() => handleUpdateProgress(item)}>
-                    Update Progress
-                  </Button>
-                </td>
-              </tr>
-            ))}
+            {filteredStudents.map((item) => {
+              const isCompleted = (item.completionPercentage || 0) === 100;
+              return (
+                <tr 
+                  key={item._id} 
+                  className="align-middle"
+                  style={{ 
+                    backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.15)' : 'rgba(255, 193, 7, 0.15)' 
+                  }}
+                >
+                  <td>{item.category === "internship" ? item.name : (item.groupMembers?.[0]?.name || "Group")}</td>
+                  <td>{item.category === "internship" ? (item.course || "N/A") : (item.projectName || "N/A")}</td>
+                  <td>
+                    <span className={`badge ${item.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'}`}>
+                      {item.category}
+                    </span>
+                  </td>
+                  <td style={{ width: "150px" }} className="fw-semibold">
+                    {item.completionPercentage || 0}%
+                  </td>
+                  <td>
+                    <span className="badge bg-secondary">{item.projectStatus}</span>
+                  </td>
+                  <td style={{ maxWidth: "200px" }} className="text-truncate">
+                    {item.progressHistory && item.progressHistory.length > 0 
+                      ? item.progressHistory[item.progressHistory.length - 1].message 
+                      : "No updates yet"}
+                  </td>
+                  <td>
+                    <Button variant="outline-info" size="sm" onClick={() => handleUpdateProgress(item)}>
+                      Update Progress
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Progress Update Modal */}
-      <Modal show={showProgressModal} onHide={() => setShowProgressModal(false)} centered contentClassName="bg-dark text-white">
-        <Modal.Header closeButton closeVariant="white" className="border-secondary">
+      <Modal show={showProgressModal} onHide={() => setShowProgressModal(false)} centered>
+        <Modal.Header closeButton className="border-secondary">
           <Modal.Title>Update Project Progress</Modal.Title>
         </Modal.Header>
         <Modal.Body>
