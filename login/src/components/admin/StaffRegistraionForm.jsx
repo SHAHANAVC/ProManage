@@ -19,6 +19,7 @@ const StaffRegistrationForm = ({
     confirmPassword: '',
     address: '',
     phone: '',
+    dob: '',
     qualification: '',
     dateOfJoining: '',
     department: '',
@@ -33,6 +34,42 @@ const StaffRegistrationForm = ({
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showQualDropdown, setShowQualDropdown] = useState(false);
+  const [qualSearch, setQualSearch] = useState('');
+
+  const filteredQualifications = React.useMemo(() => {
+    if (!qualSearch) return qualifications;
+    return qualifications.filter(q => 
+      q.toLowerCase().includes(qualSearch.toLowerCase())
+    );
+  }, [qualSearch, qualifications]);
+
+  const handleQualSelect = (qual) => {
+    setStaffData(prev => ({
+      ...prev,
+      qualification: qual
+    }));
+    setQualSearch('');
+    setShowQualDropdown(false);
+  };
+
+  const handleQualInputChange = (e) => {
+    const value = e.target.value;
+    setQualSearch(value);
+    handleChange(e);
+    setShowQualDropdown(true);
+  };
+
+  const handleQualInputFocus = () => {
+    setShowQualDropdown(true);
+    if (staffData.qualification) {
+      setQualSearch(staffData.qualification);
+    }
+  };
+
+  const handleQualInputBlur = () => {
+    setTimeout(() => setShowQualDropdown(false), 200);
+  };
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
@@ -73,6 +110,7 @@ const StaffRegistrationForm = ({
     if (!staffData.confirmPassword) newErrors.confirmPassword = 'Please confirm password';
     if (!staffData.address.trim()) newErrors.address = 'Address is required';
     if (!staffData.phone.trim()) newErrors.phone = 'Phone is required';
+    if (!staffData.dob) newErrors.dob = 'Date of birth is required';
     if (!staffData.qualification) newErrors.qualification = 'Qualification is required';
     if (!staffData.dateOfJoining) newErrors.dateOfJoining = 'Date of joining is required';
     if (!staffData.department) newErrors.department = 'Department is required';
@@ -152,6 +190,7 @@ const StaffRegistrationForm = ({
       confirmPassword: '',
       address: '',
       phone: '',
+      dob: '',
       qualification: '',
       dateOfJoining: '',
       department: '',
@@ -306,6 +345,23 @@ const StaffRegistrationForm = ({
               </Form.Group>
             </Col>
 
+            {/* Date of Birth */}
+            <Col xs={12} md={6}>
+              <Form.Group>
+                <Form.Label className="text-light small">Date of Birth *</Form.Label>
+                <Form.Control
+                  size="sm"
+                  type="date"
+                  name="dob"
+                  value={staffData.dob}
+                  onChange={handleChange}
+                  isInvalid={!!errors.dob}
+                  className="bg-dark text-white border-secondary"
+                />
+                <Form.Control.Feedback type="invalid" className="small">{errors.dob}</Form.Control.Feedback>
+              </Form.Group>
+            </Col>
+
             {/* Emergency Contact */}
             <Col xs={12}>
               <Form.Group>
@@ -372,21 +428,56 @@ const StaffRegistrationForm = ({
 
             {/* Qualification */}
             <Col xs={12} md={6}>
-              <Form.Group>
+              <Form.Group className="position-relative">
                 <Form.Label className="text-light small">Qualification *</Form.Label>
-                <Form.Select
+                <Form.Control
                   size="sm"
+                  type="text"
                   name="qualification"
                   value={staffData.qualification}
-                  onChange={handleChange}
+                  onChange={handleQualInputChange}
+                  onFocus={handleQualInputFocus}
+                  onBlur={handleQualInputBlur}
                   isInvalid={!!errors.qualification}
                   className="bg-dark text-white border-secondary"
-                >
-                  <option value="">Select Qualification</option>
-                  {qualifications.map((qual, index) => (
-                    <option key={index} value={qual}>{qual}</option>
-                  ))}
-                </Form.Select>
+                  placeholder="Type to search qualifications..."
+                  autoComplete="off"
+                />
+                {showQualDropdown && (
+                  <div 
+                    className="position-absolute w-100 bg-dark border border-secondary mt-1 rounded shadow-lg z-3"
+                    style={{
+                      maxHeight: '200px',
+                      overflowY: 'auto',
+                      scrollbarWidth: 'none',        
+                      msOverflowStyle: 'none',        
+                    }}
+                  >
+                    {filteredQualifications.length > 0 ? (
+                      filteredQualifications.map((qual, index) => (
+                        <div
+                          key={index}
+                          className="dropdown-item text-white p-2"
+                          style={{ 
+                            cursor: 'pointer',
+                            borderBottom: '1px solid #444',
+                            fontFamily: 'Inter, sans-serif'
+                          }}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => handleQualSelect(qual)}
+                          onMouseEnter={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+                          onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                        >
+                          {qual}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="dropdown-item text-white p-2 text-center">
+                        No qualifications found
+                      </div>
+                    )}
+                  </div>
+                )}
                 <Form.Control.Feedback type="invalid" className="small">{errors.qualification}</Form.Control.Feedback>
               </Form.Group>
             </Col>

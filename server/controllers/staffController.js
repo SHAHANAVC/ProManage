@@ -16,6 +16,7 @@ export const registerStaff = async (req, res) => {
       designation,
       emergencyContact,
       status,
+      dob,
     } = req.body;
 
     if (!name || !email || !password || !phone) {
@@ -48,6 +49,7 @@ export const registerStaff = async (req, res) => {
       password: hashedPassword,
       address,
       phone,
+      dob,
       qualification,
       dateOfJoining,
       department,

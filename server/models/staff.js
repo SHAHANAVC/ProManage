@@ -13,6 +13,7 @@ const staffSchema = new Schema({
     type: String,
     // required: true,
     trim: true,
+    set: v => v ? v.toUpperCase() : v
   },
   email: {
     type: String,
@@ -33,6 +34,9 @@ const staffSchema = new Schema({
     // required: true,
     unique: true,
   },
+  dob: {
+    type: Date,
+  },
   qualification: {
     type: String,
     // required: true,
@@ -51,6 +55,8 @@ const staffSchema = new Schema({
   },
   designation: {
     type: String,
+    trim: true,
+    set: v => v ? v.toUpperCase() : v
   },
 //   skills: {
 //     type: [String],
@@ -71,6 +77,10 @@ const staffSchema = new Schema({
   documents: {
     type: [String], // URLs or file paths
   },
+  dob: {
+    type: String,
+    // required: true,
+  },  
  editHistory: [
     {
       editedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Staff' },

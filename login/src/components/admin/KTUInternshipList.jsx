@@ -114,7 +114,7 @@ const KTUInternshipList = () => {
           </Col>
           <Col xs={6}>
             <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Status</small>
-            <div style={{fontSize: '0.75rem'}}>{student.registrationStatus}</div>
+            <div className="text-uppercase" style={{fontSize: '0.75rem'}}>{student.registrationStatus}</div>
           </Col>
         </div>
 
@@ -172,7 +172,15 @@ const KTUInternshipList = () => {
         <div className="text-truncate small" style={{maxWidth: '120px'}}>{student.technologyPreferred}</div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-        <span className="badge bg-secondary small">{student.registrationStatus}</span>
+        <span 
+          className={`badge small text-uppercase ${
+            student.registrationStatus === 'approved' ? 'bg-success' :
+            student.registrationStatus === 'rejected' ? 'bg-danger' :
+            'bg-secondary'
+          }`}
+        >
+          {student.registrationStatus}
+        </span>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
         <div className="d-flex gap-1 flex-nowrap">
@@ -257,7 +265,7 @@ const KTUInternshipList = () => {
           <InputGroup size="sm">
             <Form.Control
               type="text"
-              placeholder="Search KTU registrations..."
+              placeholder="Search registrations..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="bg-dark text-white border-secondary"

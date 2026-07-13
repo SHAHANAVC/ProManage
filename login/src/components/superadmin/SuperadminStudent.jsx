@@ -247,17 +247,6 @@ const SuperadminStudent = () => {
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
         <div className="d-flex align-items-center">
-          <div 
-            className="rounded-circle d-flex align-items-center justify-content-center me-2 me-md-3 flex-shrink-0"
-            style={{ 
-              width: '36px', 
-              height: '36px', 
-              background: 'rgba(255,255,255,0.1)',
-              fontSize: '0.875rem'
-            }}
-          >
-            <i className="bi bi-person-fill"></i>
-          </div>
           <div className="min-w-0">
             <div className="fw-bold text-truncate small">{student.name || student.projectName||student.leaderName}</div>
             <small className="text-light opacity-75 d-none d-md-block" style={{fontSize: '0.7rem'}}>
@@ -267,16 +256,16 @@ const SuperadminStudent = () => {
         </div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-        <div className="text-truncate" style={{maxWidth: '150px'}}>{student.institution}</div>
+        <div className="text-truncate text-uppercase" style={{maxWidth: '150px'}}>{student.institution}</div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-        <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college}</div>
+        <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college||student.qualification}</div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-md-table-cell">
         <span className="small">{student.dateOfJoining ? student.dateOfJoining.slice(0, 10) : 'N/A'}</span>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-        <span className="small">{student.modeOfCourse}</span>
+        <span className="small text-uppercase">{student.modeOfCourse}</span>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
         <div className="text-truncate small" style={{maxWidth: '120px'}}>
@@ -287,7 +276,7 @@ const SuperadminStudent = () => {
         <span 
           className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} small`}
         >
-          {student.category}
+          {student.category?.toUpperCase()}
         </span>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>

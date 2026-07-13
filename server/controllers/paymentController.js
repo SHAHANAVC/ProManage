@@ -1,90 +1,10 @@
 // import Payment from "../models/Payment.js";
 import Payment from "../models/Payment.js";
-import Registration from "../models/Registration.js";
 import Student from "../models/Student.js";
 
 
-// export const recordPayment = async (req, res) => {
-//   console.log("bbbbbbbbbbbbbbbbbbbbbbbbbbbbb",req.body);
-  
-//   try {
-//     const { category, institution, formId, groupNo, memberEmail, memberName, paidAmount, paymentMethod } = req.body;
 
-//     // Find correct registration
-//     const registration = await Registration.findOne(
-//       category === "internship" ? { formId } : { groupNo }
-//     );
-// console.log(registration);
-
-//     if (!registration) {
-//       return res.status(404).json({ message: "Registration not found" });
-//     }
-
-//     // Save payment in Payment model
-//     const payment = await Payment.create({
-//       category,
-//       institution,
-//       formId,
-//       groupNo,
-//       memberEmail,
-//       memberName,
-//       paidAmount,
-//       paymentMethod,
-//     });
-
-//     // 1️⃣ Update overall registration payment summary
-//     const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
-//     const balance = Math.max(registration.fees - totalPaid, 0);
-
-//     registration.paymentInfo = {
-//       totalPaid,
-//       balance,
-//       lastPaymentDate: new Date(),
-//     };
-
-//     // 2️⃣ If project, update the specific group member
-//     if (category === "project") {
-//       const member = registration.groupMembers.find(m => m.email === memberEmail);
-//       if (!member) {
-//         return res.status(404).json({ message: "Group member not found" });
-//       }
-
-//       // Optional: evenly split the fees per member
-//       const memberFeeShare = registration.fees / registration.groupMembers.length;
-// console.log(memberFeeShare,'----');
-
-//       const memberTotalPaid = (member.paymentInfo?.totalPaid || 0) + paidAmount;
-//       console.log(memberTotalPaid,'---');
-      
-//       const memberBalance = Math.max(memberFeeShare - memberTotalPaid, 0);
-// console.log(memberTotalPaid);
-// console.log(memberBalance,'mbbbbbbb');
-
-
-//       member.paymentInfo = {
-//         totalPaid: memberTotalPaid,
-//         balance: memberBalance,
-//         lastPaymentDate: new Date(),
-//       };
-//     }
-
-//     await registration.save();
-
-//     res.status(201).json({
-//       message: "Payment recorded successfully",
-//       payment,
-//       registrationPaymentInfo: registration.paymentInfo,
-//       groupMembers: registration.groupMembers, // includes member balances
-//     });
-
-//   } catch (error) {
-//     console.log(error);
-    
-//     res.status(500).json({ message: error.message });
-//   }
-// };
-
-
+ 
 
 export const recordPayment = async (req, res) => {
   console.log(req.body);

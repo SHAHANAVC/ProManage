@@ -1891,7 +1891,7 @@ const Adminstudent = () => {
               className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} flex-shrink-0`}
               style={{fontSize: '0.65rem'}}
             >
-              {student.category === 'project' ? 'Project' : 'Internship'}
+              {student.category?.toUpperCase()}
             </span>
           </div>
 
@@ -1909,11 +1909,11 @@ const Adminstudent = () => {
           <div className="row g-1 mb-2">
             <Col xs={6}>
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Institute</small>
-              <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.institution}</div>
+              <div className="text-truncate text-uppercase" style={{fontSize: '0.75rem'}}>{student.institution}</div>
             </Col>
             <Col xs={6}>
-              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>College</small>
-              <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.college}</div>
+              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>{student.college ? 'College' : 'Qualification'}</small>
+              <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.college || student.qualification || 'N/A'}</div>
             </Col>
           </div>
 
@@ -1921,11 +1921,11 @@ const Adminstudent = () => {
           <div className="row g-1 mb-2">
             <Col xs={6}>
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Mode</small>
-              <div style={{fontSize: '0.75rem'}}>{student.modeOfCourse}</div>
+              <div className="text-uppercase" style={{fontSize: '0.75rem'}}>{student.modeOfCourse}</div>
             </Col>
             <Col xs={6}>
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Status</small>
-              <div style={{fontSize: '0.75rem'}}>{student.projectStatus}</div>
+              <div className="text-capitalize" style={{fontSize: '0.75rem'}}>{student.projectStatus}</div>
             </Col>
             <Col xs={6}>
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Progress</small>
@@ -1988,17 +1988,6 @@ const Adminstudent = () => {
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
           <div className="d-flex align-items-center">
-            <div 
-              className="rounded-circle d-flex align-items-center justify-content-center me-2 me-md-3 flex-shrink-0"
-              style={{ 
-                width: '36px', 
-                height: '36px', 
-                background: 'rgba(255,255,255,0.1)',
-                fontSize: '0.875rem'
-              }}
-            >
-              <i className="bi bi-person-fill"></i>
-            </div>
             <div className="min-w-0">
               <div className="fw-bold text-truncate small">
                 {student.category === 'internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
@@ -2020,13 +2009,13 @@ const Adminstudent = () => {
           </div>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-          <div className="text-truncate" style={{maxWidth: '150px'}}>{student.institution}</div>
+          <div className="text-truncate text-uppercase" style={{maxWidth: '150px'}}>{student.institution}</div>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-          <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college}</div>
+          <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college || student.qualification}</div>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-          <span className="small">{student.modeOfCourse}</span>
+          <span className="small text-uppercase">{student.modeOfCourse}</span>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
           <div className="text-truncate small" style={{maxWidth: '120px'}}>
@@ -2037,13 +2026,13 @@ const Adminstudent = () => {
           <span 
             className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} small`}
           >
-            {student.category}
+            {student.category?.toUpperCase()}
           </span>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-          <span className="badge bg-secondary small">
-            {student.projectStatus}
-          </span>
+            <span className="badge bg-secondary small text-capitalize">
+              {student.projectStatus}
+            </span>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
           <span className="fw-semibold">

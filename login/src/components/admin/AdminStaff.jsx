@@ -34,7 +34,7 @@ const AdminStaff = () => {
   ];
 
   const qualifications = [
-    'High School', 'Diploma', 'Bachelor\'s Degree', 
+    'High School', 'Diploma', 'B.Tech', 'M.Tech', 'Bachelor\'s Degree', 
     'Master\'s Degree', 'PhD', 'Professional Certification'
   ];
 
@@ -72,10 +72,10 @@ const AdminStaff = () => {
   const totalPages = Math.ceil(filteredStaff.length / itemsPerPage);
 
   // Staff Management Functions
-  // const handleViewDetails = (staff) => {
-  //   setSelectedStaff(staff);
-  //   setShowDetailsModal(true);
-  // };
+  const handleViewDetails = (staff) => {
+    setSelectedStaff(staff);
+    setShowDetailsModal(true);
+  };
 
   const handleDeleteStaff = (staffId) => {
     setStaffMembers(prev => prev.filter(staff => staff.id !== staffId));
@@ -341,13 +341,18 @@ const AdminStaff = () => {
                     <SkeletonTableRows rows={8} cols={5} />
                   ) : currentStaff.length > 0 ? (
                     currentStaff.map((staff) => (
-                      <tr key={staff.id} className="align-middle">
+                      <tr 
+                        key={staff.id} 
+                        className="align-middle cursor-pointer"
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => handleViewDetails(staff)}
+                      >
                         <td className="border-secondary">
                           <div>
-                            <strong className="text-white d-block">{staff.name}</strong>
+                            <strong className="text-white d-block text-uppercase">{staff.name}</strong>
                             <small className="text-light opacity-75 d-block">{staff.phone}</small>
                             <small className="text-light opacity-75 d-block d-md-none">{staff.department}</small>
-                            <small className="text-light opacity-75 d-block d-sm-none">{staff.designation}</small>
+                            <small className="text-light opacity-75 d-block d-sm-none text-uppercase">{staff.designation}</small>
                           </div>
                         </td>
                         <td className="border-secondary d-none d-md-table-cell">
@@ -355,7 +360,7 @@ const AdminStaff = () => {
                             {staff.department}
                           </Badge>
                         </td>
-                        <td className="border-secondary d-none d-sm-table-cell">{staff.designation}</td>
+                        <td className="border-secondary d-none d-sm-table-cell text-uppercase">{staff.designation}</td>
                         <td className="border-secondary d-none d-lg-table-cell">{staff.qualification}</td>
                         <td className="border-secondary d-none d-sm-table-cell">
                           {new Date(staff.dateOfJoining).toLocaleDateString()}
@@ -510,6 +515,14 @@ const AdminStaff = () => {
                   <strong className="small">Qualification:</strong>
                   <p className="text-light mb-2">{selectedStaff.qualification}</p>
                 </Col>
+                {selectedStaff.dob && (
+                  <Col xs={12} md={6}>
+                    <strong className="small">Date of Birth:</strong>
+                    <p className="text-light mb-2">
+                      {new Date(selectedStaff.dob).toLocaleDateString()}
+                    </p>
+                  </Col>
+                )}
                 <Col xs={12} md={6}>
                   <strong className="small">Date of Joining:</strong>
                   <p className="text-light mb-2">

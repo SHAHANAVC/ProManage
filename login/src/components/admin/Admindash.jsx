@@ -7,6 +7,32 @@ function Admindash() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
+  const [hoveredIndex, setHoveredIndex] = useState(null);
+
+  const handleMouseMove = (e) => {
+    const svg = e.currentTarget;
+    const rect = svg.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const svgX = (mouseX / rect.width) * 500;
+    
+    if (trendData && trendData.length > 0) {
+      const paddingX = 40;
+      const chartWidth = 500 - paddingX * 2;
+      const xStep = chartWidth / (trendData.length - 1 || 1);
+      
+      let nearestIndex = 0;
+      let minDiff = Infinity;
+      for (let i = 0; i < trendData.length; i++) {
+        const ptX = paddingX + i * xStep;
+        const diff = Math.abs(svgX - ptX);
+        if (diff < minDiff) {
+          minDiff = diff;
+          nearestIndex = i;
+        }
+      }
+      setHoveredIndex(nearestIndex);
+    }
+  };
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -134,14 +160,14 @@ function Admindash() {
   const techStats = data?.technology || [];
 
   // Generate Area/Line SVG Path helpers
-  const generateAreaPath = (trendData, key, width, height) => {
+  const generateAreaPath = (trendData, key, width, height, customMax) => {
     if (!trendData || trendData.length === 0) return { linePath: "", areaPath: "", points: [] };
     const paddingX = 40;
     const paddingY = 20;
     const chartWidth = width - paddingX * 2;
     const chartHeight = height - paddingY * 2;
     
-    const maxVal = Math.max(...trendData.map(d => d[key] || 0), 5);
+    const maxVal = customMax || Math.max(...trendData.map(d => d[key] || 0), 5);
     const xStep = chartWidth / (trendData.length - 1 || 1);
     
     let points = [];
@@ -163,7 +189,9 @@ function Admindash() {
   };
 
   const trendData = data?.monthlyTrends || [];
-  const totalGraph = generateAreaPath(trendData, "total", 500, 200);
+  const maxTrendVal = Math.max(...trendData.map(d => d.total || 0), 5);
+  const internshipGraph = generateAreaPath(trendData, "internships", 500, 200, maxTrendVal);
+  const projectGraph = generateAreaPath(trendData, "projects", 500, 200, maxTrendVal);
 
   return (
     <>
@@ -306,12 +334,36 @@ function Admindash() {
                 <h5 className="fw-bold text-white mb-3">Registration Trends (Last 6 Months)</h5>
                 {trendData.length > 0 ? (
                   <div className="text-center">
-                    <svg viewBox="0 0 500 200" className="w-100" style={{ maxHeight: "250px" }}>
+                    <svg 
+                      viewBox="0 0 500 200" 
+                      className="w-100" 
+                      style={{ maxHeight: "250px", cursor: "crosshair" }}
+                      onMouseMove={handleMouseMove}
+                      onMouseLeave={() => setHoveredIndex(null)}
+                    >
                       <defs>
-                        <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.4" />
+                        <linearGradient id="internshipGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.25" />
                           <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.0" />
                         </linearGradient>
+                        <linearGradient id="projectGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
+                          <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                        </linearGradient>
+                        <filter id="neonGlowIndigo" x="-20%" y="-20%" width="140%" height="140%">
+                          <feGaussianBlur stdDeviation="2.5" result="blur" />
+                          <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
+                        <filter id="neonGlowGreen" x="-20%" y="-20%" width="140%" height="140%">
+                          <feGaussianBlur stdDeviation="2.5" result="blur" />
+                          <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
                       </defs>
                       
                       {/* Grid Lines */}
@@ -327,59 +379,195 @@ function Admindash() {
                         />
                       ))}
                       
-                      {/* Graph Area & Line */}
-                      {totalGraph.areaPath && (
-                        <path d={totalGraph.areaPath} fill="url(#chartGradient)" />
+                      {/* Internship Graph Area & Line */}
+                      {internshipGraph.areaPath && (
+                        <path d={internshipGraph.areaPath} fill="url(#internshipGradient)" />
                       )}
-                      {totalGraph.linePath && (
-                        <path 
-                          d={totalGraph.linePath} 
-                          fill="none" 
-                          stroke="#4f46e5" 
-                          strokeWidth="3" 
-                          strokeLinecap="round"
-                        />
+                      {internshipGraph.linePath && (
+                        <>
+                          <path 
+                            d={internshipGraph.linePath} 
+                            fill="none" 
+                            stroke="#4f46e5" 
+                            strokeWidth="3" 
+                            strokeLinecap="round"
+                            filter="url(#neonGlowIndigo)"
+                            opacity="0.6"
+                          />
+                          <path 
+                            d={internshipGraph.linePath} 
+                            fill="none" 
+                            stroke="#818cf8" 
+                            strokeWidth="2" 
+                            strokeLinecap="round"
+                          />
+                        </>
                       )}
 
-                      {/* Points & Tooltips */}
-                      {totalGraph.points.map((p, i) => (
-                        <g key={i}>
+                      {/* Project Graph Area & Line */}
+                      {projectGraph.areaPath && (
+                        <path d={projectGraph.areaPath} fill="url(#projectGradient)" />
+                      )}
+                      {projectGraph.linePath && (
+                        <>
+                          <path 
+                            d={projectGraph.linePath} 
+                            fill="none" 
+                            stroke="#10b981" 
+                            strokeWidth="3" 
+                            strokeLinecap="round"
+                            filter="url(#neonGlowGreen)"
+                            opacity="0.6"
+                          />
+                          <path 
+                            d={projectGraph.linePath} 
+                            fill="none" 
+                            stroke="#34d399" 
+                            strokeWidth="2" 
+                            strokeLinecap="round"
+                          />
+                        </>
+                      )}
+
+                      {/* X Axis labels */}
+                      {internshipGraph.points.map((p, i) => (
+                        <text 
+                          key={`x-${i}`}
+                          x={p.x} 
+                          y="195" 
+                          fill="rgba(255, 255, 255, 0.4)" 
+                          fontSize="8" 
+                          textAnchor="middle"
+                        >
+                          {p.label}
+                        </text>
+                      ))}
+
+                      {/* Static Points & Labels (Only show when not hovering, like stock market dashboard) */}
+                      {hoveredIndex === null && internshipGraph.points.map((p, i) => (
+                        <g key={`int-${i}`}>
                           <circle 
                             className="chart-point"
                             cx={p.x} 
                             cy={p.y} 
-                            r="4" 
+                            r="3.5" 
                             fill="#818cf8" 
                             stroke="#ffffff" 
-                            strokeWidth="2"
+                            strokeWidth="1.5"
                           />
-                          {/* Label value */}
                           <text 
                             x={p.x} 
-                            y={p.y - 10} 
-                            fill="white" 
+                            y={p.y - 8} 
+                            fill="#818cf8" 
                             fontSize="8" 
                             textAnchor="middle"
                             fontWeight="600"
                           >
                             {p.val}
                           </text>
-                          {/* X Axis label */}
+                        </g>
+                      ))}
+
+                      {hoveredIndex === null && projectGraph.points.map((p, i) => (
+                        <g key={`proj-${i}`}>
+                          <circle 
+                            className="chart-point"
+                            cx={p.x} 
+                            cy={p.y} 
+                            r="3.5" 
+                            fill="#34d399" 
+                            stroke="#ffffff" 
+                            strokeWidth="1.5"
+                          />
                           <text 
                             x={p.x} 
-                            y="195" 
-                            fill="rgba(255, 255, 255, 0.4)" 
+                            y={p.y - 8} 
+                            fill="#34d399" 
                             fontSize="8" 
                             textAnchor="middle"
+                            fontWeight="600"
                           >
-                            {p.label}
+                            {p.val}
                           </text>
                         </g>
                       ))}
+
+                      {/* Hover Tracker / Interactive Crosshair Line */}
+                      {hoveredIndex !== null && (
+                        <>
+                          <line 
+                            x1={internshipGraph.points[hoveredIndex].x} 
+                            y1="20" 
+                            x2={internshipGraph.points[hoveredIndex].x} 
+                            y2="180" 
+                            stroke="rgba(255, 255, 255, 0.25)" 
+                            strokeWidth="1.5" 
+                            strokeDasharray="3,3" 
+                          />
+                          
+                          {/* Pulsing highlighted dots */}
+                          <circle 
+                            cx={internshipGraph.points[hoveredIndex].x} 
+                            cy={internshipGraph.points[hoveredIndex].y} 
+                            r="7" 
+                            fill="#4f46e5" 
+                            fillOpacity="0.4"
+                          />
+                          <circle 
+                            cx={internshipGraph.points[hoveredIndex].x} 
+                            cy={internshipGraph.points[hoveredIndex].y} 
+                            r="4" 
+                            fill="#818cf8" 
+                            stroke="#ffffff" 
+                            strokeWidth="1.5"
+                          />
+
+                          <circle 
+                            cx={projectGraph.points[hoveredIndex].x} 
+                            cy={projectGraph.points[hoveredIndex].y} 
+                            r="7" 
+                            fill="#10b981" 
+                            fillOpacity="0.4"
+                          />
+                          <circle 
+                            cx={projectGraph.points[hoveredIndex].x} 
+                            cy={projectGraph.points[hoveredIndex].y} 
+                            r="4" 
+                            fill="#34d399" 
+                            stroke="#ffffff" 
+                            strokeWidth="1.5"
+                          />
+
+                          {/* Floating Stock Market Ticker Tooltip Box */}
+                          <g transform={`translate(${internshipGraph.points[hoveredIndex].x > 250 ? internshipGraph.points[hoveredIndex].x - 125 : internshipGraph.points[hoveredIndex].x + 15}, 30)`}>
+                            <rect 
+                              width="110" 
+                              height="52" 
+                              rx="8" 
+                              fill="rgba(15, 23, 42, 0.95)" 
+                              stroke="rgba(255, 255, 255, 0.15)" 
+                              strokeWidth="1" 
+                              style={{ filter: "drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5))" }}
+                            />
+                            <text x="10" y="15" fill="rgba(255, 255, 255, 0.5)" fontSize="7" fontWeight="bold" letterSpacing="0.5">
+                              {internshipGraph.points[hoveredIndex].label}
+                            </text>
+                            <text x="10" y="29" fill="#818cf8" fontSize="8" fontWeight="700">
+                              ● Internships: {internshipGraph.points[hoveredIndex].val}
+                            </text>
+                            <text x="10" y="42" fill="#34d399" fontSize="8" fontWeight="700">
+                              ● Projects: {projectGraph.points[hoveredIndex].val}
+                            </text>
+                          </g>
+                        </>
+                      )}
                     </svg>
                     <div className="d-flex justify-content-center gap-3 mt-2">
                       <span className="small text-light opacity-75">
-                        <i className="bi bi-circle-fill me-1" style={{ color: "#4f46e5" }}></i> Total Monthly Registrations
+                        <i className="bi bi-circle-fill me-1" style={{ color: "#4f46e5" }}></i> Internships
+                      </span>
+                      <span className="small text-light opacity-75">
+                        <i className="bi bi-circle-fill me-1" style={{ color: "#10b981" }}></i> Projects
                       </span>
                     </div>
                   </div>

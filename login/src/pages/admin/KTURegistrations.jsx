@@ -56,10 +56,10 @@ const KTURegistrations = () => {
 
     const getStatusBadge = (status) => {
         switch (status) {
-            case "pending": return <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">Pending</span>;
-            case "approved": return <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">Approved</span>;
-            case "rejected": return <span className="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">Rejected</span>;
-            default: return <span className="px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-medium">{status}</span>;
+            case "pending": return <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium uppercase">PENDING</span>;
+            case "approved": return <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium uppercase">APPROVED</span>;
+            case "rejected": return <span className="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium uppercase">REJECTED</span>;
+            default: return <span className="px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-medium uppercase">{status}</span>;
         }
     };
 
@@ -83,7 +83,7 @@ const KTURegistrations = () => {
                                         : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                                 }`}
                             >
-                                {tab}
+                                {tab.toUpperCase()}
                             </button>
                         ))}
                     </div>

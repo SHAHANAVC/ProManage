@@ -10,6 +10,7 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
     confirmPassword: '',
     address: '',
     phone: '',
+    dob: '',
     qualification: '',
     dateOfJoining: '',
     department: '',
@@ -29,6 +30,8 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
   const qualifications = [
     'High School',
     'Diploma',
+    'B.Tech',
+    'M.Tech',
     'Bachelor\'s Degree',
     'Master\'s Degree',
     'PhD',
@@ -47,6 +50,7 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
         confirmPassword: '', // Don't pre-fill confirm password in edit mode
         address: staff.address || '',
         phone: staff.phone || '',
+        dob: staff.dob ? new Date(staff.dob).toISOString().split('T')[0] : '',
         qualification: staff.qualification || '',
         dateOfJoining: staff.dateOfJoining ? staff.dateOfJoining.split('T')[0] : '',
         department: staff.department || '',
@@ -67,6 +71,7 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
         confirmPassword: '',
         address: '',
         phone: '',
+        dob: '',
         qualification: '',
         dateOfJoining: '',
         department: '',
@@ -121,6 +126,7 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
     if (!isEdit && !staffData.password) newErrors.password = 'Password is required';
     if (!staffData.address.trim()) newErrors.address = 'Address is required';
     if (!staffData.phone.trim()) newErrors.phone = 'Phone is required';
+    if (!staffData.dob) newErrors.dob = 'Date of birth is required';
     if (!staffData.qualification) newErrors.qualification = 'Qualification is required';
     if (!staffData.dateOfJoining) newErrors.dateOfJoining = 'Date of joining is required';
     if (!staffData.department) newErrors.department = 'Department is required';
@@ -335,6 +341,44 @@ const StaffFormContent = ({
 }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showQualDropdown, setShowQualDropdown] = useState(false);
+  const [qualSearch, setQualSearch] = useState('');
+
+  const filteredQualifications = React.useMemo(() => {
+    if (!qualSearch) return qualifications;
+    return qualifications.filter(q => 
+      q.toLowerCase().includes(qualSearch.toLowerCase())
+    );
+  }, [qualSearch, qualifications]);
+
+  const handleQualSelect = (qual) => {
+    onHandleChange({
+      target: {
+        name: 'qualification',
+        value: qual
+      }
+    });
+    setQualSearch('');
+    setShowQualDropdown(false);
+  };
+
+  const handleQualInputChange = (e) => {
+    const value = e.target.value;
+    setQualSearch(value);
+    onHandleChange(e);
+    setShowQualDropdown(true);
+  };
+
+  const handleQualInputFocus = () => {
+    setShowQualDropdown(true);
+    if (staffData.qualification) {
+      setQualSearch(staffData.qualification);
+    }
+  };
+
+  const handleQualInputBlur = () => {
+    setTimeout(() => setShowQualDropdown(false), 200);
+  };
 
   return (
     <>
@@ -494,7 +538,7 @@ const StaffFormContent = ({
                     </>
                   )}
 
-                  <Col md={6}>
+                  <Col md={4}>
                     <Form.Group>
                       <Form.Label className="text-light">Phone Number *</Form.Label>
                       <InputGroup>
@@ -517,7 +561,24 @@ const StaffFormContent = ({
                     </Form.Group>
                   </Col>
 
-                  <Col md={6}>
+                  <Col md={4}>
+                    <Form.Group>
+                      <Form.Label className="text-light">Date of Birth *</Form.Label>
+                      <Form.Control
+                        type="date"
+                        name="dob"
+                        value={staffData.dob}
+                        onChange={onHandleChange}
+                        isInvalid={!!errors.dob}
+                        className="bg-dark text-white border-secondary"
+                      />
+                      <Form.Control.Feedback type="invalid">
+                        {errors.dob}
+                      </Form.Control.Feedback>
+                    </Form.Group>
+                  </Col>
+
+                  <Col md={4}>
                     <Form.Group>
                       <Form.Label className="text-light">Role</Form.Label>
                       <Form.Select
@@ -616,20 +677,55 @@ const StaffFormContent = ({
 
                   {/* Professional Information */}
                   <Col md={6}>
-                    <Form.Group>
+                    <Form.Group className="position-relative">
                       <Form.Label className="text-light">Qualification *</Form.Label>
-                      <Form.Select
+                      <Form.Control
+                        type="text"
                         name="qualification"
                         value={staffData.qualification}
-                        onChange={onHandleChange}
+                        onChange={handleQualInputChange}
+                        onFocus={handleQualInputFocus}
+                        onBlur={handleQualInputBlur}
                         isInvalid={!!errors.qualification}
                         className="bg-dark text-white border-secondary"
-                      >
-                        <option value="">Select Qualification</option>
-                        {qualifications.map((qual, index) => (
-                          <option key={index} value={qual}>{qual}</option>
-                        ))}
-                      </Form.Select>
+                        placeholder="Type to search qualifications..."
+                        autoComplete="off"
+                      />
+                      {showQualDropdown && (
+                        <div 
+                          className="position-absolute w-100 bg-dark border border-secondary mt-1 rounded shadow-lg z-3"
+                          style={{
+                            maxHeight: '200px',
+                            overflowY: 'auto',
+                            scrollbarWidth: 'none',        
+                            msOverflowStyle: 'none',        
+                          }}
+                        >
+                          {filteredQualifications.length > 0 ? (
+                            filteredQualifications.map((qual, index) => (
+                              <div
+                                key={index}
+                                className="dropdown-item text-white p-2"
+                                style={{ 
+                                  cursor: 'pointer',
+                                  borderBottom: '1px solid #444',
+                                  fontFamily: 'Inter, sans-serif'
+                                }}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => handleQualSelect(qual)}
+                                onMouseEnter={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+                                onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                              >
+                                {qual}
+                              </div>
+                            ))
+                          ) : (
+                            <div className="dropdown-item text-white p-2 text-center">
+                              No qualifications found
+                            </div>
+                          )}
+                        </div>
+                      )}
                       <Form.Control.Feedback type="invalid">
                         {errors.qualification}
                       </Form.Control.Feedback>

@@ -85,13 +85,13 @@ const   StudentDetails = () => {
         <Col sm={6}>
           <div className="border-bottom border-secondary pb-2">
             <small className="text-light opacity-75">Institution</small>
-            <div className="fw-bold text-capitalize">{student.institution}</div>
+            <div className="fw-bold text-uppercase">{student.institution}</div>
           </div>
         </Col>
         <Col sm={6}>
           <div className="border-bottom border-secondary pb-2">
-            <small className="text-light opacity-75">College</small>
-            <div className="fw-bold">{student.college}</div>
+            <small className="text-light opacity-75">{student.college ? 'College' : 'Qualification'}</small>
+            <div className="fw-bold">{student.college || student.qualification || 'N/A'}</div>
           </div>
         </Col>
         <Col sm={6}>
@@ -152,7 +152,7 @@ const   StudentDetails = () => {
             <Col xs={6}>
               <div className="border-bottom border-secondary pb-2">
                 <small className="text-light opacity-75">Mode of course</small>
-                <div className="fw-bold mt-1">{student.modeOfCourse || 'No Mode Of Course provided'}</div>
+                <div className="fw-bold mt-1 text-uppercase">{student.modeOfCourse || 'No Mode Of Course provided'}</div>
               </div>
             </Col>
             <Col xs={12}>
@@ -185,7 +185,7 @@ const   StudentDetails = () => {
             <Col sm={6}>
               <div className="border-bottom border-secondary pb-2">
                 <small className="text-light opacity-75">Mode of Course</small>
-                <div className="fw-bold">{student.modeOfCourse}</div>
+                <div className="fw-bold text-uppercase">{student.modeOfCourse}</div>
               </div>
             </Col>
             <Col sm={6}>

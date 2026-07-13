@@ -566,7 +566,7 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
                       >
                         <td className="fw-semibold">
                           <div className="d-flex flex-column">
-                            <span>{staff.name}</span>
+                            <span className="text-uppercase">{staff.name}</span>
                             <small className="text-muted d-lg-none">{staff.phone}</small>
                             {staff.role === 'superAdmin' && (
                               <Badge bg="danger" className="mt-1 align-self-start" title="Super Admin">
@@ -581,7 +581,7 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
                             {staff.department}
                           </Badge>
                         </td>
-                        <td className="d-none d-xl-table-cell">{staff.designation}</td>
+                        <td className="d-none d-xl-table-cell text-uppercase">{staff.designation}</td>
                         <td>
                           <Badge bg={getRoleVariant(staff.role)} className="text-wrap">
                             {staff.role?.charAt(0).toUpperCase() + staff.role?.slice(1)}
@@ -738,6 +738,12 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
             <strong>Qualification:</strong>
             <p className="mb-1">{selectedStaff.qualification}</p>
           </Col>
+          {selectedStaff.dob && (
+            <Col xs={12} md={6}>
+              <strong>Date of Birth:</strong>
+              <p className="mb-1">{formatDate(selectedStaff.dob)}</p>
+            </Col>
+          )}
           <Col xs={12} md={6}>
             <strong>Status:</strong>
             <p className="mb-1">

@@ -14,6 +14,7 @@ const groupMemberSchema = new Schema({
     }
 });
 
+
 const studentSchema = new Schema({
     // 🔹 Common unique ID for both internship and project
     formId: {
@@ -35,7 +36,12 @@ const studentSchema = new Schema({
     },
 
     // 🔹 Common academic details
-    college: { type: String, required: true },
+    college: {
+        type: String,
+        required: function () {
+            return this.category === "project";
+        }
+    },
     department: { type: String },
     modeOfCourse: { type: String },
     dateOfJoining: { type: Date, required: true },
@@ -54,7 +60,7 @@ const studentSchema = new Schema({
     },
 
     // 🔹 Internship specific fields
-    name: String,
+    name: { type: String, trim: true, set: v => v ? v.toUpperCase() : v },
     dob: Date,
     age: Number,
     phone: String,
@@ -65,7 +71,7 @@ const studentSchema = new Schema({
     district: String,
     state: String,
     qualification: String,
-    course: String,
+    course: { type: String, trim: true, set: v => v ? v.toUpperCase() : v },
     preferredDuration: String,
 
     // 🔹 KTU specific fields
@@ -109,7 +115,7 @@ const studentSchema = new Schema({
 
     // 🔹 Project specific fields
     projectName: String,
-    technology: String,
+    technology: { type: String, trim: true, set: v => v ? v.toUpperCase() : v },
     projectStatus: {
         type: String,
         default: "not started",
