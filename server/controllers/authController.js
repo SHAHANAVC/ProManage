@@ -690,6 +690,8 @@ export const forgotPassword = async (req, res) => {
           user: process.env.EMAIL_USER,
           pass: process.env.EMAIL_PASS,
         },
+        family: 4, // Force IPv4 to avoid ENETUNREACH on IPv6 in hosting environments like Railway
+        connectionTimeout: 10000, // 10 seconds timeout
       });
 
       const mailOptions = {
