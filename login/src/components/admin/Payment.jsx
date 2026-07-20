@@ -110,9 +110,16 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     message += `*Payment Details:*\n`;
     message += `📧 *ID:* ${paymentId}\n`;
     message += `💰 *Amount Paid:* ₹${paymentAmount}\n`;
-    message += `🏫 *College:* ${college}\n`;
+    let programName = "Internship";
+    if (category === "project") programName = "Project";
+    else if (category === "academic internship") programName = "Academic Internship";
+
+    if (category === "project" || category === "academic internship") {
+      message += `🏫 *College:* ${college || 'N/A'}\n`;
+    }
+    
     message += `🏢 *Institution:* ${institution === 'trycode' ? 'TryCode' : 'Nexus'}\n`;
-    message += `📋 *Program:* ${category === 'project' ? 'Project' : 'Internship'}\n`;
+    message += `📋 *Program:* ${programName}\n`;
     
     if (category === "project" && projectName) {
       message += `🔧 *Project Name:* ${projectName}\n`;
@@ -278,6 +285,13 @@ function Payment({staffData, onSuccess, initialStudentId}) {
             p => p.formId === studentId || p.groupNo === studentId
           ).sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate));
           setStudentPayments(filtered);
+          
+          // Dynamically recalculate balance based on actual payments to fix any DB inconsistencies
+          if (formData?.fees) {
+            const totalPaid = filtered.reduce((sum, p) => sum + (p.paidAmount || 0), 0);
+            const totalDiscount = filtered.reduce((sum, p) => sum + (p.discount || 0), 0);
+            setBalance(Math.max(formData.fees - totalPaid - totalDiscount, 0));
+          }
         }
       } catch (err) {
         console.error("Error fetching installments in modal:", err);

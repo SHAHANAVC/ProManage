@@ -360,6 +360,7 @@ const AdminStaff = () => {
                     <th className="border-secondary d-none d-sm-table-cell">Designation</th>
                     <th className="border-secondary d-none d-lg-table-cell">Qualification</th>
                     <th className="border-secondary d-none d-sm-table-cell">Join Date</th>
+                    <th className="border-secondary">Role</th>
                     {/* <th className="border-secondary">Status</th> */}
                     {/* <th className="border-secondary text-center">Actions</th> */}
                   </tr>
@@ -390,17 +391,14 @@ const AdminStaff = () => {
                         </td>
                         <td className="border-secondary d-none d-sm-table-cell text-uppercase">{staff.designation}</td>
                         <td className="border-secondary d-none d-lg-table-cell">{staff.qualification}</td>
-                        <td className="border-secondary d-none d-sm-table-cell">
-                          {new Date(staff.dateOfJoining).toLocaleDateString()}
+                        <td className="border-secondary d-none d-sm-table-cell text-light">
+                          {staff.dateOfJoining && !isNaN(Date.parse(staff.dateOfJoining)) ? new Date(staff.dateOfJoining).toLocaleDateString() : 'N/A'}
                         </td>
-                        {/* <td className="border-secondary">
-                          <Badge bg={getStatusVariant(staff.status)} className="fs-6">
-                            <span className="d-none d-sm-inline">{staff.status.toUpperCase()}</span>
-                            <span className="d-sm-none">
-                              {staff.status === 'active' ? 'A' : staff.status === 'probation' ? 'P' : 'R'}
-                            </span>
+                        <td className="border-secondary">
+                          <Badge bg={staff.role === 'teamlead' ? 'info' : staff.role === 'admin' ? 'danger' : 'primary'}>
+                            {staff.role === 'teamlead' ? 'Team Lead' : (staff.role || 'Staff').toUpperCase()}
                           </Badge>
-                        </td> */}
+                        </td>
                         {/* <td className="border-secondary text-center">
                           <Dropdown>
                             <Dropdown.Toggle 
@@ -570,6 +568,14 @@ const AdminStaff = () => {
                   <p className="mb-2">
                     <Badge bg={getStatusVariant(selectedStaff.status || 'active')}>
                       {(selectedStaff.status || 'active').toUpperCase()}
+                    </Badge>
+                  </p>
+                </Col>
+                <Col xs={12} md={6}>
+                  <strong className="small">Role:</strong>
+                  <p className="mb-2">
+                    <Badge bg={selectedStaff.role === 'teamlead' ? 'info' : selectedStaff.role === 'admin' ? 'danger' : 'primary'}>
+                      {selectedStaff.role === 'teamlead' ? 'Team Lead' : (selectedStaff.role || 'Staff').toUpperCase()}
                     </Badge>
                   </p>
                 </Col>

@@ -38,7 +38,7 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
     'Professional Certification'
   ];
 
-  const roles = ['staff', 'admin'];
+  const roles = ['staff', 'admin', 'teamlead'];
 
   // Initialize form data when staff prop changes (for edit mode)
   useEffect(() => {
@@ -589,7 +589,7 @@ const StaffFormContent = ({
                       >
                         {roles.map((role, index) => (
                           <option key={index} value={role}>
-                            {role.charAt(0).toUpperCase() + role.slice(1)}
+                            {role === 'teamlead' ? 'Team Lead' : role.charAt(0).toUpperCase() + role.slice(1)}
                           </option>
                         ))}
                       </Form.Select>

@@ -522,7 +522,7 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
                           <div className="col-6">
                             <strong>Role:</strong>
                             <Badge bg={getRoleVariant(staff.role)} className="ms-1">
-                              {staff.role?.charAt(0).toUpperCase()}
+                              {staff.role === 'teamlead' ? 'TL' : staff.role?.charAt(0).toUpperCase()}
                             </Badge>
                           </div>
                           <div className="col-6">
@@ -584,7 +584,7 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
                         <td className="d-none d-xl-table-cell text-uppercase">{staff.designation}</td>
                         <td>
                           <Badge bg={getRoleVariant(staff.role)} className="text-wrap">
-                            {staff.role?.charAt(0).toUpperCase() + staff.role?.slice(1)}
+                            {staff.role === 'teamlead' ? 'Team Lead' : staff.role?.charAt(0).toUpperCase() + staff.role?.slice(1)}
                           </Badge>
                         </td>
                         <td className="d-none d-md-table-cell">

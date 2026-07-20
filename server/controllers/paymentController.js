@@ -96,18 +96,6 @@ export const recordPayment = async (req, res) => {
       registration.paymentStatus = "pending";
     } else {
       registration.paymentStatus = "completed";
-      registration.projectStatus = "completed";
-      registration.completionPercentage = 100;
-      
-      if (!registration.progressHistory) {
-        registration.progressHistory = [];
-      }
-      registration.progressHistory.push({
-        percentage: 100,
-        message: "Full payment received. Status automatically marked as completed.",
-        date: new Date(),
-        updatedBy: staffname || "System"
-      });
     }
     await registration.save();
     res.status(201).json({

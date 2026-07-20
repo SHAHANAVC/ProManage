@@ -302,12 +302,16 @@ export default function StaffProjects() {
                 value={progressData.percentage}
                 onChange={(e) => {
                   let val = parseInt(e.target.value);
+                  const currentProgress = selectedStudent?.completionPercentage || 0;
+                  if (val < currentProgress) {
+                    val = currentProgress; // Prevent moving backward
+                  }
                   if (val === 100 && selectedStudent?.paymentStatus !== 'completed') {
                     val = 99; // Prevent 100% if payment is pending
                   }
                   setProgressData({ ...progressData, percentage: val });
                 }}
-                min="0"
+                min={selectedStudent?.completionPercentage || 0}
                 max="100"
                 className="custom-range"
               />

@@ -1843,13 +1843,17 @@ const Adminstudent = () => {
 
   // Mobile Card View
   const MobileStudentCard = ({ student }) => {
-    const isCompleted = (student.completionPercentage || 0) === 100;
+    const isDropped = student.projectStatus === 'dropped';
+    const isProject = student.category === 'project';
+    const hasValidName = isProject ? !!student.projectName : !!student.name;
+    const bgColor = isDropped ? 'rgba(220, 53, 69, 0.15)' : '';
+
     return (
       <Card 
-        className="bg-dark text-white mb-2 border-secondary"
+        className="text-white mb-2 border-secondary overflow-hidden"
         style={{ 
           cursor: 'pointer',
-          backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.15)' : 'rgba(255, 193, 7, 0.15)'
+          backgroundColor: bgColor
         }}
         onClick={() => handleViewDetails(student)}
       >
@@ -1870,7 +1874,7 @@ const Adminstudent = () => {
               </div>
               <div className="min-w-0 flex-grow-1">
                 <h6 className="mb-0 fw-bold text-truncate small">
-                  {student.category === 'internship' ? student.name : (student.projectName || student.name)}
+                  {isProject ? (student.projectName || student.name || "N/A") : (student.name || "N/A")}
                 </h6>
                 {student.category === 'project' && (
                   <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
@@ -1923,10 +1927,7 @@ const Adminstudent = () => {
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Mode</small>
               <div className="text-uppercase" style={{fontSize: '0.75rem'}}>{student.modeOfCourse}</div>
             </Col>
-            <Col xs={6}>
-              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Status</small>
-              <div className="text-capitalize" style={{fontSize: '0.75rem'}}>{student.projectStatus}</div>
-            </Col>
+
             <Col xs={6}>
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Progress</small>
               <div style={{fontSize: '0.75rem'}} className="fw-semibold">
@@ -1961,6 +1962,7 @@ const Adminstudent = () => {
             onClick={() => assignstaff(student)}
             className="flex-fill d-flex align-items-center justify-content-center gap-1"
             style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
+            disabled={isDropped}
           >
             <i className="bi bi-person-plus"></i>
             <span className="d-none d-xs-inline">Assign</span>
@@ -1973,13 +1975,17 @@ const Adminstudent = () => {
 
   // Desktop Table Row
   const DesktopTableRow = ({ student }) => {
-    const isCompleted = (student.completionPercentage || 0) === 100;
+    const isDropped = student.projectStatus === 'dropped';
+    const isProject = student.category === 'project';
+    const hasValidName = isProject ? !!student.projectName : !!student.name;
+    const bgColor = isDropped ? 'rgba(220, 53, 69, 0.15)' : '';
+
     return (
       <tr 
         className="align-middle cursor-pointer"
         style={{ 
           cursor: 'pointer',
-          backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.15)' : 'rgba(255, 193, 7, 0.15)'
+          ...(bgColor ? { backgroundColor: bgColor, '--bs-table-bg': bgColor } : {})
         }}
         onClick={() => handleViewDetails(student)}
       >
@@ -1990,7 +1996,7 @@ const Adminstudent = () => {
           <div className="d-flex align-items-center">
             <div className="min-w-0">
               <div className="fw-bold text-truncate small">
-                {student.category === 'internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
+                {isProject ? (student.projectName || "N/A") : (student.name || "N/A")}
               </div>
               {student.category === 'project' && (
                 <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
@@ -2029,11 +2035,7 @@ const Adminstudent = () => {
             {student.category?.toUpperCase()}
           </span>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-            <span className="badge bg-secondary small text-capitalize">
-              {student.projectStatus}
-            </span>
-        </td>
+
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
           <span className="fw-semibold">
             {student.completionPercentage || 0}%
@@ -2066,6 +2068,7 @@ const Adminstudent = () => {
             title="Assign Staff"
             className="d-flex align-items-center justify-content-center"
             style={{width: '32px', height: '32px'}}
+            disabled={isDropped}
           >
             <i className="bi bi-person-plus"></i>
           </Button>
@@ -2253,7 +2256,7 @@ const Adminstudent = () => {
                           <th className="border-secondary bg-dark py-2 small d-none d-xl-table-cell">Mode</th>
                           <th className="border-secondary bg-dark py-2 small">Technology</th>
                           <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Type</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Status</th>
+
                           <th className="border-secondary bg-dark py-2 small">Progress</th>
                           <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Latest Update</th>
                           <th className="border-secondary bg-dark py-2 small" style={{width: '100px'}}>Actions</th>

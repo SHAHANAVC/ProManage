@@ -93,7 +93,10 @@ export const createStudent = async (req, res) => {
         console.log(req.body);
 
         // Generate prefix (TRY/NEX)
-        const prefix = institution === "nexus" ? "NEX" : "TRY";
+        let prefix = institution === "nexus" ? "NEX" : "TRY";
+        if (category === "academic internship") {
+            prefix = "ACIT";
+        }
 
         // Get academic year (June to May) - NEXT year from June
         const getAcademicYear = () => {
