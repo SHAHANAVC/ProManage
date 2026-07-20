@@ -4,6 +4,7 @@ import {
   Modal, Dropdown, Pagination, Alert 
 } from 'react-bootstrap';
 import StaffRegistrationForm from './StaffRegistraionForm'; // Adjust import path as needed
+import StaffRegistration from '../StaffRegistration';
 import api from '../../api';
 import { SkeletonTableRows } from './SkeletonLoader';
 
@@ -14,8 +15,10 @@ const AdminStaff = () => {
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedStaff, setSelectedStaff] = useState(null);
-  // const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showRegistrationModal, setShowRegistrationModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingStaff, setEditingStaff] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(8);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
@@ -91,6 +94,31 @@ const AdminStaff = () => {
     );
   };
 
+
+  const handleUpdateStaff = async (staffData) => {
+    try {
+      if (editingStaff && editingStaff._id) {
+        const response = await api.put(
+          `/staff/${editingStaff._id}`,
+          staffData,
+          {
+            headers: { 
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${localStorage.getItem('token')}`
+            }
+          }
+        );
+        setShowSuccessAlert(true);
+        setShowEditModal(false);
+        setEditingStaff(null);
+        await fetchStaffs();
+        setTimeout(() => setShowSuccessAlert(false), 3000);
+      }
+    } catch (err) {
+      console.error('Error updating staff:', err);
+      alert(err.response?.data?.message || 'Failed to update staff member. Please try again.');
+    }
+  };
 
   const handleStaffAdded = async () => {
   setShowRegistrationModal(false); // close the modal
@@ -471,14 +499,14 @@ const AdminStaff = () => {
         )}
 
         {/* Staff Details Modal - Responsive */}
-        {/* <Modal 
+        <Modal 
           show={showDetailsModal} 
           onHide={() => setShowDetailsModal(false)}
           size="lg"
           centered
           scrollable
         >
-          <Modal.Header closeButton className="bg-dark text-white border-secondary">
+          <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary">
             <Modal.Title className="fs-6 fs-md-5">
               <i className="bi bi-person-badge me-2"></i>
               Staff Details
@@ -501,45 +529,53 @@ const AdminStaff = () => {
                 </Col>
                 <Col xs={12} md={6}>
                   <strong className="small">Emergency Contact:</strong>
-                  <p className="text-light mb-2">{selectedStaff.emergencyContact}</p>
+                  <p className="text-light mb-2">
+                    {selectedStaff.emergencyContact && (selectedStaff.emergencyContact.name || selectedStaff.emergencyContact.phone) ? (
+                      `${selectedStaff.emergencyContact.name || ''} ${selectedStaff.emergencyContact.relation ? `(${selectedStaff.emergencyContact.relation})` : ''} - 📱 ${selectedStaff.emergencyContact.phone || ''}`
+                    ) : (
+                      'N/A'
+                    )}
+                  </p>
                 </Col>
                 <Col xs={12} md={6}>
                   <strong className="small">Department:</strong>
-                  <p className="text-light mb-2">{selectedStaff.department}</p>
+                  <p className="text-light mb-2">{selectedStaff.department || 'N/A'}</p>
                 </Col>
                 <Col xs={12} md={6}>
                   <strong className="small">Designation:</strong>
-                  <p className="text-light mb-2">{selectedStaff.designation}</p>
+                  <p className="text-light mb-2">{selectedStaff.designation || 'N/A'}</p>
                 </Col>
                 <Col xs={12} md={6}>
                   <strong className="small">Qualification:</strong>
-                  <p className="text-light mb-2">{selectedStaff.qualification}</p>
+                  <p className="text-light mb-2">{selectedStaff.qualification || 'N/A'}</p>
                 </Col>
                 {selectedStaff.dob && (
                   <Col xs={12} md={6}>
                     <strong className="small">Date of Birth:</strong>
                     <p className="text-light mb-2">
-                      {new Date(selectedStaff.dob).toLocaleDateString()}
+                      {isNaN(Date.parse(selectedStaff.dob)) ? selectedStaff.dob : new Date(selectedStaff.dob).toLocaleDateString()}
                     </p>
                   </Col>
                 )}
                 <Col xs={12} md={6}>
                   <strong className="small">Date of Joining:</strong>
                   <p className="text-light mb-2">
-                    {new Date(selectedStaff.dateOfJoining).toLocaleDateString()}
+                    {selectedStaff.dateOfJoining && !isNaN(Date.parse(selectedStaff.dateOfJoining)) 
+                      ? new Date(selectedStaff.dateOfJoining).toLocaleDateString() 
+                      : 'N/A'}
                   </p>
                 </Col>
                 <Col xs={12} md={6}>
                   <strong className="small">Status:</strong>
                   <p className="mb-2">
-                    <Badge bg={getStatusVariant(selectedStaff.status)}>
-                      {selectedStaff.status.toUpperCase()}
+                    <Badge bg={getStatusVariant(selectedStaff.status || 'active')}>
+                      {(selectedStaff.status || 'active').toUpperCase()}
                     </Badge>
                   </p>
                 </Col>
                 <Col xs={12}>
                   <strong className="small">Address:</strong>
-                  <p className="text-light mb-0">{selectedStaff.address}</p>
+                  <p className="text-light mb-0">{selectedStaff.address || 'N/A'}</p>
                 </Col>
               </Row>
             )}
@@ -555,12 +591,46 @@ const AdminStaff = () => {
             <Button 
               variant="primary"
               className="order-1 order-sm-2"
-              onClick={() => {}}
+              onClick={() => {
+                setEditingStaff(selectedStaff);
+                setShowDetailsModal(false);
+                setShowEditModal(true);
+              }}
             >
-              Edit Staff
+              <i className="bi bi-pencil me-1"></i>
+              Edit Staff Details
             </Button>
           </Modal.Footer>
-        </Modal> */}
+        </Modal>
+
+        {/* Edit Staff Modal */}
+        <Modal 
+          show={showEditModal} 
+          onHide={() => { setShowEditModal(false); setEditingStaff(null); }}
+          size="lg"
+          centered
+          className="text-white"
+        >
+          <Modal.Header closeButton closeVariant="white" className="bg-dark border-secondary text-white py-2">
+            <Modal.Title className="h6">
+              <i className="bi bi-pencil me-2"></i>
+              Edit Staff Member
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="bg-dark text-white py-2">
+            {editingStaff && (
+              <StaffRegistration
+                staff={editingStaff}
+                onSave={handleUpdateStaff}
+                onCancel={() => {
+                  setShowEditModal(false);
+                  setEditingStaff(null);
+                }}
+                isEdit={true}
+              />
+            )}
+          </Modal.Body>
+        </Modal>
 
         {/* Staff Registration Form Component */}
         <StaffRegistrationForm

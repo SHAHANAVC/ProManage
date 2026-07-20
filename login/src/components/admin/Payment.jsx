@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Container,
   Row,
@@ -10,11 +10,16 @@ import {
   Alert,
   Spinner,
   InputGroup,
+  Table,
+  Badge,
 } from "react-bootstrap";
 import api from "../../api";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
-function Payment({staffData, onSuccess}) {
+function Payment({staffData, onSuccess, initialStudentId}) {
+  const { auth } = useAuth();
+  const currentUser = auth?.user || staffData || {};
 
   // console.log(staffData, 'staff data in payment post pageeeeeeeeeeeeeeeeeeeeeee');
   
@@ -28,6 +33,10 @@ function Payment({staffData, onSuccess}) {
   const [balance, setBalance] = useState(0);
   const [payingAmount, setPayingAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [discount, setDiscount] = useState("");
+  const [discountReason, setDiscountReason] = useState("");
+  const [remarks, setRemarks] = useState("");
+  const [selectedInstallment, setSelectedInstallment] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -36,6 +45,7 @@ function Payment({staffData, onSuccess}) {
   const [formData, setFormData] = useState(null);
   const [showPaymentForm, setShowPaymentForm] = useState(false);
   const [searchAttempted, setSearchAttempted] = useState(false);
+  const [studentPayments, setStudentPayments] = useState([]);
 
   // Reset form function
   const resetForm = () => {
@@ -47,10 +57,15 @@ function Payment({staffData, onSuccess}) {
     setBalance(0);
     setPayingAmount("");
     setPaymentMethod("cash");
+    setDiscount("");
+    setDiscountReason("");
+    setRemarks("");
+    setSelectedInstallment(null);
     setInternName("");
     setCategory("");
     setFormData(null);
     setShowPaymentForm(false);
+    setStudentPayments([]);
   };
 
   const navigate = useNavigate();
@@ -113,9 +128,8 @@ function Payment({staffData, onSuccess}) {
 
   // Get phone number based on type and selected member
   const getPhoneNumber = () => {
-    if (type === "internship") {
-      console.log('gg', formData?.phone);
-      return formData?.phone || "";
+    if (type !== "project") {
+      return formData?.phone || formData?.studentPhone || "";
     } else if (type === "project" && selectedMember) {
       const member = groupMembers.find(member => 
         member._id === selectedMember || 
@@ -129,8 +143,8 @@ function Payment({staffData, onSuccess}) {
 
   // Get recipient name for WhatsApp
   const getRecipientName = () => {
-    if (type === "internship") {
-      return formData?.studentName || formData?.name || "Student";
+    if (type !== "project") {
+      return formData?.studentName || formData?.name || internName || "Student";
     } else if (type === "project" && selectedMember) {
       const member = groupMembers.find(member => 
         member._id === selectedMember || 
@@ -164,16 +178,19 @@ function Payment({staffData, onSuccess}) {
       e.preventDefault();
       handleSearch();
     }
-  };  const handleSearch = async () => {
+  };
+
+  const handleSearch = async (searchId = null) => {
+    const activeId = searchId || id;
     setSearchAttempted(true);
     setError("");
     
-    if (!id.trim()) {
+    if (!activeId || !activeId.trim()) {
       setError("Please enter an ID or phone number to search");
       return;
     }
 
-    if (id.trim().length < 3) {
+    if (activeId.trim().length < 3) {
       setError("Please enter at least 3 characters to search");
       return;
     }
@@ -182,7 +199,7 @@ function Payment({staffData, onSuccess}) {
     setSuccess("");
 
     try {
-      const cleanedInput = id.trim().replace(/\s+/g, "");
+      const cleanedInput = activeId.trim().replace(/\s+/g, "");
       console.log("Searching for ID:", cleanedInput);
       const response = await api.get(`/registrations/names?id=${cleanedInput}`);
       
@@ -221,8 +238,8 @@ function Payment({staffData, onSuccess}) {
         setGroupMembers([]);
       }
 
-      // Set intern name for internships
-      if (detectedType === "internship") {
+      // Set intern name for non-project types
+      if (detectedType !== "project") {
         setInternName(formData.studentName || formData.name || "");
       }
 
@@ -242,6 +259,32 @@ function Payment({staffData, onSuccess}) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (initialStudentId) {
+      setId(initialStudentId);
+      handleSearch(initialStudentId);
+    }
+  }, [initialStudentId]);
+
+  useEffect(() => {
+    const fetchInstallments = async () => {
+      const studentId = formData?.formId || id;
+      if (!studentId || !showPaymentForm) return;
+      try {
+        const response = await api.get('/payment');
+        if (response.data.success) {
+          const filtered = (response.data.data || []).filter(
+            p => p.formId === studentId || p.groupNo === studentId
+          ).sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate));
+          setStudentPayments(filtered);
+        }
+      } catch (err) {
+        console.error("Error fetching installments in modal:", err);
+      }
+    };
+    fetchInstallments();
+  }, [formData, showPaymentForm, id]);
 
   // Handle payment amount change
   const handleAmountChange = (e) => {
@@ -264,8 +307,14 @@ function Payment({staffData, onSuccess}) {
       return;
     }
 
-    if (parseFloat(payingAmount) > balance) {
-      alert("Paying amount cannot exceed balance");
+    const discountVal = parseFloat(discount || 0);
+    if (discountVal > 0 && !discountReason.trim()) {
+      alert("Discount reason is mandatory when discount is applied");
+      return;
+    }
+
+    if (parseFloat(payingAmount) + discountVal > balance) {
+      alert("Paying amount + discount cannot exceed the remaining balance");
       return;
     }
 
@@ -279,9 +328,12 @@ function Payment({staffData, onSuccess}) {
         type: type,
         paidAmount: parseFloat(payingAmount),
         paymentMethod: paymentMethod,
+        discount: discountVal,
+        discountReason: discountReason,
+        remarks: remarks,
         category: category,
         institution: institution,
-        memberName: type === "project" ? selectedMember : internName,
+        memberName: getRecipientName(),
         formId: formData?.formId || id,
         ...(type === "project" && { 
           groupMember: selectedMember 
@@ -289,8 +341,8 @@ function Payment({staffData, onSuccess}) {
         ...(type === "internship" && { 
           internName: internName 
         }),
-        staffemail:staffData.email,
-        staffname:staffData.name
+        staffemail: currentUser.email || staffData?.email || "",
+        staffname: currentUser.name || staffData?.name || ""
       };
 
       console.log("Submitting payment:", paymentData);
@@ -298,7 +350,7 @@ function Payment({staffData, onSuccess}) {
       
       if (response.status === 201) {
         // Update balance from backend response
-        const updatedBalance = response.data.registrationPaymentInfo?.balance ?? (balance - parseFloat(payingAmount));
+        const updatedBalance = response.data.registrationPaymentInfo?.balance ?? (balance - parseFloat(payingAmount) - discountVal);
         setBalance(Math.round(updatedBalance));
 
         // Send WhatsApp notification after successful payment
@@ -365,6 +417,9 @@ function Payment({staffData, onSuccess}) {
     setError("");
     setSuccess("");
     setSearchAttempted(false);
+    if (initialStudentId && onSuccess) {
+      onSuccess();
+    }
   };
 
   // Debug: Log when type changes
@@ -374,335 +429,547 @@ function Payment({staffData, onSuccess}) {
   }, [type, formData]);
 
   return (
-    <Container fluid className="px-3 px-md-4 px-lg-5">
-      <Row>
-        <Col className="mx-auto">
-          <Card className="custom-card">
-            <Card.Body className="p-3 p-md-4">
-              <Form onSubmit={handleSubmit}>
-                {/* ID Input Row */}
-                <Row className="mb-4">
-                  <Col md={8} lg={6}>
-                    <Form.Group>
-                      <Form.Label className="labels">ID Number</Form.Label>
-                      <InputGroup>
-                        <Form.Control
-                          type="text"
-                          placeholder="Enter Form ID or Phone Number"
-                          value={id}
-                          onChange={handleIdChange}
-                          onKeyPress={handleKeyPress}
-                          className="custom-input"
-                          disabled={loading}
-                          style={{
-                            background: "rgba(255, 255, 255, 0.1)",
-                            border: "1px solid rgba(255, 255, 255, 0.2)",
-                            color: "white",
-                          }}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline-light"
-                          onClick={handleSearch}
-                          disabled={loading || !id.trim()}
-                          style={{
-                            background: "rgba(255, 255, 255, 0.1)",
-                            border: "1px solid rgba(255, 255, 255, 0.2)",
-                            color: "white",
-                            minWidth: "10px",
-                          }}
-                        >
-                          {loading ? (
-                            <Spinner animation="border" size="sm" variant="light" />
-                          ) : (
-                            <i className="bi bi-search me-1"></i>
-                          )}
-                        </Button>
-                      </InputGroup>
-                      {error && (
-                        <Alert variant="danger" className="mt-2 py-2 text-dark">
-                          {error}
-                        </Alert>
-                      )}
-                      <Form.Text className="text-secondary">
-                        Search by Form ID (e.g. NEX27001) or phone number
-                      </Form.Text>
-                    </Form.Group>
+    <Form onSubmit={handleSubmit} className="p-3">
+      {/* ID Input Row */}
+      {!initialStudentId && (
+        <Row className="mb-4">
+          <Col xs={12}>
+            <Form.Group>
+              <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>ID Number / Phone Number</Form.Label>
+              <InputGroup>
+                <Form.Control
+                  type="text"
+                  placeholder="Enter Form ID (e.g. NEX27001) or Phone Number"
+                  value={id}
+                  onChange={handleIdChange}
+                  onKeyPress={handleKeyPress}
+                  disabled={loading}
+                  style={{
+                    background: "var(--input-bg)",
+                    border: "1px solid var(--input-border)",
+                    color: "var(--text-primary)",
+                    borderRadius: "12px 0 0 12px"
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => handleSearch()}
+                  disabled={loading || !id.trim()}
+                  style={{
+                    minWidth: "60px",
+                    borderRadius: "0 12px 12px 0"
+                  }}
+                >
+                  {loading ? (
+                    <Spinner animation="border" size="sm" variant="light" />
+                  ) : (
+                    <i className="bi bi-search"></i>
+                  )}
+                </Button>
+              </InputGroup>
+              {error && (
+                <Alert variant="danger" className="mt-2 py-2">
+                  {error}
+                </Alert>
+              )}
+              <Form.Text className="text-muted small">
+                Search by Form ID or student phone number to load details.
+              </Form.Text>
+            </Form.Group>
+          </Col>
+        </Row>
+      )}
+
+      {initialStudentId && loading && !showPaymentForm && (
+        <div className="text-center py-5">
+          <Spinner animation="border" variant="primary" className="me-2" />
+          <span className="text-light">Loading student details...</span>
+        </div>
+      )}
+
+      {initialStudentId && error && !showPaymentForm && (
+        <Row className="mb-4">
+          <Col xs={12}>
+            <Alert variant="danger" className="py-2">
+              {error}
+            </Alert>
+          </Col>
+        </Row>
+      )}
+
+      {/* Conditional Fields based on Type - Only show when showPaymentForm is true */}
+      {showPaymentForm && type && (
+        <>
+          {/* Student Info Box */}
+          <Row className="mb-4">
+            <Col xs={12}>
+              <div 
+                className="p-3 rounded border" 
+                style={{ 
+                  background: "var(--table-hover)", 
+                  borderColor: "var(--card-border)" 
+                }}
+              >
+                <h6 className="mb-3 text-uppercase fw-bold text-info" style={{ fontSize: "0.8rem", letterSpacing: "1px" }}>
+                  <i className="bi bi-person-badge me-2"></i>Student Information
+                </h6>
+                <Row className="g-3">
+                  <Col xs={6} md={3}>
+                    <small className="text-muted d-block" style={{ fontSize: "0.7rem" }}>Student Name</small>
+                    <span className="fw-bold" style={{ color: "var(--text-primary)", fontSize: "0.9rem" }}>
+                      {type === "project" ? (selectedMember ? groupMembers.find(m => m._id === selectedMember || m.regNumber === selectedMember || m.name === selectedMember)?.name || selectedMember : (internName || "N/A")) : (internName || "N/A")}
+                    </span>
                   </Col>
-                </Row>
-
-                {/* Conditional Fields based on Type - Only show when showPaymentForm is true */}
-                {showPaymentForm && type && (
-                  <>
-                    {/* Institution and Type Info */}
-                    <Row className="mb-3">
-                      <Col md={8} lg={6}>
-                        <div className="d-flex flex-wrap gap-4">
-                          <div className="mb-2 mb-md-0">
-                            <small className="text-light">College</small>
-                            <div className="text-white fw-bold">{formData?.college || "N/A"}</div>
-                          </div>
-                          <div className="mb-2 mb-md-0">
-                            <small className="text-light">Institution</small>
-                            <div className="text-white fw-bold text-capitalize">
-                              {institution === 'trycode' ? 'TryCode' : 'Nexus'}
-                            </div>
-                          </div>
-                          <div className="mb-2 mb-md-0">
-                            <small className="text-light">Type</small>
-                            <div className="text-white fw-bold text-capitalize">{type}</div>
-                          </div>
-                          {type === "internship" && internName && (
-                            <div className="mb-2 mb-md-0">
-                              <small className="text-light">Student Name</small>
-                              <div className="text-white fw-bold">{internName}</div>
-                            </div>
-                          )}
-                          {type === "project" && formData?.projectName && (
-                            <div className="mb-2 mb-md-0">
-                              <small className="text-light">Project Name</small>
-                              <div className="text-white fw-bold">{formData.projectName}</div>
-                            </div>
-                          )}
-                        </div>
-                      </Col>
-                    </Row>
-
-                    {/* Group Member Dropdown for Projects */}
-                    {type === "project" && groupMembers.length > 0 && (
-                      <Row className="mb-4">
-                        <Col md={8} lg={6}>
-                          <Form.Group>
-                            <Form.Label className="labels">Select Group Member</Form.Label>
-                            <Form.Select
-                              value={selectedMember}
-                              onChange={(e) => setSelectedMember(e.target.value)}
-                              className="custom-input"
-                              disabled={loading}
-                              style={{
-                                background: "#000000",
-                                border: "1px solid rgba(255, 255, 255, 0.3)",
-                                color: "white",
-                                appearance: "none",
-                              }}
-                            >
-                              <option value="" style={{ background: "#000000", color: "white" }}>
-                                Choose a member...
-                              </option>
-                              {groupMembers.map((member, index) => (
-                                <option 
-                                  key={index} 
-                                  value={member._id || member.regNumber || member.name}
-                                  style={{ background: "#000000", color: "white" }}
-                                >
-                                  {member.name || member.regNumber || `Member ${index + 1}`} 
-                                  {member.phone ? ` - 📱 ${member.phone}` : ' - No phone'}
-                                </option>
-                              ))}
-                            </Form.Select>
-                            <Form.Text className="text-secondary">
-                              WhatsApp receipt will be sent to the selected member's phone number
-                            </Form.Text>
-                          </Form.Group>
-                        </Col>
-                      </Row>
-                    )}
-
-                    {/* Phone Number Display for Internship */}
-                    {type === "internship" && (
-                      <Row className="mb-3">
-                        <Col md={8} lg={6}>
-                          <div className="mb-2">
-                            <small className="text-light">Phone Number</small>
-                            <div className="text-white fw-bold">
-                              {formData?.phone || "No phone number available"}
-                            </div>
-                            <Form.Text className="text-secondary">
-                              WhatsApp receipt will be sent to this number
-                            </Form.Text>
-                          </div>
-                        </Col>
-                      </Row>
-                    )}
-
-                    {/* Total Amount Display */}
-                    <Row className="mb-3">
-                      <Col md={8} lg={6}>
-                        <Form.Group>
-                          <Form.Label className="labels">Total Amount</Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={`₹${totalAmount.toLocaleString()}`}
-                            className="custom-input"
-                            readOnly
-                            style={{
-                              background: "rgba(255, 255, 255, 0.1)",
-                              border: "1px solid rgba(255, 255, 255, 0.2)",
-                              color: "white",
-                            }}
-                          />
-                        </Form.Group>
-                      </Col>
-                    </Row>
-
-                    {/* Balance Display */}
-                    <Row className="mb-3">
-                      <Col md={8} lg={6}>
-                        <Form.Group>
-                          <Form.Label className="labels">Current Balance</Form.Label>
-                          <Form.Control
-                            type="text"
-                            value={`₹${balance.toLocaleString()}`}
-                            className="custom-input"
-                            readOnly
-                            style={{
-                              background: "rgba(255, 255, 255, 0.1)",
-                              border: "1px solid rgba(255, 255, 255, 0.2)",
-                              color: "white",
-                            }}
-                          />
-                        </Form.Group>
-                      </Col>
-                    </Row>
-
-                    {/* Payment Amount Input */}
-                    <Row className="mb-4">
-                      <Col md={8} lg={6}>
-                        <Form.Group>
-                          <Form.Label className="labels">Amount to Pay</Form.Label>
-                          <InputGroup>
-                            <InputGroup.Text 
-                              style={{
-                                background: "rgba(255, 255, 255, 0.1)",
-                                border: "1px solid rgba(255, 255, 255, 0.2)",
-                                color: "white",
-                                borderRight: "none"
-                              }}
-                            >
-                              ₹
-                            </InputGroup.Text>
-                            <Form.Control
-                              type="number"
-                              placeholder="Enter amount"
-                              value={payingAmount}
-                              onChange={handleAmountChange}
-                              className="custom-input"
-                              disabled={loading || balance === 0}
-                              min="1"
-                              max={balance}
-                              style={{
-                                background: "rgba(255, 255, 255, 0.1)",
-                                border: "1px solid rgba(255, 255, 255, 0.2)",
-                                color: "white",
-                                borderLeft: "none"
-                              }}
-                            />
-                          </InputGroup>
-                          {balance === 0 && (
-                            <Form.Text className="text-success">
-                              Payment completed! No balance remaining.
-                            </Form.Text>
-                          )}
-                        </Form.Group>
-                      </Col>
-                    </Row>
-
-                    {/* Payment Method Radio */}
-                    <Row className="mb-4">
-                      <Col md={8} lg={6}>
-                        <Form.Label className="labels">Payment Method</Form.Label>
-                        <div className="d-flex flex-wrap gap-3">
-                          <Form.Check
-                            type="radio"
-                            label="Cash"
-                            name="paymentMethod"
-                            value="cash"
-                            checked={paymentMethod === "cash"}
-                            onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="text-light"
-                            disabled={loading}
-                          />
-                          <Form.Check
-                            type="radio"
-                            label="GPay"
-                            name="paymentMethod"
-                            value="gpay"
-                            checked={paymentMethod === "gpay"}
-                            onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="text-light"
-                            disabled={loading}
-                          />
-                        </div>
-                      </Col>
-                    </Row>
-
-                    {/* WhatsApp Notification Info */}
-                    <Row className="mb-3">
-                      <Col md={8} lg={6}>
-                        <Alert variant="info" className="py-2">
-                          <small>
-                            <i className="bi bi-whatsapp me-2"></i>
-                            After successful payment, WhatsApp will open with the payment receipt. You need to click send to deliver the message.
-                          </small>
-                        </Alert>
-                      </Col>
-                    </Row>
-
-                    {/* Action Buttons */}
-                    <Row className="mb-3">
-                      <Col>
-                        <div className="d-flex flex-wrap gap-2">
-                          <Button
-                            variant="primary"
-                            type="submit"
-                            className="buttons me-2"
-                            disabled={loading || !payingAmount || payingAmount <= 0 || payingAmount > balance || balance === 0}
-                            style={{ minWidth: "140px" }}
-                          >
-                            {loading ? (
-                              <>
-                                <Spinner
-                                  animation="border"
-                                  size="sm"
-                                  className="me-2"
-                                />
-                                Processing...
-                              </>
-                            ) : (
-                              "Update Payment"
-                            )}
-                          </Button>
-                          <Button
-                            variant="outline-light"
-                            onClick={handleCancel}
-                            disabled={loading}
-                            className="buttons2"
-                            style={{ minWidth: "100px" }}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      </Col>
-                    </Row>
-                  </>
-                )}
-
-                {/* Show message when no data is found but search was attempted */}
-                {searchAttempted && !showPaymentForm && !loading && id && (
-                  <Row>
-                    <Col>
-                      <Alert variant="warning" className="text-dark mt-3">
-                        No data found for ID: <strong>{id}</strong>. Please check the ID and try again.
-                      </Alert>
+                  <Col xs={6} md={3}>
+                    <small className="text-muted d-block" style={{ fontSize: "0.7rem" }}>College</small>
+                    <span className="fw-semibold" style={{ color: "var(--text-primary)", fontSize: "0.9rem" }}>
+                      {formData?.college || "N/A"}
+                    </span>
+                  </Col>
+                  <Col xs={6} md={3}>
+                    <small className="text-muted d-block" style={{ fontSize: "0.7rem" }}>Institution</small>
+                    <span className="fw-semibold text-capitalize" style={{ color: "var(--text-primary)", fontSize: "0.9rem" }}>
+                      {institution === 'trycode' ? 'TryCode' : 'Nexus'}
+                    </span>
+                  </Col>
+                  <Col xs={6} md={3}>
+                    <small className="text-muted d-block" style={{ fontSize: "0.7rem" }}>Category / Type</small>
+                    <span className="fw-semibold text-capitalize" style={{ color: "var(--text-primary)", fontSize: "0.9rem" }}>
+                      {type}
+                    </span>
+                  </Col>
+                  {type === "project" && formData?.projectName && (
+                    <Col xs={12}>
+                      <small className="text-muted d-block" style={{ fontSize: "0.7rem" }}>Project Name</small>
+                      <span className="fw-bold text-warning" style={{ fontSize: "0.9rem" }}>
+                        {formData.projectName}
+                      </span>
                     </Col>
-                  </Row>
+                  )}
+                </Row>
+              </div>
+            </Col>
+          </Row>
+
+          {/* Group Member Dropdown for Projects */}
+          {type === "project" && groupMembers.length > 0 && (
+            <Row className="mb-4">
+              <Col xs={12}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>Select Group Member</Form.Label>
+                  <Form.Select
+                    value={selectedMember}
+                    onChange={(e) => setSelectedMember(e.target.value)}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "12px",
+                      padding: "10px 16px"
+                    }}
+                  >
+                    <option value="">Choose a member...</option>
+                    {groupMembers.map((member, index) => (
+                      <option 
+                        key={index} 
+                        value={member._id || member.regNumber || member.name}
+                        style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}
+                      >
+                        {member.name || member.regNumber || `Member ${index + 1}`} 
+                        {member.phone ? ` - 📱 ${member.phone}` : ' - No phone'}
+                      </option>
+                    ))}
+                  </Form.Select>
+                  <Form.Text className="text-muted small">
+                    WhatsApp receipt will be sent to the selected member's phone number.
+                  </Form.Text>
+                </Form.Group>
+              </Col>
+            </Row>
+          )}
+
+          {/* Phone Number Display for Internship */}
+          {type === "internship" && (
+            <Row className="mb-4">
+              <Col xs={12}>
+                <div className="p-2 px-3 rounded border" style={{ background: "var(--table-hover)", borderColor: "var(--card-border)" }}>
+                  <small className="text-muted d-block" style={{ fontSize: "0.7rem" }}>WhatsApp Contact</small>
+                  <span className="fw-bold" style={{ color: "var(--text-primary)", fontSize: "0.9rem" }}>
+                    <i className="bi bi-whatsapp text-success me-2"></i>
+                    {formData?.phone || "No phone number available"}
+                  </span>
+                </div>
+              </Col>
+            </Row>
+          )}
+
+          {/* Total Amount, Discount & Balance Side-by-Side */}
+          <Row className="mb-4 g-3">
+            <Col xs={4}>
+              <Form.Group>
+                <Form.Label className="labels fw-semibold" style={{ color: "var(--text-primary)" }}>Total Fees</Form.Label>
+                <Form.Control
+                  type="text"
+                  value={`₹${totalAmount.toLocaleString('en-IN')}`}
+                  readOnly
+                  style={{
+                    background: "var(--input-bg)",
+                    border: "1px solid var(--input-border)",
+                    color: "var(--text-primary)",
+                    fontWeight: "bold",
+                    borderRadius: "12px",
+                    opacity: 0.85
+                  }}
+                />
+              </Form.Group>
+            </Col>
+            <Col xs={4}>
+              <Form.Group>
+                <Form.Label className="labels fw-semibold" style={{ color: "var(--text-primary)" }}>Total Discount</Form.Label>
+                <Form.Control
+                  type="text"
+                  value={`₹${studentPayments.reduce((sum, p) => sum + (p.discount || 0), 0).toLocaleString('en-IN')}`}
+                  readOnly
+                  style={{
+                    background: "var(--input-bg)",
+                    border: "1px solid var(--input-border)",
+                    color: "#ffc107",
+                    fontWeight: "bold",
+                    borderRadius: "12px",
+                    opacity: 0.85
+                  }}
+                />
+              </Form.Group>
+            </Col>
+            <Col xs={4}>
+              <Form.Group>
+                <Form.Label className="labels fw-semibold" style={{ color: "var(--text-primary)" }}>Current Balance</Form.Label>
+                <Form.Control
+                  type="text"
+                  value={`₹${balance.toLocaleString('en-IN')}`}
+                  readOnly
+                  style={{
+                    background: "var(--input-bg)",
+                    border: "1px solid var(--input-border)",
+                    color: balance > 0 ? "#dc3545" : "#28a745",
+                    fontWeight: "bold",
+                    borderRadius: "12px",
+                    opacity: 0.85
+                  }}
+                />
+              </Form.Group>
+            </Col>
+          </Row>
+
+          {/* Payment Amount Input */}
+          <Row className="mb-4">
+            <Col xs={12}>
+              <Form.Group>
+                <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>Amount to Pay</Form.Label>
+                <InputGroup>
+                  <InputGroup.Text 
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRight: "none",
+                      borderRadius: "12px 0 0 12px"
+                    }}
+                  >
+                    ₹
+                  </InputGroup.Text>
+                  <Form.Control
+                    type="number"
+                    placeholder="Enter amount to pay"
+                    value={payingAmount}
+                    onChange={handleAmountChange}
+                    disabled={loading || balance === 0}
+                    min="1"
+                    max={balance}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderLeft: "none",
+                      borderRadius: "0 12px 12px 0",
+                      fontWeight: "bold",
+                      fontSize: "1.1rem"
+                    }}
+                  />
+                </InputGroup>
+                {balance === 0 && (
+                  <Form.Text className="text-success fw-bold">
+                    Payment completed! No balance remaining.
+                  </Form.Text>
                 )}
-              </Form>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+              </Form.Group>
+            </Col>
+          </Row>
+
+          {/* Discount & Discount Reason & Remarks */}
+          <Row className="mb-4 g-3">
+            <Col xs={12} md={6}>
+              <Form.Group>
+                <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>Discount</Form.Label>
+                <InputGroup>
+                  <InputGroup.Text 
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRight: "none",
+                      borderRadius: "12px 0 0 12px"
+                    }}
+                  >
+                    ₹
+                  </InputGroup.Text>
+                  <Form.Control
+                    type="number"
+                    placeholder="Enter discount amount"
+                    value={discount}
+                    onChange={(e) => {
+                      setDiscount(e.target.value);
+                      if (!e.target.value || parseFloat(e.target.value) === 0) {
+                        setDiscountReason("");
+                      }
+                    }}
+                    disabled={loading || balance === 0}
+                    min="0"
+                    max={balance}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderLeft: "none",
+                      borderRadius: "0 12px 12px 0"
+                    }}
+                  />
+                </InputGroup>
+              </Form.Group>
+            </Col>
+            
+            <Col xs={12} md={6}>
+              <Form.Group>
+                <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                  Discount Reason {parseFloat(discount || 0) > 0 && <span className="text-danger">*</span>}
+                </Form.Label>
+                <Form.Control
+                  type="text"
+                  placeholder={parseFloat(discount || 0) > 0 ? "Reason is mandatory" : "Optional"}
+                  value={discountReason}
+                  onChange={(e) => setDiscountReason(e.target.value)}
+                  disabled={loading || !discount || parseFloat(discount) === 0}
+                  required={parseFloat(discount || 0) > 0}
+                  style={{
+                    background: "var(--input-bg)",
+                    border: "1px solid var(--input-border)",
+                    color: "var(--text-primary)",
+                    borderRadius: "12px"
+                  }}
+                />
+              </Form.Group>
+            </Col>
+
+            <Col xs={12}>
+              <Form.Group>
+                <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>Remarks</Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={2}
+                  placeholder="Optional remarks"
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  disabled={loading}
+                  style={{
+                    background: "var(--input-bg)",
+                    border: "1px solid var(--input-border)",
+                    color: "var(--text-primary)",
+                    borderRadius: "12px"
+                  }}
+                />
+              </Form.Group>
+            </Col>
+          </Row>
+
+          {/* Payment Method Radio */}
+          <Row className="mb-4">
+            <Col xs={12}>
+              <Form.Label className="labels fw-semibold" style={{ color: "var(--text-primary)" }}>Payment Method</Form.Label>
+              <div className="d-flex gap-4">
+                <Form.Check
+                  type="radio"
+                  label="Cash"
+                  name="paymentMethod"
+                  value="cash"
+                  checked={paymentMethod === "cash"}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  disabled={loading}
+                  style={{ color: "var(--text-primary)" }}
+                />
+                <Form.Check
+                  type="radio"
+                  label="GPay / UPI"
+                  name="paymentMethod"
+                  value="gpay"
+                  checked={paymentMethod === "gpay"}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  disabled={loading}
+                  style={{ color: "var(--text-primary)" }}
+                />
+              </div>
+            </Col>
+          </Row>
+
+          {/* Previous Payments History */}
+          {studentPayments.length > 0 && (
+            <Row className="mb-4">
+              <Col xs={12}>
+                <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>Previous Installments History</Form.Label>
+                <div 
+                  className="rounded border" 
+                  style={{ 
+                    backgroundColor: "var(--table-bg)", 
+                    borderColor: "var(--card-border)",
+                    overflow: "hidden"
+                  }}
+                >
+                  <div className="table-responsive" style={{ maxHeight: "150px", overflowY: "auto" }}>
+                    <Table hover size="sm" className="mb-0 text-center" style={{ fontSize: "0.8rem", color: "var(--text-primary)" }}>
+                      <thead style={{ position: "sticky", top: 0, background: "var(--input-bg)", zIndex: 1, color: "var(--text-primary)" }}>
+                        <tr>
+                          <th className="border-secondary py-2 small">Date</th>
+                          <th className="border-secondary py-2 small">Paid By</th>
+                          <th className="border-secondary py-2 small">Amount</th>
+                          <th className="border-secondary py-2 small">Method</th>
+                          <th className="border-secondary py-2 small">Added By</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {studentPayments.map((pay, idx) => (
+                          <tr 
+                            key={idx} 
+                            style={{ 
+                              borderBottom: "1px solid var(--card-border)",
+                              cursor: "pointer",
+                              backgroundColor: selectedInstallment?._id === pay._id ? "rgba(255, 255, 255, 0.05)" : "transparent"
+                            }}
+                            onClick={() => setSelectedInstallment(selectedInstallment?._id === pay._id ? null : pay)}
+                          >
+                            <td className="py-2" style={{ color: "var(--text-primary)", verticalAlign: "middle" }}>
+                              {new Date(pay.paymentDate).toLocaleDateString("en-IN", {
+                                day: "2-digit",
+                                month: "2-digit",
+                                year: "numeric"
+                              })}
+                            </td>
+                            <td className="py-2 text-truncate" style={{ color: "var(--text-primary)", maxWidth: "120px", verticalAlign: "middle" }} title={pay.memberName}>
+                              {pay.memberName || "N/A"}
+                            </td>
+                            <td className="py-2 text-success fw-bold" style={{ verticalAlign: "middle" }}>
+                              ₹{pay.paidAmount.toLocaleString("en-IN")}
+                            </td>
+                            <td className="py-2 text-capitalize" style={{ color: "var(--text-primary)", verticalAlign: "middle" }}>
+                              <Badge bg={pay.paymentMethod === 'cash' ? 'success' : 'info'} style={{ fontSize: '0.7rem' }}>
+                                {pay.paymentMethod}
+                              </Badge>
+                            </td>
+                            <td className="py-2 text-truncate" style={{ color: "var(--text-primary)", maxWidth: "120px", verticalAlign: "middle" }} title={pay.staffname}>
+                              {pay.staffname || "N/A"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                </div>
+
+                {/* Detailed Installment Description */}
+                {selectedInstallment && (
+                  <div 
+                    className="mt-2 p-2 rounded border border-info" 
+                    style={{ 
+                      backgroundColor: "rgba(13, 202, 240, 0.05)",
+                      fontSize: "0.8rem",
+                      color: "var(--text-primary)"
+                    }}
+                  >
+                    <div className="fw-bold text-info mb-1"><i className="bi bi-info-circle me-1"></i>Installment Details:</div>
+                    <div>• <strong>Paid Amount:</strong> ₹{selectedInstallment.paidAmount.toLocaleString("en-IN")} via <span className="text-uppercase">{selectedInstallment.paymentMethod}</span></div>
+                    <div>• <strong>Date:</strong> {new Date(selectedInstallment.paymentDate).toLocaleDateString("en-IN")} {new Date(selectedInstallment.paymentDate).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}</div>
+                    <div>• <strong>Recorded By:</strong> {selectedInstallment.staffname} ({selectedInstallment.staffemail})</div>
+                    {selectedInstallment.discount > 0 && (
+                      <div className="text-warning">• <strong>Discount:</strong> ₹{selectedInstallment.discount.toLocaleString("en-IN")} given by <strong>{selectedInstallment.staffname}</strong> (Reason: <em>{selectedInstallment.discountReason || "None"}</em>)</div>
+                    )}
+                    {selectedInstallment.remarks && (
+                      <div>• <strong>Remarks:</strong> {selectedInstallment.remarks}</div>
+                    )}
+                  </div>
+                )}
+              </Col>
+            </Row>
+          )}
+
+          {/* WhatsApp Notification Info */}
+          <Row className="mb-4">
+            <Col xs={12}>
+              <Alert variant="info" className="py-2 mb-0 d-flex align-items-center gap-2">
+                <i className="bi bi-whatsapp text-success fs-5"></i>
+                <small className="text-dark">
+                  After successful payment, WhatsApp will open with the payment receipt. You need to click send to deliver.
+                </small>
+              </Alert>
+            </Col>
+          </Row>
+
+          {/* Action Buttons */}
+          <Row className="mb-2">
+            <Col xs={12}>
+              <div className="d-flex gap-2">
+                <Button
+                  variant="primary"
+                  type="submit"
+                  className="buttons py-2 flex-grow-1"
+                  disabled={loading || !payingAmount || payingAmount <= 0 || parseFloat(payingAmount) > balance || balance === 0}
+                >
+                  {loading ? (
+                    <>
+                      <Spinner animation="border" size="sm" className="me-2" />
+                      Processing...
+                    </>
+                  ) : (
+                    "Update Payment"
+                  )}
+                </Button>
+                <Button
+                  variant="outline-secondary"
+                  onClick={handleCancel}
+                  disabled={loading}
+                  className="py-2 px-4"
+                  style={{
+                    borderRadius: "12px",
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </Col>
+          </Row>
+        </>
+      )}
+
+      {/* Show message when no data is found but search was attempted */}
+      {searchAttempted && !showPaymentForm && !loading && id && (
+        <Row>
+          <Col xs={12}>
+            <Alert variant="warning" className="text-dark mt-3">
+              No data found for ID: <strong>{id}</strong>. Please check the ID and try again.
+            </Alert>
+          </Col>
+        </Row>
+      )}
+    </Form>
   );
 }
 

@@ -7,6 +7,54 @@ import { useNavigate } from 'react-router-dom';
 import ProjectForm from './ProjectForm';
 import InternshipForm from './InternshipForm';
 import api from '../../api';
+import Payment from './Payment';
+
+const getStatusBadge = (status) => {
+  const statusLower = (status || 'not started').toLowerCase();
+  let bg = 'rgba(108, 117, 125, 0.15)'; // default secondary
+  let color = '#6c757d';
+  let border = '1px solid #6c757d';
+
+  if (statusLower === 'not started') {
+    bg = 'rgba(244, 63, 94, 0.15)'; // rose/red
+    color = '#f43f5e';
+    border = '1px solid #f43f5e';
+  } else if (statusLower === 'ongoing') {
+    bg = 'rgba(59, 130, 246, 0.15)'; // blue
+    color = '#3b82f6';
+    border = '1px solid #3b82f6';
+  } else if (statusLower === 'completed') {
+    bg = 'rgba(16, 185, 129, 0.15)'; // green
+    color = '#10b981';
+    border = '1px solid #10b981';
+  } else if (statusLower === 'dropped') {
+    bg = 'rgba(239, 68, 68, 0.15)'; // red
+    color = '#ef4444';
+    border = '1px solid #ef4444';
+  } else if (statusLower === 'assigned') {
+    bg = 'rgba(139, 92, 246, 0.15)'; // purple
+    color = '#8b5cf6';
+    border = '1px solid #8b5cf6';
+  }
+
+  return (
+    <span 
+      className="badge text-capitalize small d-inline-block text-center"
+      style={{
+        backgroundColor: bg,
+        color: color,
+        border: border,
+        width: '80px',
+        padding: '3px 0',
+        borderRadius: '4px',
+        fontSize: '0.75rem',
+        fontWeight: '600'
+      }}
+    >
+      {statusLower === 'not started' ? 'Joined' : (status || 'Joined')}
+    </span>
+  );
+};
 
 const Adminstudent = () => {
   const [students, setStudents] = useState([]);
@@ -14,8 +62,16 @@ const Adminstudent = () => {
   const [showTypeModal, setShowTypeModal] = useState(false);
   const [selectedType, setSelectedType] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentStudentId, setPaymentStudentId] = useState('');
+
+  const handleMakePayment = (student) => {
+    setPaymentStudentId(student.formId || student.groupNo || student._id);
+    setShowPaymentModal(true);
+  };
   const [editingStudent, setEditingStudent] = useState(null);
   const [enrollmentFilter, setEnrollmentFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
 
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -40,9 +96,9 @@ const Adminstudent = () => {
     }
   };
 
-  // Filter students based on search and enrollment type
+  // Filter students based on search and type filter
   const filteredStudents = students.filter(student => {
-    const matchesSearch = 
+    const matchesSearch =
       student.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.college?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.institution?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -50,13 +106,21 @@ const Adminstudent = () => {
       student.technology?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.modeOfCourse?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      student.internshipOption?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.formId?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesEnrollment = 
-      enrollmentFilter === 'all' || 
-      student.category === enrollmentFilter;
+    let matchesType = true;
+    if (typeFilter !== 'all') {
+      if (typeFilter === 'project') matchesType = student.category === 'project';
+      else if (typeFilter === 'internship') matchesType = student.category === 'internship';
+      else if (typeFilter === 'academic') matchesType = student.category === 'academic internship';
+      else if (typeFilter === 'KTU') matchesType = student.internshipOption === 'KTU';
+      else if (typeFilter === 'FYUG') matchesType = student.internshipOption === 'FYUG';
+      else if (typeFilter === 'B.Tech') matchesType = student.internshipOption === 'B.Tech';
+      else if (typeFilter === 'Diploma') matchesType = student.internshipOption === 'Diploma';
+    }
 
-    return matchesSearch && matchesEnrollment;
+    return matchesSearch && matchesType;
   });
 
   const handleAddStudent = async (studentData) => {
@@ -189,7 +253,7 @@ const fetchData = async ()=>{
 
   
   
-  const MobileStudentCard = ({ student }) => {
+  const MobileStudentCard = ({ student, index }) => {
     const isCompleted = (student.completionPercentage || 0) === 100;
     return (
       <Card 
@@ -205,7 +269,7 @@ const fetchData = async ()=>{
           <div className="d-flex justify-content-between align-items-start mb-2">
             <div className="d-flex align-items-center flex-grow-1 me-2">
               <div 
-                className="rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0"
+                className="rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0 position-relative"
                 style={{ 
                   width: '36px', 
                   height: '36px', 
@@ -213,11 +277,14 @@ const fetchData = async ()=>{
                   fontSize: '0.875rem'
                 }}
               >
+                <span className="position-absolute top-0 start-100 translate-middle badge bg-primary rounded-pill" style={{fontSize: '0.5rem'}}>
+                  {index}
+                </span>
                 <i className="bi bi-person-fill"></i>
               </div>
               <div className="min-w-0 flex-grow-1">
                 <h6 className="mb-0 fw-bold text-truncate small">
-                  {student.category === 'internship' ? student.name : (student.projectName || student.name)}
+                  {student.category === 'internship' || student.category === 'academic internship' ? student.name : (student.projectName || student.name)}
                 </h6>
                 {student.category === 'project' && (
                   <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
@@ -235,10 +302,10 @@ const fetchData = async ()=>{
               </div>
             </div>
             <span 
-              className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} flex-shrink-0`}
-              style={{fontSize: '0.65rem'}}
+              className="fw-bold text-uppercase flex-shrink-0"
+              style={{ fontSize: '0.65rem', color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
             >
-              {student.category === 'project' ? 'Project' : 'Internship'}
+              {student.category}
             </span>
           </div>
 
@@ -271,8 +338,8 @@ const fetchData = async ()=>{
               <div style={{fontSize: '0.75rem'}}>{student.dateOfJoining}</div>
             </Col> */}
             <Col xs={6}>
-              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Status</small>
-              <div style={{fontSize: '0.75rem'}}>{student.projectStatus}</div>
+              <small className="text-light opacity-75 d-block mb-1" style={{fontSize: '0.7rem'}}>Status</small>
+              <div>{getStatusBadge(student.projectStatus)}</div>
             </Col>
             <Col xs={6}>
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Progress</small>
@@ -281,11 +348,9 @@ const fetchData = async ()=>{
               </div>
             </Col>
           <Col xs={12} className="mt-2 text-info">
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Latest Update</small>
+            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Phone</small>
             <div className="text-truncate" style={{fontSize: '0.75rem'}}>
-               {student.progressHistory && student.progressHistory.length > 0 
-                ? student.progressHistory[student.progressHistory.length - 1].message 
-                : "No updates yet"}
+               {student.category === 'project' ? student.groupMembers?.[0]?.phone : student.phone}
             </div>
           </Col>
         </div>
@@ -312,6 +377,17 @@ const fetchData = async ()=>{
             <i className="bi bi-pencil"></i>
             <span className="d-none d-xs-inline">Edit</span>
           </Button>
+          <Button
+            variant="outline-success"
+            size="sm"
+            onClick={() => handleMakePayment(student)}
+            className="flex-fill d-flex align-items-center justify-content-center gap-1"
+            style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
+            title="Make a Payment"
+          >
+            <i className="bi bi-credit-card"></i>
+            <span className="d-none d-xs-inline">Pay</span>
+          </Button>
           {/* <Button
             variant="outline-danger"
             size="sm"
@@ -322,16 +398,6 @@ const fetchData = async ()=>{
             <i className="bi bi-trash"></i>
             <span className="d-none d-xs-inline">Delete</span>
           </Button> */}
-          <Button
-            variant="outline-warning"
-            size="sm"
-            onClick={() => handleCurrentStatus(student)}
-            title="Update Status & Details"
-            className="d-flex align-items-center justify-content-center"
-            style={{width: '32px', height: '32px'}}
-          >
-            <i className="bi bi-sliders"></i>
-          </Button>
         </div>
       </Card.Body>
     </Card>
@@ -339,7 +405,7 @@ const fetchData = async ()=>{
 };
 
   // Desktop Table Row with responsive improvements
-  const DesktopTableRow = ({ student }) => {
+  const DesktopTableRow = ({ student, index }) => {
     const isCompleted = (student.completionPercentage || 0) === 100;
     return (
       <tr 
@@ -350,6 +416,9 @@ const fetchData = async ()=>{
         }}
         onClick={() => handleViewDetails(student)}
       >
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-center">
+          <span className="badge bg-primary rounded-pill small">{index}</span>
+        </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
           <code className="small">{student.groupNo || student.formId}</code>
         </td>
@@ -357,7 +426,7 @@ const fetchData = async ()=>{
           <div className="d-flex align-items-center">
             <div className="min-w-0">
               <div className="fw-bold text-truncate small">
-                {student.category === 'internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
+                {student.category === 'internship' || student.category === 'academic internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
               </div>
               {student.category === 'project' && (
                 <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
@@ -394,15 +463,14 @@ const fetchData = async ()=>{
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
           <span 
-            className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} small`}
+            className="fw-bold small text-uppercase"
+            style={{ color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
           >
-            {student.category?.toUpperCase()}
+            {student.category}
           </span>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-          <span className="badge bg-secondary small text-capitalize">
-            {student.projectStatus}
-          </span>
+          {getStatusBadge(student.projectStatus)}
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
           <span className="fw-semibold">
@@ -410,16 +478,14 @@ const fetchData = async ()=>{
           </span>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-          <div className="text-truncate text-info small" style={{maxWidth: '150px'}} title={student.progressHistory && student.progressHistory.length > 0 ? student.progressHistory[student.progressHistory.length - 1].message : ""}>
-            {student.progressHistory && student.progressHistory.length > 0 
-              ? student.progressHistory[student.progressHistory.length - 1].message 
-              : "No updates"}
-          </div>
+          <span className="small">
+            {student.category === 'project' ? student.groupMembers?.[0]?.phone : student.phone}
+          </span>
         </td>
 
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
         <div className="d-flex gap-1 flex-nowrap">
-          <Button
+          {/* <Button
             variant="outline-info"
             size="sm"
             onClick={() => handleViewDetails(student)}
@@ -428,7 +494,7 @@ const fetchData = async ()=>{
             style={{width: '32px', height: '32px'}}
           >
             <i className="bi bi-eye"></i>
-          </Button>
+          </Button> */}
           <Button
             variant="outline-light"
             size="sm"
@@ -440,15 +506,19 @@ const fetchData = async ()=>{
             <i className="bi bi-pencil"></i>
           </Button>
           <Button
-            variant="outline-warning"
+            variant="outline-success"
             size="sm"
-            onClick={() => handleCurrentStatus(student)}
-            title="Update Status & Details"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleMakePayment(student);
+            }}
+            title="Make a Payment"
             className="d-flex align-items-center justify-content-center"
             style={{width: '32px', height: '32px'}}
           >
-            <i className="bi bi-sliders"></i>
+            <i className="bi bi-credit-card"></i>
           </Button>
+
         </div>
       </td>
     </tr>
@@ -490,8 +560,9 @@ const fetchData = async ()=>{
         </Col>
       </Row>
 
-      {/* Stats Cards */}
-      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3">
+      {/* Stats Cards - Row 1 */}
+      <Row className="mb-2 g-1 g-sm-2 g-md-3">
+        {/* Total Students */}
         <Col xs={6} sm={3}>
           <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
             <Card.Body className="p-2 p-sm-3">
@@ -500,11 +571,12 @@ const fetchData = async ()=>{
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">{students.length}</h4>
                   <small className="text-light" style={{fontSize: '0.75rem'}}>Total Students</small>
                 </div>
-                <i className="bi bi-people text-primary fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-people text-primary fs-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
+        {/* Project Students */}
         <Col xs={6} sm={3}>
           <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
             <Card.Body className="p-2 p-sm-3">
@@ -515,11 +587,12 @@ const fetchData = async ()=>{
                   </h4>
                   <small className="text-light" style={{fontSize: '0.75rem'}}>Project Students</small>
                 </div>
-                <i className="bi bi-folder text-warning fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-folder text-warning fs-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
+        {/* Internship Students */}
         <Col xs={6} sm={3}>
           <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
             <Card.Body className="p-2 p-sm-3">
@@ -530,11 +603,12 @@ const fetchData = async ()=>{
                   </h4>
                   <small className="text-light" style={{fontSize: '0.75rem'}}>Internship Students</small>
                 </div>
-                <i className="bi bi-briefcase text-info fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-briefcase text-info fs-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
+        {/* Colleges */}
         <Col xs={6} sm={3}>
           <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
             <Card.Body className="p-2 p-sm-3">
@@ -545,50 +619,150 @@ const fetchData = async ()=>{
                   </h4>
                   <small className="text-light" style={{fontSize: '0.75rem'}}>Colleges</small>
                 </div>
-                <i className="bi bi-building text-success fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-building text-success fs-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
       </Row>
 
-      {/* Search and Controls */}
-      <Row className="mb-2 mb-md-3 g-2">
-        <Col xs={12} md={6} lg={5}>
+      {/* Stats Cards - Row 2 */}
+      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3">
+        {/* KTU Students */}
+        <Col xs={6} sm={3}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(99, 102, 241, 0.35)'}}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {students.filter(s => s.internshipOption === 'KTU').length}
+                  </h4>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>KTU Students</small>
+                </div>
+                <i className="bi bi-mortarboard fs-4" style={{color: '#818cf8'}}></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        {/* FYUG Students */}
+        <Col xs={6} sm={3}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(236, 72, 153, 0.35)'}}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {students.filter(s => s.internshipOption === 'FYUG').length}
+                  </h4>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>FYUG Students</small>
+                </div>
+                <i className="bi bi-journal-bookmark fs-4" style={{color: '#ec4899'}}></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        {/* B.Tech Students */}
+        <Col xs={6} sm={3}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(16, 185, 129, 0.35)'}}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {students.filter(s => s.internshipOption === 'Diploma').length}
+                  </h4>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>Diploma Students</small>
+                </div>
+                <i className="bi bi-laptop fs-4" style={{color: '#10b981'}}></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        {/* Others */}
+        <Col xs={6} sm={3}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(251, 191, 36, 0.35)'}}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {students.filter(s => s.internshipOption && !['KTU','FYUG','Diploma'].includes(s.internshipOption)).length}
+                  </h4>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>Others</small>
+                </div>
+                <i className="bi bi-three-dots fs-4" style={{color: '#fbbf24'}}></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+
+
+      {/* Search and Filter Controls */}
+      <Row className="mb-2 g-2">
+        <Col xs={12} md={5} lg={4}>
           <InputGroup size="sm">
             <Form.Control
               type="text"
-              placeholder="Search students..."
+              placeholder="Search by name, college, course..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="bg-dark text-white border-secondary"
               style={{fontSize: '0.875rem'}}
             />
-            <Button 
-              variant="outline-secondary" 
-              className="border-secondary"
-              size="sm"
-            >
+            {searchTerm && (
+              <Button variant="outline-secondary" size="sm" className="border-secondary" onClick={() => setSearchTerm('')}>
+                <i className="bi bi-x"></i>
+              </Button>
+            )}
+            <Button variant="outline-secondary" className="border-secondary" size="sm">
               <i className="bi bi-search"></i>
             </Button>
           </InputGroup>
         </Col>
-        <Col xs={12} md={6} lg={3} xl={2}>
-          <div className="d-flex flex-column flex-md-row gap-2 justify-content-md-end">
-            <Form.Select 
-              className="bg-dark text-white border-secondary" 
-              style={{fontSize: '0.875rem'}}
-              value={enrollmentFilter}
-              onChange={(e) => setEnrollmentFilter(e.target.value)}
-              size="sm"
-            >
-              <option value="all">All Types</option>
-              <option value="project">Project</option>
-              <option value="internship">Internship</option>
-            </Form.Select>
-          </div>
-        </Col>
       </Row>
+      {/* Filter Pills */}
+      <div className="d-flex flex-wrap gap-2 mb-2 mb-md-3">
+        {[
+          { key: 'all',        label: 'All',              icon: 'bi-grid' },
+          { key: 'project',    label: 'Project',          icon: 'bi-folder' },
+          { key: 'internship', label: 'Internship',       icon: 'bi-briefcase' },
+          { key: 'academic',   label: 'Academic',         icon: 'bi-mortarboard' },
+          { key: 'KTU',        label: 'KTU',              icon: 'bi-award' },
+          { key: 'FYUG',       label: 'FYUG',             icon: 'bi-journal-bookmark' },
+          // { key: 'B.Tech',     label: 'B.Tech',           icon: 'bi-laptop' },
+          { key: 'Diploma',    label: 'Diploma',          icon: 'bi-file-earmark-text' },
+        ].map(({ key, label, icon }) => (
+          <button
+            key={key}
+            onClick={() => setTypeFilter(key)}
+            style={{
+              padding: '4px 12px',
+              borderRadius: '20px',
+              fontSize: '0.78rem',
+              fontWeight: '500',
+              cursor: 'pointer',
+              border: typeFilter === key ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.15)',
+              background: typeFilter === key ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
+              color: typeFilter === key ? '#a5b4fc' : '#94a3b8',
+              transition: 'all 0.15s'
+            }}
+          >
+            <i className={`bi ${icon} me-1`}></i>{label}
+            {key !== 'all' && (
+              <span style={{
+                marginLeft: '5px',
+                background: typeFilter === key ? 'rgba(99,102,241,0.4)' : 'rgba(255,255,255,0.1)',
+                borderRadius: '10px',
+                padding: '1px 6px',
+                fontSize: '0.7rem'
+              }}>
+                {key === 'project' ? students.filter(s => s.category === 'project').length
+                  : key === 'internship' ? students.filter(s => s.category === 'internship').length
+                  : key === 'academic' ? students.filter(s => s.category === 'academic internship').length
+                  : students.filter(s => s.internshipOption === key).length}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
       {/* Students List - Mobile Card View */}
       <div className="d-block d-md-none">
@@ -615,8 +789,8 @@ const fetchData = async ()=>{
               </div>
             ) : (
               <div>
-                {filteredStudents.map((student) => (
-                  <MobileStudentCard key={student.id} student={student} />
+                {filteredStudents.map((student, index) => (
+                  <MobileStudentCard key={student.id} student={student} index={index + 1} />
                 ))}
               </div>
             )}
@@ -650,6 +824,7 @@ const fetchData = async ()=>{
                     <Table hover variant="dark" className="mb-0" style={{border: 'none', fontSize: '0.875rem'}}>
                       <thead style={{position: 'sticky', top: 0, zIndex: 1, background: '#212529'}}>
                         <tr>
+                          <th className="border-secondary bg-dark py-2 small text-center" style={{width: '50px'}}>#</th>
                           <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Form ID</th>
                           <th className="border-secondary bg-dark py-2 small">Name</th>
                           <th className="border-secondary bg-dark py-2 small d-none d-xl-table-cell">Institute</th>
@@ -660,13 +835,13 @@ const fetchData = async ()=>{
                           <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Type</th>
                           <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Status</th>
                           <th className="border-secondary bg-dark py-2 small">Progress</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Latest Update</th>
+                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Phone</th>
                           <th className="border-secondary bg-dark py-2 small" style={{width: '100px'}}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredStudents.map((student) => (
-                          <DesktopTableRow key={student.id} student={student} />
+                        {filteredStudents.map((student, index) => (
+                          <DesktopTableRow key={student.id} student={student} index={index + 1} />
                         ))}
                       </tbody>
                     </Table>
@@ -700,7 +875,7 @@ const fetchData = async ()=>{
         onHide={() => setShowTypeModal(false)}
         centered
         contentClassName="bg-dark"
-        size="sm"
+        size="md"
       >
         <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary py-2">
           <Modal.Title className="fs-6">
@@ -710,7 +885,7 @@ const fetchData = async ()=>{
         </Modal.Header>
         <Modal.Body className="bg-dark text-white text-center py-3">
           <div className="row g-2">
-            <div className="col-12">
+            <div className="col-md-4 col-12">
               <div 
                 className="card bg-dark border-warning h-100 cursor-pointer"
                 style={{ cursor: 'pointer' }}
@@ -719,11 +894,11 @@ const fetchData = async ()=>{
                 <div className="card-body text-center py-3">
                   <i className="bi bi-folder text-warning fs-2"></i>
                   <h6 className="mt-2 mb-1">Project</h6>
-                  <p className="text-light opacity-75 mb-0 small">Register for project work</p>
+                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Register for project work</p>
                 </div>
               </div>
             </div>
-            <div className="col-12">
+            <div className="col-md-4 col-12">
               <div 
                 className="card bg-dark border-info h-100 cursor-pointer"
                 style={{ cursor: 'pointer' }}
@@ -732,7 +907,20 @@ const fetchData = async ()=>{
                 <div className="card-body text-center py-3">
                   <i className="bi bi-briefcase text-info fs-2"></i>
                   <h6 className="mt-2 mb-1">Internship</h6>
-                  <p className="text-light opacity-75 mb-0 small">Register for internship</p>
+                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Register for internship</p>
+                </div>
+              </div>
+            </div>
+            <div className="col-md-4 col-12">
+              <div 
+                className="card bg-dark border-success h-100 cursor-pointer"
+                style={{ cursor: 'pointer' }}
+                onClick={() => handleTypeSelect('academic internship')}
+              >
+                <div className="card-body text-center py-3">
+                  <i className="bi bi-journal-bookmark text-success fs-2"></i>
+                  <h6 className="mt-2 mb-1" style={{ fontSize: '0.85rem' }}>Academic Internship</h6>
+                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Academic group/single internship</p>
                 </div>
               </div>
             </div>
@@ -756,7 +944,7 @@ const fetchData = async ()=>{
         <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary py-2">
           <Modal.Title className="fs-6">
             <i className="bi bi-person-plus me-2"></i>
-            {editingStudent ? 'Edit Student' : `Add New ${selectedType === 'project' ? 'Project' : 'Internship'} Student`}
+            {editingStudent ? 'Edit Student' : `Add New ${selectedType === 'project' ? 'Project' : selectedType === 'academic internship' ? 'Academic Internship' : 'Internship'} Student`}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-dark text-white p-0" style={{maxHeight: '80vh'}}>
@@ -773,6 +961,7 @@ const fetchData = async ()=>{
           ) : (
             <InternshipForm
               student={editingStudent}
+              category={selectedType}
               onSave={handleAddStudent}
               onCancel={() => {
                 setShowForm(false);
@@ -806,7 +995,7 @@ const fetchData = async ()=>{
           value={updateStatusData.projectStatus}
           onChange={(e) => setUpdateStatusData({...updateStatusData, projectStatus: e.target.value})}
         >
-          <option value="not started">Not Started</option>
+          <option value="not started">Joined</option>
           <option value="ongoing">Ongoing</option>
           <option value="completed">Completed</option>
           <option value="dropped">Dropped</option>
@@ -876,10 +1065,18 @@ const fetchData = async ()=>{
           onChange={(e) => setUpdateStatusData({...updateStatusData, modeOfCourse: e.target.value})}
         >
           <option value="">Select Mode</option>
-          <option value="Detailed">Detailed</option>
-          <option value="Fastrack">Fastrack</option>
-          <option value="Online">Online</option>
-          <option value="Offline">Offline</option>
+          {selectedStudent?.category === 'project' ? (
+            <>
+              <option value="Detailed">Detailed</option>
+              <option value="Fastrack">Fastrack</option>
+              <option value="Ready Made">Ready Made</option>
+            </>
+          ) : (
+            <>
+              <option value="Online">Online</option>
+              <option value="Offline">Offline</option>
+            </>
+          )}
         </Form.Select>
       </Form.Group>
     </Form>
@@ -894,6 +1091,37 @@ const fetchData = async ()=>{
     </div>
   </Modal.Body>
 </Modal>
+
+      {/* Payment Modal */}
+      <Modal 
+        show={showPaymentModal} 
+        onHide={() => {
+          setShowPaymentModal(false);
+          setPaymentStudentId('');
+        }}
+        size="lg"
+        centered
+        contentClassName="bg-dark"
+        scrollable
+      >
+        <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary py-2">
+          <Modal.Title className="fs-6">
+            <i className="bi bi-credit-card me-2"></i>
+            Make a Payment
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="bg-dark text-white p-0">
+          <Payment 
+            staffData={{ role: 'admin' }}
+            initialStudentId={paymentStudentId}
+            onSuccess={() => {
+              setShowPaymentModal(false);
+              setPaymentStudentId('');
+              fetchStudents();
+            }}
+          />
+        </Modal.Body>
+      </Modal>
 
     </Container>
   );

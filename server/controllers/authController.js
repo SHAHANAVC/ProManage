@@ -558,6 +558,7 @@ export const getDashboardStats = async (req, res) => {
         { $group: { _id: null, total: { $sum: "$paidAmount" } } }
       ]),
       Student.aggregate([
+        { $match: { projectStatus: { $ne: "dropped" } } },
         { $group: { _id: null, total: { $sum: "$paymentInfo.balance" } } }
       ]),
       Payment.aggregate([

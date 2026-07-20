@@ -199,7 +199,7 @@ function AdminTasks({userData}) {
                 <div>
                   <h6 className="card-title text-white">Overdue</h6>
                   <h3 className="mb-0 text-warning">
-                    {tasks.filter(t => isOverdue(t.deadline, t.status)).length}
+                    {tasks.filter(t => isOverdue(t.dueDate, t.status)).length}
                   </h3>
                 </div>
                 <div className="align-self-center">
@@ -255,57 +255,53 @@ function AdminTasks({userData}) {
                     ) : (
                       <>
                         {tasks.map((task) => {
-                          const overdue = isOverdue(task.deadline, task.status);
+                          const overdue = isOverdue(task.dueDate, task.status);
                           return (
-                            <tr key={task._id} className={overdue ? "table-warning" : ""}>
+                            <tr 
+                              key={task._id} 
+                              className={overdue ? "table-warning" : ""}
+                              style={{ cursor: "pointer" }}
+                              onClick={() => viewTaskDetails(task)}
+                            >
                               <td>
                                 <div>
-                                  <strong>{task.title}</strong>
-                                  {overdue && (
-                                    <Badge bg="warning" text="dark" className="ms-2">
-                                      Overdue
-                                    </Badge>
-                                  )}
+                                  <strong className={overdue ? "text-dark" : "text-white"}>{task.title}</strong>
                                 </div>
-                                <small className="text-white">{task.description.substring(0, 50)}...</small>
+                                <small className={overdue ? "text-secondary" : "text-white"}>{task.description.substring(0, 50)}...</small>
                               </td>
                               <td>
                                 {task.assignedTo && (
-                                  <Badge bg="light" text="dark">
+                                  <Badge bg="dark" text="white" className="border border-secondary">
                                     {task.assignedTo.name}
                                   </Badge>
                                 )}
                               </td>
                               <td>
-                                <Badge bg="light" text="dark">
+                                <Badge bg="dark" text="white" className="border border-secondary">
                                   {task.assignedBy?.email || "Admin"}
                                 </Badge>
                               </td>
                               <td>
-                                <div>{new Date(task.dueDate).toLocaleDateString()}</div>
-                                <small className={overdue ? "text-warning" : "text-white"}>
+                                <div className={overdue ? "text-dark" : "text-white"}>{new Date(task.dueDate).toLocaleDateString()}</div>
+                                <small className={overdue ? "text-danger" : "text-white"}>
                                   {overdue ? "Past due" : "Due"}
                                 </small>
                               </td>
-                              <td>{getStatusBadge(task.status)}</td>
+                              <td>{getStatusBadge(overdue ? "Overdue" : task.status)}</td>
                               <td>
                                 <Badge bg="info">
                                   {task.progressUpdates ? task.progressUpdates.length : 0} updates
                                 </Badge>
                               </td>
-                              <td>
+                              <td onClick={(e) => e.stopPropagation()}>
                                 <div className="d-flex gap-1 flex-wrap">
                                   <Button
                                     size="sm"
-                                    variant="outline-info"
-                                    onClick={() => viewTaskDetails(task)}
-                                  >
-                                    <i className="bi bi-eye"></i>
-                                  </Button>
-                                  <Button
-                                    size="sm"
                                     variant="outline-danger"
-                                    onClick={() => deleteTask(task._id)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      deleteTask(task._id);
+                                    }}
                                   >
                                     <i className="bi bi-trash"></i>
                                   </Button>
@@ -447,7 +443,7 @@ function AdminTasks({userData}) {
                     </Col>
                     <Col sm={6}>
                       <strong>Status:</strong>
-                      <div className="mt-1">{getStatusBadge(selectedTask.status)}</div>
+                      <div className="mt-1">{getStatusBadge(isOverdue(selectedTask.dueDate, selectedTask.status) ? "Overdue" : selectedTask.status)}</div>
                     </Col>
                   </Row>
                   

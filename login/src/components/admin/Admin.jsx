@@ -25,7 +25,9 @@ import ThemeToggle from '../ThemeToggle';
 
 function Admin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activePage, setActivePage] = useState("dashboard");
+  const [activePage, setActivePage] = useState(() => {
+    return localStorage.getItem("adminActivePage") || "dashboard";
+  });
   const { auth, logout } = useAuth();
 
   // Safe data handling
@@ -97,6 +99,7 @@ function Admin() {
   const handleNavigation = (pageName) => {
     const pageKey = pageName.toLowerCase();
     setActivePage(pageKey);
+    localStorage.setItem("adminActivePage", pageKey);
     if (window.innerWidth < 992) {
       setSidebarOpen(false);
     }
@@ -104,6 +107,7 @@ function Admin() {
 
   const handleLogout = async () => {
     await logout();
+    localStorage.removeItem("adminActivePage");
   };
 
   const menuItems = [
@@ -177,9 +181,9 @@ function Admin() {
             <div className="d-flex align-items-center justify-content-between w-100 d-lg-none">
               <div className="d-flex align-items-center">
                 <button className="buttons2 me-3" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(!sidebarOpen)}>
-                  <i className="bi bi-list" style={{ fontSize: "1.5rem" }}></i>
+                  <i className="bi bi-list" style={{ fontSize: "1.5rem", color: "var(--text-primary)" }}></i>
                 </button>
-                <Navbar.Brand href="#" className="text-white">
+                <Navbar.Brand href="#" style={{ color: "var(--text-primary)" }}>
                   <h5 className="mb-0 text-capitalize">{activePage}</h5>
                 </Navbar.Brand>
               </div>

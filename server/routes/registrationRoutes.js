@@ -8,7 +8,7 @@ const router = express.Router();
 
 // Create new registration
 router.post("/", createStudent);
-router.put('/:id',updateStudent)
+router.put('/:id', protect, updateStudent)
 router.delete('/:id',deleteStudent)
 // View all projects
 // router.get("/projects", getProjects);

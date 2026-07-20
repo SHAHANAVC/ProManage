@@ -10,17 +10,22 @@ export const recordPayment = async (req, res) => {
   console.log(req.body);
   
   try {
-    const { id, groupMember, paidAmount, paymentMethod ,staffname,staffemail} = req.body;
+    const { id, groupMember, paidAmount, paymentMethod ,staffname,staffemail, discount, discountReason, remarks} = req.body;
 
     if (!id || !paidAmount || !paymentMethod) {
       return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    const discountVal = discount ? Number(discount) : 0;
+    if (discountVal > 0 && !discountReason) {
+      return res.status(400).json({ message: "Discount reason is mandatory when discount is applied" });
     }
 
     // Find registration by formId or groupNo
     const registration = await Student.findOne({
       $or: [{ formId: id }, { groupNo: id }]
     });
-console.log(registration,'------------------------');
+    console.log(registration,'------------------------');
 
     if (!registration) {
       return res.status(404).json({ message: "Registration not found" });
@@ -42,15 +47,17 @@ console.log(registration,'------------------------');
       // Use total project fees (not split per member)
       fees = registration.fees;
       const totalPaidSoFar = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
-      balance = Math.max(registration.fees - totalPaidSoFar, 0);
+      const totalDiscountSoFar = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
+      balance = registration.projectStatus === "dropped" ? 0 : Math.max(registration.fees - totalPaidSoFar - totalDiscountSoFar, 0);
     }
-   // 🧩 CASE 2: Internship -> Use registration's own details
-    else if (registration.category === "internship") {
+   // 🧩 CASE 2: Non-project categories (Internship, Academic Internship, KTU, etc.)
+    else if (registration.category !== "project") {
       memberEmail = registration.email;
       memberName = registration.name;
 
       const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
-      const internshipBalance = Math.max(registration.fees - totalPaid, 0);
+      const totalDiscount = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
+      const internshipBalance = registration.projectStatus === "dropped" ? 0 : Math.max(registration.fees - totalPaid - totalDiscount, 0);
 
       fees = registration.fees;
       balance = internshipBalance;
@@ -65,6 +72,9 @@ console.log(registration,'------------------------');
       memberName,
       paidAmount,
       paymentMethod,
+      discount: discountVal,
+      discountReason,
+      remarks,
       staffname,
       staffemail,
       fees,
@@ -73,17 +83,32 @@ console.log(registration,'------------------------');
 
     // Update overall registration payment info
     const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
-    const regBalance = Math.max(registration.fees - totalPaid, 0);
+    const totalDiscount = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
+    const regBalance = registration.projectStatus === "dropped" ? 0 : Math.max(registration.fees - totalPaid - totalDiscount, 0);
 
     registration.paymentInfo = {
       totalPaid,
+      totalDiscount,
       balance: regBalance,
       lastPaymentDate: new Date()
     };
-// if (totalPaid === 0) registration.paymentStatus = "pending";
-//     else 
-if (totalPaid < registration.fees) registration.paymentStatus = "pending";
-    else registration.paymentStatus = "completed";
+    if (totalPaid + totalDiscount < registration.fees) {
+      registration.paymentStatus = "pending";
+    } else {
+      registration.paymentStatus = "completed";
+      registration.projectStatus = "completed";
+      registration.completionPercentage = 100;
+      
+      if (!registration.progressHistory) {
+        registration.progressHistory = [];
+      }
+      registration.progressHistory.push({
+        percentage: 100,
+        message: "Full payment received. Status automatically marked as completed.",
+        date: new Date(),
+        updatedBy: staffname || "System"
+      });
+    }
     await registration.save();
     res.status(201).json({
       message: "Payment recorded successfully",
@@ -180,9 +205,9 @@ export const getAllPayments = async (req, res) => {
       const student = studentMap[key];
       const totalFees = student ? student.fees : 25000; // fallback if student not found
       
-      let remaining = totalFees;
+      let remaining = student?.projectStatus === "dropped" ? 0 : totalFees;
       paymentsByStudent[key].forEach(p => {
-        remaining = Math.max(remaining - p.paidAmount, 0);
+        remaining = student?.projectStatus === "dropped" ? 0 : Math.max(remaining - p.paidAmount - (p.discount || 0), 0);
         computedBalances[p._id.toString()] = remaining;
         computedFees[p._id.toString()] = totalFees;
       });
@@ -191,10 +216,20 @@ export const getAllPayments = async (req, res) => {
     const enhancedPayments = payments.map(p => {
       const paymentObj = p.toObject();
       const pIdStr = paymentObj._id.toString();
+      const key = (paymentObj.formId || paymentObj.groupNo || "").toLowerCase();
+      const student = studentMap[key];
       
       paymentObj.fees = computedFees[pIdStr] !== undefined ? computedFees[pIdStr] : (paymentObj.fees || 25000);
       paymentObj.balance = computedBalances[pIdStr] !== undefined ? computedBalances[pIdStr] : (paymentObj.balance || 0);
       
+      if (!paymentObj.memberName || paymentObj.memberName === "N/A") {
+        if (student) {
+          paymentObj.memberName = student.category === "project"
+            ? (student.groupMembers?.[0]?.name || "N/A")
+            : (student.name || "N/A");
+        }
+      }
+
       return paymentObj;
     });
 

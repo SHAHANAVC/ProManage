@@ -1,4 +1,5 @@
 import Staff from "../models/staff.js";
+import Student from "../models/Student.js";
 import bcrypt from "bcrypt";
 import { getChangedFields } from "../utils/getChangedFields.js";
 
@@ -249,6 +250,67 @@ export const AllStaffData = async (req,res)=>{
   }
   
 }
+
+export const getAuditLogs = async (req, res) => {
+  try {
+    if (req.user.role !== "superAdmin") {
+      return res.status(403).json({ message: "Access denied. SuperAdmin only." });
+    }
+
+    // 1. Fetch all staff members that have editHistory
+    const staffs = await Staff.find({ "editHistory.0": { $exists: true } })
+      .populate("editHistory.editedBy", "name email");
+
+    // 2. Fetch all students that have history
+    const students = await Student.find({ "history.0": { $exists: true } });
+
+    const logs = [];
+
+    // 3. Process Staff edit histories
+    staffs.forEach(staff => {
+      if (staff.editHistory) {
+        staff.editHistory.forEach(edit => {
+          logs.push({
+            id: edit._id,
+            timestamp: edit.timestamp || new Date(),
+            type: "staff",
+            targetName: staff.name,
+            targetId: staff.employeeId || staff._id,
+            editedBy: edit.editedBy?.name || edit.editedBy?.email || "Unknown",
+            editedByEmail: edit.editedBy?.email || "",
+            changes: edit.changes || {}
+          });
+        });
+      }
+    });
+
+    // 4. Process Student edit histories
+    students.forEach(student => {
+      if (student.history) {
+        student.history.forEach(edit => {
+          logs.push({
+            id: edit._id,
+            timestamp: edit.updatedAt || new Date(),
+            type: "student",
+            targetName: student.name,
+            targetId: student.formId || student._id,
+            editedBy: edit.updatedBy || "Unknown",
+            editedByEmail: (edit.updatedBy && typeof edit.updatedBy === 'string' && edit.updatedBy.includes("@")) ? edit.updatedBy : "",
+            changes: edit.changes || {}
+          });
+        });
+      }
+    });
+
+    // 5. Sort chronologically (newest first)
+    logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    res.status(200).json({ success: true, logs });
+  } catch (err) {
+    console.error("Error fetching audit logs:", err);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
 
 
 

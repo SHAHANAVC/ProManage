@@ -204,7 +204,18 @@ export const updateProjectProgress = async (req, res) => {
         }
 
         if (percentage !== undefined) student.completionPercentage = percentage;
-        if (status) student.projectStatus = status;
+        if (status) {
+            student.projectStatus = status;
+            if (status.toLowerCase() === "dropped") {
+                if (student.paymentInfo) {
+                    student.paymentInfo.balance = 0;
+                }
+            } else {
+                if (student.paymentInfo) {
+                    student.paymentInfo.balance = Math.max(0, (student.fees || 0) - (student.paymentInfo.totalPaid || 0));
+                }
+            }
+        }
         if (message || percentage !== undefined) {
             student.progressHistory.push({
                 message: message || `Updated progress to ${percentage}%`,
@@ -297,19 +308,39 @@ export const updateStudent = async (req, res) => {
         }
 
         // Handle payment status update logic
-        if (updatedData.paymentInfo || updatedData.fees !== undefined) {
+        const currentStatus = updatedData.projectStatus !== undefined ? updatedData.projectStatus : existing.projectStatus;
+
+        if (currentStatus === "dropped") {
+            updatedData.paymentInfo = {
+                ...(existing.paymentInfo ? existing.paymentInfo.toObject() : {}),
+                ...(updatedData.paymentInfo || {})
+            };
+            updatedData.paymentInfo.balance = 0;
+        } else if (updatedData.paymentInfo || updatedData.fees !== undefined) {
             const newFees = updatedData.fees !== undefined ? Number(updatedData.fees) : existing.fees;
             const newTotalPaid = updatedData.paymentInfo?.totalPaid !== undefined 
                 ? Number(updatedData.paymentInfo.totalPaid) 
                 : (existing.paymentInfo?.totalPaid || 0);
+            const newTotalDiscount = updatedData.paymentInfo?.totalDiscount !== undefined
+                ? Number(updatedData.paymentInfo.totalDiscount)
+                : (existing.paymentInfo?.totalDiscount || 0);
 
-            updatedData.paymentStatus = (newTotalPaid >= newFees && newFees > 0) ? "completed" : "pending";
+            updatedData.paymentStatus = (newTotalPaid + newTotalDiscount >= newFees && newFees > 0) ? "completed" : "pending";
             
             updatedData.paymentInfo = {
                 ...(existing.paymentInfo ? existing.paymentInfo.toObject() : {}),
                 ...(updatedData.paymentInfo || {})
             };
-            updatedData.paymentInfo.balance = Math.max(0, newFees - newTotalPaid);
+            updatedData.paymentInfo.balance = Math.max(0, newFees - newTotalPaid - newTotalDiscount);
+        } else if (updatedData.projectStatus !== undefined && existing.projectStatus === "dropped") {
+            // Status changed from dropped to something else
+            const fees = existing.fees || 0;
+            const totalPaid = existing.paymentInfo?.totalPaid || 0;
+            const totalDiscount = existing.paymentInfo?.totalDiscount || 0;
+            updatedData.paymentInfo = {
+                ...(existing.paymentInfo ? existing.paymentInfo.toObject() : {}),
+                balance: Math.max(0, fees - totalPaid - totalDiscount)
+            };
         }
 
         const updated = await Student.findByIdAndUpdate(
@@ -475,8 +506,8 @@ export const getstudentNamesById = async (req, res) => {
             category: stu.category,
             phone: stu.phone || null,
             studentName:
-                stu.category === "internship"
-                    ? stu.name
+                stu.category !== "project"
+                    ? (stu.name || "N/A")
                     : stu.groupMembers?.[0]?.name || "N/A",
             projectName: stu.projectName || null,
             college: stu.college,
@@ -524,12 +555,28 @@ export const updateProjectStatus = async (req, res) => {
             });
         }
 
+        const studentObj = await Student.findById(id);
+        if (!studentObj) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found",
+            });
+        }
+
+        const updateObj = { projectStatus: status };
+        if (status.toLowerCase() === "dropped") {
+            updateObj["paymentInfo.balance"] = 0;
+        } else {
+            const fees = studentObj.fees || 0;
+            const totalPaid = studentObj.paymentInfo?.totalPaid || 0;
+            updateObj["paymentInfo.balance"] = Math.max(0, fees - totalPaid);
+        }
+
         // ✅ Find and update project status
         const updated = await Student.findOneAndUpdate(
-            { _id: id }, // you can change to { formId: id } if you’re updating by formId
+            { _id: id },
             {
-                $set: { projectStatus: status },
-
+                $set: updateObj,
             },
             { new: true }
         );

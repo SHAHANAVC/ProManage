@@ -1,138 +1,3 @@
-// import React, { useEffect, useState } from "react";
-// import { Card, Button, Form, Row, Col, Badge, Spinner } from "react-bootstrap";
-// import api from "../../api";
-
-
-// function StaffTasks({ staffData }) {
-//   const [tasks, setTasks] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [updateMessage, setUpdateMessage] = useState({});
-//   const [updateStatus, setUpdateStatus] = useState({});
-
-//   useEffect(() => {
-//     const fetchTasks = async () => {
-//       try {
-//         const response = await api.get(`/tasks/staff/${staffData._id}`);
-//         setTasks(response.data);
-//       } catch (error) {
-//         console.error("Error fetching tasks:", error);
-//       } finally {
-//         setLoading(false);
-//       }
-//     };
-//     fetchTasks();
-//   }, [staffData._id]);
-
-//   const handleUpdate = async (taskId) => {
-//     const message = updateMessage[taskId] || "";
-//     const status = updateStatus[taskId] || "Ongoing";
-
-//     try {
-//       await api.put(`/tasks/${taskId}/update`, { status, message });
-//       setTasks((prev) =>
-//         prev.map((t) =>
-//           t._id === taskId ? { ...t, status, lastUpdate: message } : t
-//         )
-//       );
-//       setUpdateMessage((prev) => ({ ...prev, [taskId]: "" }));
-//       alert("Task updated successfully!");
-//     } catch (error) {
-//       console.error("Error updating task:", error);
-//     }
-//   };
-
-//   if (loading)
-//     return (
-//       <div className="text-center text-light mt-5">
-//         <Spinner animation="border" /> Loading tasks...
-//       </div>
-//     );
-
-//   if (tasks.length === 0)
-//     return (
-//       <div className="text-center text-light mt-5">
-//         <h5>No tasks assigned yet</h5>
-//       </div>
-//     );
-
-//   return (
-//     <div className="container mt-4">
-//       <h3 className="text-white mb-3">My Tasks</h3>
-//       <Row>
-//         {tasks.map((task) => (
-//           <Col key={task._id} md={6} lg={4} className="mb-4">
-//             <Card
-//               className="h-100 shadow-sm border-secondary text-light"
-//               style={{
-//                 background: "linear-gradient(145deg, #1a1a1a, #262626)",
-//               }}
-//             >
-//               <Card.Body>
-//                 <Card.Title className="text-primary">{task.title }</Card.Title>
-//                 <Card.Text className="small text-muted">{task.description}</Card.Text>
-//                 <Badge
-//                   bg={
-//                     task.status === "Completed"
-//                       ? "success"
-//                       : task.status === "Ongoing"
-//                       ? "info"
-//                       : "secondary"
-//                   }
-//                   className="mb-2"
-//                 >
-//                   {task.status}
-//                 </Badge>
-
-//                 <Form.Select
-//                   size="sm"
-//                   className="bg-dark text-white border-secondary mb-2"
-//                   value={updateStatus[task._id] || task.status}
-//                   onChange={(e) =>
-//                     setUpdateStatus((prev) => ({
-//                       ...prev,
-//                       [task._id]: e.target.value,
-//                     }))
-//                   }
-//                 >
-//                   <option value="Not Started">Not Started</option>
-//                   <option value="Ongoing">Ongoing</option>
-//                   <option value="Completed">Completed</option>
-//                   <option value="Blocked">Blocked</option>
-//                 </Form.Select>
-
-//                 <Form.Control
-//                   as="textarea"
-//                   rows={2}
-//                   placeholder="Write today’s update..."
-//                   className="bg-dark text-white border-secondary mb-2"
-//                   value={updateMessage[task._id] || ""}
-//                   onChange={(e) =>
-//                     setUpdateMessage((prev) => ({
-//                       ...prev,
-//                       [task._id]: e.target.value,
-//                     }))
-//                   }
-//                 />
-
-//                 <Button
-//                   size="sm"
-//                   variant="primary"
-//                   className="w-100"
-//                   onClick={() => handleUpdate(task._id)}
-//                 >
-//                   <i className="bi bi-send me-2"></i>Send Update
-//                 </Button>
-//               </Card.Body>
-//             </Card>
-//           </Col>
-//         ))}
-//       </Row>
-//     </div>
-//   );
-// }
-
-// export default StaffTasks;
-
 
 import React, { useState, useEffect } from "react";
 import {
@@ -201,7 +66,7 @@ function StaffViewTasks({ userData }) {
 
       // Send update to the task
       await api.put(`/tasks/${selectedTask._id}/update`, updateData);
-      
+
       showAlert("Task updated successfully!", "success");
       setShowUpdateModal(false);
       setUpdateForm({ message: "", status: "Ongoing" });
@@ -269,7 +134,7 @@ function StaffViewTasks({ userData }) {
             </div>
           </Col>
         </Row>
-        
+
         {/* Stats Cards Skeleton */}
         <SkeletonStatCards count={4} />
 
@@ -281,6 +146,45 @@ function StaffViewTasks({ userData }) {
 
   return (
     <Container fluid>
+      <style>{`
+        .hover-card-lift {
+          transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hover-card-lift:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 8px 24px rgba(37, 99, 235, 0.12) !important;
+          border-color: rgba(37, 99, 235, 0.3) !important;
+        }
+        .premium-modal .modal-content {
+          background: var(--nav-bg, #1e293b) !important;
+          backdrop-filter: blur(24px) !important;
+          border: 1px solid var(--nav-border, rgba(255, 255, 255, 0.1)) !important;
+          border-radius: 16px !important;
+          color: var(--text-primary, #ffffff) !important;
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45) !important;
+        }
+        .premium-modal .modal-header {
+          border-bottom: 1px solid var(--nav-border, rgba(255, 255, 255, 0.08)) !important;
+          padding: 1.25rem 1.5rem !important;
+        }
+        .premium-modal .modal-footer {
+          border-top: 1px solid var(--nav-border, rgba(255, 255, 255, 0.08)) !important;
+          padding: 1.25rem 1.5rem !important;
+        }
+        .premium-modal .modal-body {
+          padding: 1.5rem !important;
+        }
+        .premium-modal .close {
+          color: var(--text-primary, #ffffff) !important;
+          opacity: 0.8;
+        }
+        .premium-modal .close:hover {
+          opacity: 1;
+        }
+        .border-secondary-opacity {
+          border-color: var(--nav-border, rgba(255, 255, 255, 0.08)) !important;
+        }
+      `}</style>
       {/* Alert */}
       {alert.show && (
         <Alert variant={alert.type} className="mb-3">
@@ -391,47 +295,42 @@ function StaffViewTasks({ userData }) {
           tasks.map((task) => {
             const overdue = isOverdue(task.dueDate, task.status);
             return (
-              <Col key={task._id} xs={12} lg={6} className="mb-4">
-                <Card 
-                  className={`h-100 border-secondary ${
-                    overdue ? "border-warning" : ""
-                  }`}
+              <Col key={task._id} xl={3} lg={4} md={6} xs={12} className="mb-4">
+                <Card
+                  className={`h-100 border-secondary hover-card-lift ${overdue ? "border-warning" : ""}`}
+                  onClick={() => openDetailsModal(task)}
+                  style={{ cursor: "pointer" }}
                 >
-                  <Card.Header className={`d-flex justify-content-between align-items-center border-secondary ${
-                    overdue ? "bg-warning bg-opacity-10" : "bg-secondary bg-opacity-25"
-                  }`}>
-                    <h5 className="mb-0 text-white">{task.title}</h5>
-                    {overdue && (
-                      <Badge bg="warning" text="dark">
-                        Overdue
-                      </Badge>
-                    )}
+                  <Card.Header className={`d-flex justify-content-between align-items-center border-secondary ${overdue ? "bg-warning bg-opacity-10" : "bg-secondary bg-opacity-25"}`}>
+                    <h6 className="mb-0 text-white text-truncate" style={{ maxWidth: '75%', fontSize: '0.9rem' }}>{task.title}</h6>
                   </Card.Header>
-                  <Card.Body className="text-white">
-                    <p className="mb-3">{task.description}</p>
-                    
-                    <Row className="mb-3">
+                  <Card.Body className="text-white d-flex flex-column" style={{ fontSize: '0.85rem' }}>
+                    <p className="mb-3 text-truncate-2" style={{ display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical', overflow: 'hidden', height: '40px' }}>
+                      {task.description}
+                    </p>
+
+                    <Row className="mb-3 mt-auto">
                       <Col xs={6}>
-                        <small className="text-white">Deadline</small>
-                        <div className={overdue ? "text-warning fw-bold" : "text-white"}>
+                        <small className={overdue ? "text-dark opacity-70" : "text-white opacity-70"}>Deadline</small>
+                        <div className={overdue ? "text-dark fw-bold" : "text-white"}>
                           {formatDate(task.dueDate)}
                         </div>
                       </Col>
                       <Col xs={6}>
-                        <small className="text-white">Status</small>
-                        <div>{getStatusBadge(task.status)}</div>
+                        <small className={overdue ? "text-dark opacity-70" : "text-white opacity-70"}>Status</small>
+                        <div className={overdue ? "text-dark" : "text-white"}>{getStatusBadge(overdue ? "Overdue" : task.status)}</div>
                       </Col>
                     </Row>
 
                     <Row className="mb-3">
                       <Col xs={6}>
-                        <small className="text-white">Assigned By</small>
-                        <div className="text-white">
+                        <small className="text-white opacity-70">Assigned By</small>
+                        <div className="text-white text-truncate">
                           {task.assignedBy?.email || "Admin"}
                         </div>
                       </Col>
                       <Col xs={6}>
-                        <small className="text-white">Updates</small>
+                        <small className="text-white opacity-70">Updates</small>
                         <div>
                           <Badge bg="info">
                             {task.progressUpdates ? task.progressUpdates.length : 0}
@@ -441,41 +340,26 @@ function StaffViewTasks({ userData }) {
                     </Row>
 
                     {task.progressUpdates && task.progressUpdates.length > 0 && (
-                      <div className="mb-3">
-                        <small className="text-white">Latest Update</small>
-                        <div className="bg-secondary bg-opacity-25 p-2 rounded mt-1">
-                          <small className="text-light">
+                      <div className="mb-1">
+                        <small className="text-white opacity-70">Latest Update</small>
+                        <div className="bg-secondary bg-opacity-25 p-2 rounded mt-1 text-truncate">
+                          <small className="text-light italic">
                             "{task.progressUpdates[task.progressUpdates.length - 1].message}"
-                          </small>
-                          <br />
-                          <small className="text-white">
-                            {formatDateTime(task.progressUpdates[task.progressUpdates.length - 1].date)}
                           </small>
                         </div>
                       </div>
                     )}
                   </Card.Body>
                   <Card.Footer className="border-secondary bg-transparent">
-                    <div className="d-flex gap-2 flex-wrap">
-                      <Button
-                        variant="outline-info"
-                        size="sm"
-                        onClick={() => openDetailsModal(task)}
-                        className="flex-fill"
-                      >
-                        <i className="bi bi-eye me-1"></i>
-                        View Details
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => openUpdateModal(task)}
-                        className="flex-fill"
-                      >
-                        <i className="bi bi-pencil-square me-1"></i>
-                        Update
-                      </Button>
-                    </div>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={(e) => { e.stopPropagation(); openUpdateModal(task); }}
+                      className="w-100"
+                    >
+                      <i className="bi bi-pencil-square me-1"></i>
+                      Update Status
+                    </Button>
                   </Card.Footer>
                 </Card>
               </Col>
@@ -511,7 +395,7 @@ function StaffViewTasks({ userData }) {
                       Deadline: {formatDate(selectedTask.dueDate)}
                     </span>
                     <span className="text-white">
-                      Current Status: {getStatusBadge(selectedTask.status)}
+                      Current Status: {getStatusBadge(isOverdue(selectedTask.dueDate, selectedTask.status) ? "Overdue" : selectedTask.status)}
                     </span>
                   </div>
                 </div>
@@ -557,8 +441,8 @@ function StaffViewTasks({ userData }) {
                           <div className="d-flex justify-content-between align-items-start">
                             <Badge bg={
                               update.status === "Completed" ? "success" :
-                              update.status === "Ongoing" ? "primary" :
-                              update.status === "Blocked" ? "danger" : "secondary"
+                                update.status === "Ongoing" ? "primary" :
+                                  update.status === "Blocked" ? "danger" : "secondary"
                             } className="mb-1">
                               {update.status}
                             </Badge>
@@ -576,8 +460,8 @@ function StaffViewTasks({ userData }) {
             )}
           </Modal.Body>
           <Modal.Footer className="bg-dark border-secondary">
-            <Button 
-              variant="secondary" 
+            <Button
+              variant="secondary"
               onClick={() => {
                 setShowUpdateModal(false);
                 setSelectedTask(null);
@@ -602,117 +486,175 @@ function StaffViewTasks({ userData }) {
         }}
         size="lg"
         centered
-        className="text-white"
+        className="premium-modal text-white"
       >
         <Modal.Header closeButton className="bg-dark border-secondary">
-          <Modal.Title className="text-white">
-            Task Details: {selectedTask?.title}
+          <Modal.Title className="text-white fw-bold">
+            Task Details
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-dark">
           {selectedTask && (
             <>
-              <Row className="mb-4">
-                <Col>
-                  <h4 className="text-white">{selectedTask.title}</h4>
-                  <p className="text-light">{selectedTask.description}</p>
-                  
-                  <Row className="mt-3">
-                    <Col md={6} className="mb-3">
-                      <strong className="text-white">Assigned By:</strong>
-                      <div className="mt-1">
-                        <Badge bg="light" text="dark">
-                          {selectedTask.assignedBy?.email || "Admin"}
-                        </Badge>
-                      </div>
-                    </Col>
-                    <Col md={6} className="mb-3">
-                      <strong className="text-white">Current Status:</strong>
-                      <div className="mt-1">
-                        {getStatusBadge(selectedTask.status)}
-                      </div>
-                    </Col>
-                  </Row>
-                  
-                  <Row className="mt-3">
-                    <Col md={6} className="mb-3">
-                      <strong className="text-white">Deadline:</strong>
-                      <div className={
-                        isOverdue(selectedTask.dueDate, selectedTask.status) 
-                          ? "text-warning fw-bold" 
-                          : "text-light"
-                      }>
-                        {formatDateTime(selectedTask.dueDate)}
-                        {isOverdue(selectedTask.dueDate, selectedTask.status) && (
-                          <Badge bg="warning" text="dark" className="ms-2">
-                            Overdue
-                          </Badge>
-                        )}
-                      </div>
-                    </Col>
-                    <Col md={6} className="mb-3">
-                      <strong className="text-white">Created:</strong>
-                      <div className="text-light">
-                        {formatDateTime(selectedTask.createdAt)}
-                      </div>
-                    </Col>
-                  </Row>
-                </Col>
-              </Row>
+              <div className="mb-4">
+                <h4 className="text-white fw-bold mb-2">{selectedTask.title}</h4>
+                <p className="text-light opacity-80" style={{ fontSize: '0.925rem', lineHeight: '1.5' }}>{selectedTask.description}</p>
+              </div>
 
-              <hr className="border-secondary" />
+              {/* Info Attributes Grid */}
+              <div className="d-flex flex-wrap gap-4 mb-4 p-3 rounded bg-secondary bg-opacity-10 border border-secondary-opacity">
+                <div className="d-flex align-items-center gap-2.5" style={{ flex: '1 1 200px' }}>
+                  <div className="rounded d-flex align-items-center justify-content-center bg-primary bg-opacity-15 text-primary" style={{ width: '36px', height: '36px' }}>
+                    <i className="bi bi-person-badge-fill" style={{ fontSize: '1.2rem' }}></i>
+                  </div>
+                  <div>
+                    <small className="d-block text-muted" style={{ fontSize: '0.75rem', fontWeight: '500' }}>ASSIGNED BY</small>
+                    <span className="text-white fw-semibold" style={{ fontSize: '0.875rem' }}>{selectedTask.assignedBy?.email || "Admin"}</span>
+                  </div>
+                </div>
 
-              <h5 className="text-white mb-3">Update History</h5>
+                <div className="d-flex align-items-center gap-2.5" style={{ flex: '1 1 200px' }}>
+                  <div className="rounded d-flex align-items-center justify-content-center bg-success bg-opacity-15 text-success" style={{ width: '36px', height: '36px' }}>
+                    <i className="bi bi-activity" style={{ fontSize: '1.2rem' }}></i>
+                  </div>
+                  <div>
+                    <small className="d-block text-muted" style={{ fontSize: '0.75rem', fontWeight: '500' }}>CURRENT STATUS</small>
+                    <span className="d-block mt-0.5">{getStatusBadge(isOverdue(selectedTask.dueDate, selectedTask.status) ? "Overdue" : selectedTask.status)}</span>
+                  </div>
+                </div>
+
+                <div className="d-flex align-items-center gap-2.5" style={{ flex: '1 1 200px' }}>
+                  <div className="rounded d-flex align-items-center justify-content-center bg-warning bg-opacity-15 text-warning" style={{ width: '36px', height: '36px' }}>
+                    <i className="bi bi-calendar-check-fill" style={{ fontSize: '1.2rem' }}></i>
+                  </div>
+                  <div>
+                    <small className="d-block text-muted" style={{ fontSize: '0.75rem', fontWeight: '500' }}>DEADLINE</small>
+                    <span className={`fw-semibold ${isOverdue(selectedTask.dueDate, selectedTask.status) ? "text-warning" : "text-white"}`} style={{ fontSize: '0.875rem' }}>
+                      {formatDate(selectedTask.dueDate)}
+                      {isOverdue(selectedTask.dueDate, selectedTask.status) && (
+                        <span className="ms-1.5 badge bg-warning text-dark px-1.5 py-0.5" style={{ fontSize: '0.65rem' }}>Overdue</span>
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="d-flex align-items-center gap-2.5" style={{ flex: '1 1 200px' }}>
+                  <div className="rounded d-flex align-items-center justify-content-center bg-info bg-opacity-15 text-info" style={{ width: '36px', height: '36px' }}>
+                    <i className="bi bi-clock-fill" style={{ fontSize: '1.2rem' }}></i>
+                  </div>
+                  <div>
+                    <small className="d-block text-muted" style={{ fontSize: '0.75rem', fontWeight: '500' }}>CREATED ON</small>
+                    <span className="text-white fw-semibold" style={{ fontSize: '0.875rem' }}>{formatDate(selectedTask.createdAt)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-secondary-opacity mb-4" />
+
+              {/* Progress Updates timeline layout */}
+              <h5 className="text-white mb-4 fw-bold">Update History</h5>
               {selectedTask.progressUpdates && selectedTask.progressUpdates.length > 0 ? (
-                <div style={{ maxHeight: "400px", overflowY: "auto" }}>
-                  {selectedTask.progressUpdates.slice().reverse().map((update, index) => (
-                    <Card key={index} className="bg-secondary bg-opacity-25 border-secondary mb-3">
-                      <Card.Body>
-                        <div className="d-flex justify-content-between align-items-start mb-2 flex-wrap">
-                          <Badge bg={
-                            update.status === "Completed" ? "success" :
-                            update.status === "Ongoing" ? "primary" :
-                            update.status === "Blocked" ? "danger" : "secondary"
-                          }>
-                            {update.status}
-                          </Badge>
-                          <small className="text-white">
-                            {formatDateTime(update.date)}
-                          </small>
+                <div style={{ maxHeight: "350px", overflowY: "auto" }} className="pe-1">
+                  <div className="timeline-container px-2">
+                    {selectedTask.progressUpdates.slice().reverse().map((update, index, arr) => {
+                      const isCompleted = update.status === "Completed";
+                      const isOngoing = update.status === "Ongoing";
+                      const isBlocked = update.status === "Blocked";
+                      const statusColor = isCompleted ? "#10b981" : isOngoing ? "#2563eb" : isBlocked ? "#ef4444" : "#64748b";
+
+                      return (
+                        <div key={index} className="d-flex gap-3 position-relative pb-4">
+                          {/* Line connector */}
+                          {index !== arr.length - 1 && (
+                            <div 
+                              style={{
+                                position: 'absolute',
+                                left: '11px',
+                                top: '24px',
+                                bottom: '0',
+                                width: '2px',
+                                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                                zIndex: 1
+                              }}
+                            />
+                          )}
+
+                          {/* Bullet dot */}
+                          <div 
+                            className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                            style={{
+                              width: '24px',
+                              height: '24px',
+                              border: `2px solid ${statusColor}`,
+                              backgroundColor: '#0f172a',
+                              zIndex: 2,
+                              position: 'relative'
+                            }}
+                          >
+                            <div 
+                              className="rounded-circle"
+                              style={{
+                                width: '8px',
+                                height: '8px',
+                                backgroundColor: statusColor
+                              }}
+                            />
+                          </div>
+
+                          {/* Log description */}
+                          <div className="flex-grow-1">
+                            <div className="d-flex align-items-center justify-content-between mb-1.5 flex-wrap gap-2">
+                              <span className="badge py-1 px-2 text-capitalize" style={{
+                                backgroundColor: `${statusColor}1A`,
+                                color: statusColor,
+                                border: `1px solid ${statusColor}33`,
+                                fontSize: '0.7rem',
+                                fontWeight: '600'
+                              }}>
+                                {update.status}
+                              </span>
+                              <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
+                                <i className="bi bi-clock me-1"></i>
+                                {formatDateTime(update.date)}
+                              </span>
+                            </div>
+                            <p className="mb-0 text-light" style={{ fontSize: '0.85rem', lineHeight: '1.45' }}>
+                              {update.message}
+                            </p>
+                          </div>
                         </div>
-                        <p className="mb-0 text-light">{update.message}</p>
-                      </Card.Body>
-                    </Card>
-                  ))}
+                      );
+                    })}
+                  </div>
                 </div>
               ) : (
-                <div className="text-center text-white py-4">
-                  <i className="bi bi-chat-dots display-4 d-block mb-2"></i>
-                  No updates yet
+                <div className="text-center text-muted py-4">
+                  <i className="bi bi-chat-dots display-4 d-block mb-2 opacity-50"></i>
+                  No updates posted yet
                 </div>
               )}
             </>
           )}
         </Modal.Body>
         <Modal.Footer className="bg-dark border-secondary">
-          <Button 
-            variant="primary" 
-            onClick={() => {
-              setShowDetailsModal(false);
-              openUpdateModal(selectedTask);
-            }}
-          >
-            <i className="bi bi-pencil-square me-1"></i>
-            Add Update
-          </Button>
-          <Button 
-            variant="secondary" 
+          <Button
+            variant="secondary"
             onClick={() => {
               setShowDetailsModal(false);
               setSelectedTask(null);
             }}
           >
             Close
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setShowDetailsModal(false);
+              openUpdateModal(selectedTask);
+            }}
+          >
+            <i className="bi bi-pencil-square me-1"></i>
+            Add Status Update
           </Button>
         </Modal.Footer>
       </Modal>

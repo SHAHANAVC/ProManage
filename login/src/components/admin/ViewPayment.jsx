@@ -46,10 +46,57 @@ const PaymentView = ({ staffData }) => {
     search: ''
   });
   const [showPayment, setShowPayment] = useState(false);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [selectedPaymentGroup, setSelectedPaymentGroup] = useState([]);
+  const [selectedInstallment, setSelectedInstallment] = useState(null);
+  const [selectedStudentName, setSelectedStudentName] = useState('');
+  const [selectedFormId, setSelectedFormId] = useState('');
+  const [globalStats, setGlobalStats] = useState({ totalFees: 0, totalPending: 0, pendingStudentsCount: 0 });
+
+  const handleViewPaymentDetails = (payment) => {
+    const studentId = payment.formId || payment.groupNo;
+    if (!studentId) return;
+    
+    // Find all payments with the same formId or groupNo in rawPayments
+    const studentPayments = rawPayments
+      .filter(p => p.formId === studentId || p.groupNo === studentId)
+      .sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate)); // Sort newest first
+       
+    setSelectedPaymentGroup(studentPayments);
+    setSelectedStudentName(payment.memberName || 'N/A');
+    setSelectedFormId(studentId);
+    setShowDetailModal(true);
+  };
 
   useEffect(() => {
     fetchPayments();
+    fetchGlobalStats();
   }, []);
+
+  const fetchGlobalStats = async () => {
+    try {
+      const res = await api.get('/registrations');
+      if (res.data && res.data.success) {
+        const students = res.data.data;
+        let fees = 0;
+        let pending = 0;
+        let pendingCount = 0;
+        students.forEach(s => {
+          if (s.projectStatus === "dropped") return;
+          const studentFees = s.fees || 0;
+          const studentBalance = s.paymentInfo?.balance ?? studentFees;
+          fees += studentFees;
+          pending += studentBalance;
+          if (studentBalance > 0) {
+            pendingCount++;
+          }
+        });
+        setGlobalStats({ totalFees: fees, totalPending: pending, pendingStudentsCount: pendingCount });
+      }
+    } catch (error) {
+      console.error("Failed to fetch global stats:", error);
+    }
+  };
 
   const applyLocalFilters = (data, currentFilters) => {
     let filteredData = [...data];
@@ -159,6 +206,17 @@ const PaymentView = ({ staffData }) => {
     }).format(amount);
   };
 
+  const getPaymentRemark = (payment) => {
+    const parts = [];
+    if (payment.discount > 0) {
+      parts.push(`Discount: ₹${payment.discount.toLocaleString('en-IN')} (${payment.discountReason || 'No reason'})`);
+    }
+    if (payment.remarks) {
+      parts.push(`Remarks: ${payment.remarks}`);
+    }
+    return parts.join(' | ') || '-';
+  };
+
   // ✅ WORKING EXPORT FUNCTIONS
 
   const exportToExcel = () => {
@@ -171,7 +229,8 @@ const PaymentView = ({ staffData }) => {
         'Form ID': payment.formId || payment.groupNo || 'N/A',
         'Amount': payment.paidAmount,
         'Payment Method': payment.paymentMethod,
-        'Institution': payment.institution
+        'Institution': payment.institution,
+        'Remarks': getPaymentRemark(payment)
       })));
 
       const workbook = XLSX.utils.book_new();
@@ -260,14 +319,15 @@ const PaymentView = ({ staffData }) => {
         payment.formId || payment.groupNo || 'N/A',
         `₹${payment.paidAmount.toLocaleString('en-IN')}`,
         payment.paymentMethod.toUpperCase(),
-        payment.institution
+        payment.institution,
+        getPaymentRemark(payment)
       ]);
 
       // ✅ FIXED: Use autoTable as a separate function, not as doc.autoTable
       autoTable(doc, {
         startY: 45,
         head: [
-          ['#', 'Date', 'Name', 'Category', 'Form ID', 'Amount', 'Method', 'Institution']
+          ['#', 'Date', 'Name', 'Category', 'Form ID', 'Amount', 'Method', 'Institution', 'Remarks']
         ],
         body: tableData,
         theme: 'grid',
@@ -332,7 +392,11 @@ const PaymentView = ({ staffData }) => {
 
   // Mobile Card View for Payments
   const MobilePaymentCard = ({ payment, index }) => (
-    <Card className="bg-dark text-white mb-2 border-secondary">
+    <Card 
+      className="bg-dark text-white mb-2 border-secondary cursor-pointer"
+      style={{ cursor: 'pointer' }}
+      onClick={() => handleViewPaymentDetails(payment)}
+    >
       <Card.Body className="p-2 p-sm-3">
         <div className="d-flex justify-content-between align-items-start mb-2">
           <div>
@@ -409,7 +473,16 @@ const PaymentView = ({ staffData }) => {
           </Col>
         </div>
 
-
+        {getPaymentRemark(payment) !== '-' && (
+          <div className="row mt-2 pt-2 border-top border-secondary">
+            <Col xs={12}>
+              <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Remarks / Discount</small>
+              <div className="text-light small" style={{ fontSize: '0.75rem', wordBreak: 'break-word' }}>
+                {getPaymentRemark(payment)}
+              </div>
+            </Col>
+          </div>
+        )}
       </Card.Body>
     </Card>
   );
@@ -418,10 +491,12 @@ const PaymentView = ({ staffData }) => {
   const DesktopTableRow = ({ payment, index }) => (
     <tr
       key={payment._id || index}
-      className="align-middle"
+      className="align-middle cursor-pointer"
       style={{
-        borderBottom: '1px solid rgba(255,255,255,0.1)'
+        borderBottom: '1px solid rgba(255,255,255,0.1)',
+        cursor: 'pointer'
       }}
+      onClick={() => handleViewPaymentDetails(payment)}
     >
       <td
         style={{
@@ -528,6 +603,7 @@ const PaymentView = ({ staffData }) => {
           {payment.institution}
         </span>
       </td>
+
       <td
         style={{
           borderColor: 'rgba(255,255,255,0.1)',
@@ -545,6 +621,14 @@ const PaymentView = ({ staffData }) => {
         )}
       </td>
     </tr>
+  );
+
+  const uniqueStudents = Array.from(
+    new Map(
+      [...payments]
+        .sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate))
+        .map(p => [p.formId || p.groupNo, p])
+    ).values()
   );
 
   return (
@@ -617,17 +701,6 @@ const PaymentView = ({ staffData }) => {
                   </Dropdown.Item>
                 </Dropdown.Menu>
               </Dropdown>
-
-              <Button
-                variant="primary"
-                onClick={() => setShowPayment(true)}
-                className="d-flex align-items-center gap-1 gap-sm-2"
-                size="sm"
-              >
-                <i className="bi bi-credit-card"></i>
-                <span className="d-none d-sm-inline">Make a Payment</span>
-                <span className="d-sm-none">Pay</span>
-              </Button>
             </div>
 
 
@@ -653,8 +726,8 @@ const PaymentView = ({ staffData }) => {
       </Row>
 
       {/* Stats Cards */}
-      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3">
-        <Col xs={6} sm={3}>
+      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3 row-cols-2 row-cols-sm-3 row-cols-lg-5">
+        <Col>
           <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
@@ -667,75 +740,142 @@ const PaymentView = ({ staffData }) => {
             </Card.Body>
           </Card>
         </Col>
-        <Col xs={6} sm={3}>
+        <Col>
           <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {payments.filter(p => p.category === 'project').length}
+                    {formatAmount(globalStats.totalFees)}
                   </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Project Payments</small>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Amount (All Students)</small>
                 </div>
-                <i className="bi bi-folder text-warning fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-cash-stack text-success fs-6 fs-sm-5 fs-md-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
-        <Col xs={6} sm={3}>
+          {/* Discount & Categories Metrics */}
+        <Col xs={6} sm={2}>
           <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {payments.filter(p => p.category === 'internship').length}
+                    {formatAmount(payments.reduce((sum, p) => sum + (p.discount || 0), 0))}
                   </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Internship Payments</small>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Discount</small>
+                </div>
+                <i className="bi bi-tag text-warning fs-6 fs-sm-5 fs-md-4"></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col>
+          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {formatAmount(payments.reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
+                  </h4>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Collected</small>
+                </div>
+                <i className="bi bi-wallet2 text-success fs-6 fs-sm-5 fs-md-4"></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col>
+          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {formatAmount(globalStats.totalPending)}
+                  </h4>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Pending </small>
+                </div>
+                <i className="bi bi-hourglass-split text-danger fs-6 fs-sm-5 fs-md-4"></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+
+      
+        <Col xs={6} sm={2}>
+          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {formatAmount(payments.filter(p => p.category?.toLowerCase() === 'project').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
+                  </h4>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Project Collected</small>
+                </div>
+                <i className="bi bi-folder text-info fs-6 fs-sm-5 fs-md-4"></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col>
+          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {formatAmount(payments.filter(p => p.category?.toLowerCase() === 'internship').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
+                  </h4>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Internship Collected</small>
                 </div>
                 <i className="bi bi-briefcase text-info fs-6 fs-sm-5 fs-md-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
-        <Col xs={6} sm={3}>
+        <Col>
           <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {formatAmount(payments.reduce((sum, payment) => sum + payment.paidAmount, 0))}
+                    {formatAmount(payments.filter(p => p.category?.toLowerCase() === 'academic internship').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
                   </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Collected</small>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Academic Internship</small>
                 </div>
-                <i className="bi bi-cash text-success fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-mortarboard text-info fs-6 fs-sm-5 fs-md-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
-        {/* New Card: Total Project Amount */}
-        <Col xs={6} sm={3}>
+
+        {/* Institution Specific Collected */}
+        <Col xs={6} sm={2}>
           <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">{formatAmount(payments.filter(p => p.category === 'project').reduce((sum, p) => sum + p.paidAmount, 0))}</h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Project Amount</small>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {formatAmount(payments.filter(p => p.institution?.toLowerCase() === 'nexus').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
+                  </h4>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Nexus Collected</small>
                 </div>
-                <i className="bi bi-folder text-warning fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-building text-info fs-6 fs-sm-5 fs-md-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
-        {/* New Card: Total Balance */}
-        <Col xs={6} sm={3}>
+        <Col>
           <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">{formatAmount(payments.reduce((sum, p) => sum + (p.balance || 0), 0))}</h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Balance</small>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {formatAmount(payments.filter(p => p.institution?.toLowerCase() === 'trycode').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
+                  </h4>
+                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Trycode Collected</small>
                 </div>
-                <i className="bi bi-piggy-bank text-info fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-building text-info fs-6 fs-sm-5 fs-md-4"></i>
               </div>
             </Card.Body>
           </Card>
@@ -997,6 +1137,167 @@ const PaymentView = ({ staffData }) => {
           </Col>
         </Row>
       )}
+
+      {/* Payment History Detail Modal */}
+      <Modal
+        show={showDetailModal}
+        onHide={() => {
+          setShowDetailModal(false);
+          setSelectedPaymentGroup([]);
+          setSelectedInstallment(null);
+          setSelectedStudentName('');
+          setSelectedFormId('');
+        }}
+        size="lg"
+        centered
+        contentClassName="bg-dark text-white"
+        scrollable
+      >
+        <Modal.Header closeButton closeVariant="white" className="border-secondary py-2">
+          <Modal.Title className="fs-6 fw-bold">
+            <i className="bi bi-clock-history me-2 text-success"></i>
+            Payment History - {selectedStudentName} ({selectedFormId})
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="p-3">
+          {selectedPaymentGroup.length === 0 ? (
+            <div className="text-center py-3">No payments recorded.</div>
+          ) : (
+            <>
+              <div className="table-responsive">
+                <Table hover variant="dark" className="mb-0 text-center" style={{ fontSize: '0.85rem' }}>
+                  <thead>
+                    <tr>
+                      <th className="border-secondary bg-dark py-2 small">Date & Time</th>
+                      <th className="border-secondary bg-dark py-2 small">Amount Paid</th>
+                      <th className="border-secondary bg-dark py-2 small">Method</th>
+                      <th className="border-secondary bg-dark py-2 small">Balance Left</th>
+                      <th className="border-secondary bg-dark py-2 small">Added By</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedPaymentGroup.map((pay, idx) => (
+                      <tr 
+                        key={pay._id || idx} 
+                        style={{ 
+                          borderBottom: '1px solid rgba(255,255,255,0.05)',
+                          cursor: 'pointer',
+                          backgroundColor: selectedInstallment?._id === pay._id ? 'rgba(255, 255, 255, 0.05)' : 'transparent'
+                        }}
+                        onClick={() => setSelectedInstallment(selectedInstallment?._id === pay._id ? null : pay)}
+                      >
+                        <td className="py-2">
+                          <div>
+                            <span className="fw-bold">{formatDate(pay.paymentDate)}</span>
+                            <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>
+                              {formatTime(pay.paymentDate)}
+                            </small>
+                          </div>
+                        </td>
+                        <td className="py-2 text-success fw-bold">
+                          {formatAmount(pay.paidAmount)}
+                        </td>
+                        <td className="py-2 text-capitalize">
+                          <Badge 
+                            bg={pay.paymentMethod === 'cash' ? 'success' : pay.paymentMethod === 'gpay' ? 'info' : 'secondary'} 
+                            style={{ fontSize: '0.7rem' }}
+                          >
+                            {pay.paymentMethod}
+                          </Badge>
+                        </td>
+                        <td className="py-2 text-danger fw-bold">
+                          {pay.balance !== undefined ? `₹${pay.balance.toLocaleString('en-IN')}` : 'N/A'}
+                        </td>
+                        <td className="py-2">
+                          <div>
+                            <span className="fw-semibold">{pay.staffname || 'N/A'}</span>
+                            {pay.staffemail && (
+                              <small className="text-light opacity-50 d-block text-truncate" style={{ fontSize: '0.65rem', maxWidth: '150px' }}>
+                                {pay.staffemail}
+                              </small>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+
+              {/* Detailed Installment Description */}
+              {selectedInstallment && (
+                <div 
+                  className="mt-2 p-2 rounded border border-info" 
+                  style={{ 
+                    backgroundColor: "rgba(13, 202, 240, 0.05)",
+                    fontSize: "0.8rem",
+                    color: "var(--text-primary)"
+                  }}
+                >
+                  <div className="fw-bold text-info mb-1"><i className="bi bi-info-circle me-1"></i>Installment Details:</div>
+                  <div>• <strong>Paid Amount:</strong> ₹{selectedInstallment.paidAmount.toLocaleString("en-IN")} via <span className="text-uppercase">{selectedInstallment.paymentMethod}</span></div>
+                  <div>• <strong>Date:</strong> {new Date(selectedInstallment.paymentDate).toLocaleDateString("en-IN")} {new Date(selectedInstallment.paymentDate).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}</div>
+                  <div>• <strong>Recorded By:</strong> {selectedInstallment.staffname} ({selectedInstallment.staffemail})</div>
+                  {selectedInstallment.discount > 0 && (
+                    <div className="text-warning">• <strong>Discount:</strong> ₹{selectedInstallment.discount.toLocaleString("en-IN")} given by <strong>{selectedInstallment.staffname}</strong> (Reason: <em>{selectedInstallment.discountReason || "None"}</em>)</div>
+                  )}
+                  {selectedInstallment.remarks && (
+                    <div>• <strong>Remarks:</strong> {selectedInstallment.remarks}</div>
+                  )}
+                </div>
+              )}
+
+              <div 
+                className="mt-3 p-3 rounded" 
+                style={{ 
+                  backgroundColor: 'rgba(255,255,255,0.05)', 
+                  border: '1px solid rgba(255,255,255,0.1)' 
+                }}
+              >
+                <div className="d-flex justify-content-between align-items-center mb-1">
+                  <span className="small text-light opacity-75">Total Fees:</span>
+                  <span className="fw-bold">
+                    {selectedPaymentGroup[0]?.fees ? formatAmount(selectedPaymentGroup[0].fees) : 'N/A'}
+                  </span>
+                </div>
+                 <div className="d-flex justify-content-between align-items-center mb-1">
+                  <span className="small text-light opacity-75">Total Paid So Far:</span>
+                  <span className="fw-bold text-success">
+                    {formatAmount(selectedPaymentGroup.reduce((sum, p) => sum + p.paidAmount, 0))}
+                  </span>
+                </div>
+                <div className="d-flex justify-content-between align-items-center mb-1">
+                  <span className="small text-light opacity-75">Total Discount:</span>
+                  <span className="fw-bold text-warning">
+                    {formatAmount(selectedPaymentGroup.reduce((sum, p) => sum + (p.discount || 0), 0))}
+                  </span>
+                </div>
+                <div className="d-flex justify-content-between align-items-center pt-2 border-top border-secondary">
+                  <span className="small text-light opacity-75 fw-bold">Remaining Balance:</span>
+                  <span className="fw-bold text-danger">
+                    {selectedPaymentGroup[0]?.balance !== undefined ? formatAmount(selectedPaymentGroup[0].balance) : 'N/A'}
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer className="border-secondary py-1">
+          <Button 
+            variant="secondary" 
+            size="sm" 
+            onClick={() => {
+              setShowDetailModal(false);
+              setSelectedPaymentGroup([]);
+              setSelectedInstallment(null);
+              setSelectedStudentName('');
+              setSelectedFormId('');
+            }}
+          >
+            Close
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </Container>
   );
 };

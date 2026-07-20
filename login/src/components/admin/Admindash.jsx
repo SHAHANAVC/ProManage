@@ -148,6 +148,15 @@ function Admindash() {
   // Extract projects count
   const projectsData = data?.students?.byCategory?.find(c => c._id === "project");
   const totalProjects = projectsData?.count || 0;
+  
+  // Generate dynamic subtitle for all categories
+  const studentSubtitle = (data?.students?.byCategory || [])
+    .filter(c => c.count > 0)
+    .map(c => {
+      const categoryName = c._id ? c._id.charAt(0).toUpperCase() + c._id.slice(1) : "Other";
+      return `${c.count} ${categoryName}`;
+    })
+    .join(', ') || "No students yet";
 
   const totalRevenue = data?.finance?.totalRevenue || 0;
   const totalBalance = data?.finance?.totalBalance || 0;
@@ -270,7 +279,7 @@ function Admindash() {
             {
               title: "Total Students",
               value: totalStudents,
-              subtitle: `${totalInternships} Interns, ${totalProjects} Projects`,
+              subtitle: studentSubtitle,
               icon: "people-fill",
               color: "linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)",
             },

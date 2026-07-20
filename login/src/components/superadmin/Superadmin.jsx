@@ -25,12 +25,15 @@ import SuperadminTasks from "./SuperadminTasks";
 import SuperAdminProfile from "./SuperAdminProfile";
 import KTUInternshipList from "../admin/KTUInternshipList";
 import ThemeToggle from "../ThemeToggle";
+import SuperadminEditLogs from "./SuperadminEditLogs";
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activePage, setActivePage] = useState("dashboard");
+  const [activePage, setActivePage] = useState(() => {
+    return localStorage.getItem("superadminActivePage") || "dashboard";
+  });
 const { auth, logout } = useAuth()
   const renderPage = () => {
-     const userData = auth.user;
+    const userData = auth.user;
     switch (activePage) {
       case "dashboard":
         return <Dashboard />;
@@ -38,6 +41,7 @@ const { auth, logout } = useAuth()
       case "students": return <SuperadminStudent/>
       case "ktuinternship": return <KTUInternshipList/>
       case "payment": return <PaymentView staffData={userData}/>
+      case "edit-logs": return <SuperadminEditLogs/>
         // case "settings":
       case "tasks":
         return <SuperadminTasks userData={userData}/>
@@ -67,6 +71,7 @@ const handleLogout = async () => {
     try {
       console.log('🚪 Logging out...');
       await logout();
+      localStorage.removeItem("superadminActivePage");
     } catch (error) {
       console.error('Logout error:', error);
     }
@@ -76,6 +81,7 @@ const handleLogout = async () => {
   const handleNavigation = (pageName) => {
     const pageKey = pageName.toLowerCase();
     setActivePage(pageKey);
+    localStorage.setItem("superadminActivePage", pageKey);
     // Close sidebar on mobile after selection
     if (window.innerWidth < 992) {
       setSidebarOpen(false);
@@ -90,6 +96,7 @@ const handleLogout = async () => {
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "payment", label: "Payment", icon: "credit-card" },
+    { key: "edit-logs", label: "Edit Logs", icon: "journal-text" },
     { key: "profile", label: "Profile", icon: "person" },
     // { key: "reports", label: "Reports", icon: "graph-up" },
     // { key: "settings", label: "Settings", icon: "gear" },
@@ -188,9 +195,9 @@ const handleLogout = async () => {
                   style={{ background: "none", border: "none" }}
                   onClick={() => setSidebarOpen(!sidebarOpen)}
                 >
-                  <i className="bi bi-list" style={{ fontSize: "1.5rem" }}></i>
+                  <i className="bi bi-list" style={{ fontSize: "1.5rem", color: "var(--text-primary)" }}></i>
                 </button>
-                <Navbar.Brand href="#" className="text-white">
+                <Navbar.Brand href="#" style={{ color: "var(--text-primary)" }}>
                   <h5 className="mb-0 text-capitalize">{activePage}</h5>
                 </Navbar.Brand>
               </div>

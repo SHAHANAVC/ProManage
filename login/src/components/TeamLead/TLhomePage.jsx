@@ -179,9 +179,9 @@ function TeamLead() {
             <div className="d-flex align-items-center justify-content-between w-100 d-lg-none">
               <div className="d-flex align-items-center">
                 <button className="buttons2 me-3" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(!sidebarOpen)}>
-                  <i className="bi bi-list" style={{ fontSize: "1.5rem" }}></i>
+                  <i className="bi bi-list" style={{ fontSize: "1.5rem", color: "var(--text-primary)" }}></i>
                 </button>
-                <Navbar.Brand href="#" className="text-white">
+                <Navbar.Brand href="#" style={{ color: "var(--text-primary)" }}>
                   <h5 className="mb-0 text-capitalize">{activePage}</h5>
                 </Navbar.Brand>
               </div>

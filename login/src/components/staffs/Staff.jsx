@@ -42,31 +42,15 @@ const navigate = useNavigate();
   const renderPage = () => {
     switch (activePage) {
       case "dashboard":
-        return <Staffdash staffData={userData}/>;
+        return <Staffdash staffData={userData} onNavigate={handleNavigation} />;
       case "profile":
         return <StaffProfile staffData={userData}/>;
-        case "tasks": 
-          return <StaffViewTasks userData={userData}/>
-      // case "clients":
-      // case "reports":
+      case "tasks": 
+        return <StaffViewTasks userData={userData}/>;
       case "projects":
-          return <StaffProjects userData={userData} />
-
-      case "calendar":
-        return (
-          <Container fluid>
-            <Row className="mb-4">
-              <Col>
-                <h2 className="text-white text-capitalize">
-                  {activePage} Page
-                </h2>
-                <p className="text-light">This page is under construction</p>
-              </Col>
-            </Row>
-          </Container>
-        );
+        return <StaffProjects userData={userData} />;
       default:
-        return <Staffdash />;
+        return <Staffdash staffData={userData} onNavigate={handleNavigation} />;
     }
   };
 
@@ -74,24 +58,21 @@ const navigate = useNavigate();
   const handleNavigation = (pageName) => {
     const pageKey = pageName.toLowerCase();
     setActivePage(pageKey);
+    // Close mobile menu if open
+    const navbarCollapse = document.getElementById("staff-navbar");
+    if (navbarCollapse && navbarCollapse.classList.contains("show")) {
+      const toggler = document.querySelector(".navbar-toggler");
+      if (toggler) toggler.click();
+    }
   };
 
-  // Menu items configuration for dropdown
+  // Menu items configuration
   const menuItems = [
     { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
-    // { key: "clients", label: "Clients", icon: "people" },
     { key: "projects", label: "Projects", icon: "folder" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
-    { key: "calendar", label: "Calendar", icon: "calendar" },
-    // { key: "reports", label: "Reports", icon: "graph-up" },
     { key: "profile", label: "Profile", icon: "person" },
   ];
-
-  const getActiveItem = () => {
-    return menuItems.find(item => item.key === activePage) || menuItems[0];
-  };
-
-  const activeItem = getActiveItem();
 
   return (
     <div
@@ -104,6 +85,25 @@ const navigate = useNavigate();
         overflowX: "hidden"
       }}
     >
+      <style>{`
+        .nav-tab-link {
+          cursor: pointer;
+          transition: all 0.2s ease;
+          color: var(--text-secondary) !important;
+          font-weight: 500;
+        }
+        .nav-tab-link:hover {
+          color: #2563eb !important;
+          background: rgba(37, 99, 235, 0.04);
+        }
+        .nav-tab-link.active {
+          background: rgba(37, 99, 235, 0.08) !important;
+          color: #2563eb !important;
+          font-weight: 600;
+          border: 1px solid rgba(37, 99, 235, 0.15) !important;
+        }
+      `}</style>
+
       {/* Navbar */}
       <Navbar
         expand="lg"
@@ -117,7 +117,7 @@ const navigate = useNavigate();
       >
         <Container fluid className="px-2 px-sm-3">
           {/* Brand */}
-          <Navbar.Brand href="#" className="text-white">
+          <Navbar.Brand href="#" className="d-flex align-items-center gap-2" style={{ color: "var(--text-primary)" }}>
             <h4 className="mb-0 fw-bolder d-none d-sm-block">Staff Panel</h4>
             <h5 className="mb-0 fw-bolder d-sm-none">Staff</h5>
           </Navbar.Brand>
@@ -129,74 +129,36 @@ const navigate = useNavigate();
               aria-controls="staff-navbar"
               className="border-0"
               style={{
-                background: "rgba(255, 255, 255, 0.1)",
-                color: "white"
+                background: "var(--sidebar-active-bg)",
+                color: "var(--text-primary)"
               }}
             >
               <i className="bi bi-list"></i>
             </Navbar.Toggle>
           </div>
 
-          {/* Navbar Collapse - Contains both desktop and mobile content */}
+          {/* Navbar Collapse */}
           <Navbar.Collapse id="staff-navbar">
-            {/* Navigation and User Dropdowns */}
-            <Nav className="ms-lg-auto d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 gap-lg-3">
-              <ThemeToggle className="d-none d-lg-flex" />
-              {/* Navigation Dropdown */}
-              <Dropdown>
-                <Dropdown.Toggle
-                  variant="outline-light"
-                  id="navigation-dropdown"
-                  className="d-flex align-items-center gap-2 px-3 py-2 border-0"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.1)",
-                    minWidth: "180px",
-                    justifyContent: "space-between"
-                  }}
-                >
-                  <span className="d-flex align-items-center gap-2">
-                    <i className={`bi bi-${activeItem.icon}`}></i>
-                    {activeItem.label}
-                  </span>
-                </Dropdown.Toggle>
+            {/* Center: Navigation tab links */}
+            <Nav className="me-auto my-3 my-lg-0 gap-1 gap-lg-2 align-items-center">
+              {menuItems.map((item) => {
+                const isActive = activePage === item.key;
+                return (
+                  <Nav.Link
+                    key={item.key}
+                    onClick={() => handleNavigation(item.key)}
+                    className={`nav-tab-link px-3 py-1.5 rounded-pill d-flex align-items-center gap-2 ${isActive ? 'active' : ''}`}
+                  >
+                    <i className={`bi bi-${item.icon}`}></i>
+                    <span>{item.label}</span>
+                  </Nav.Link>
+                );
+              })}
+            </Nav>
 
-                <Dropdown.Menu 
-                  className="custom-dropdown"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.95)",
-                    backdropFilter: "blur(20px)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    minWidth: "200px"
-                  }}
-                >
-                  {menuItems.map((item) => (
-                    <Dropdown.Item
-                      key={item.key}
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleNavigation(item.key);
-                        // Close navbar on mobile after selection
-                        if (window.innerWidth < 992) {
-                          document.querySelector('.navbar-toggler').click();
-                        }
-                      }}
-                      className={`d-flex align-items-center gap-2 py-2 ${
-                        activePage === item.key ? "active-dropdown-item" : "text-dark"
-                      }`}
-                      style={{
-                        background: activePage === item.key ? "rgba(0, 123, 255, 0.1)" : "transparent"
-                      }}
-                    >
-                      <i className={`bi bi-${item.icon}`}></i>
-                      {item.label}
-                      {activePage === item.key && (
-                        <i className="bi bi-check2 ms-auto text-primary"></i>
-                      )}
-                    </Dropdown.Item>
-                  ))}
-                </Dropdown.Menu>
-              </Dropdown>
+            {/* Right: User and Theme Options */}
+            <Nav className="ms-auto d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 gap-lg-3">
+              <ThemeToggle className="d-none d-lg-flex" />
 
               {/* User Dropdown */}
               <Dropdown align="end">

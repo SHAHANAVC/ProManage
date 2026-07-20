@@ -118,28 +118,6 @@ const KTUInternshipList = () => {
           </Col>
         </div>
 
-        <div className="d-flex gap-1" onClick={(e) => e.stopPropagation()}>
-          <Button
-            variant="outline-info"
-            size="sm"
-            onClick={() => handleViewDetails(student)}
-            className="flex-fill d-flex align-items-center justify-content-center gap-1"
-            style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
-          >
-            <i className="bi bi-eye"></i>
-            <span className="d-none d-xs-inline">View</span>
-          </Button>
-          <Button
-            variant="outline-warning"
-            size="sm"
-            onClick={() => handleEditClick(student)}
-            className="flex-fill d-flex align-items-center justify-content-center gap-1"
-            style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
-          >
-            <i className="bi bi-sliders"></i>
-            <span className="d-none d-xs-inline">Edit</span>
-          </Button>
-        </div>
       </Card.Body>
     </Card>
   );
@@ -181,16 +159,6 @@ const KTUInternshipList = () => {
         >
           {student.registrationStatus}
         </span>
-      </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
-        <div className="d-flex gap-1 flex-nowrap">
-          <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" className="d-flex align-items-center justify-content-center" style={{width: '32px', height: '32px'}}>
-            <i className="bi bi-eye"></i>
-          </Button>
-          <Button variant="outline-warning" size="sm" onClick={() => handleEditClick(student)} title="Update Details" className="d-flex align-items-center justify-content-center" style={{width: '32px', height: '32px'}}>
-            <i className="bi bi-sliders"></i>
-          </Button>
-        </div>
       </td>
     </tr>
   );
@@ -318,7 +286,6 @@ const KTUInternshipList = () => {
                           <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Option</th>
                           <th className="border-secondary bg-dark py-2 small">Technology</th>
                           <th className="border-secondary bg-dark py-2 small">Status</th>
-                          <th className="border-secondary bg-dark py-2 small" style={{width: '100px'}}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>

@@ -226,7 +226,7 @@ function SuperadminTasks({userData}) {
                 <div>
                   <h6 className="card-title text-white">Overdue</h6>
                   <h3 className="mb-0 text-warning">
-                    {tasks.filter(t => isOverdue(t.deadline, t.status)).length}
+                    {tasks.filter(t => isOverdue(t.dueDate, t.status)).length}
                   </h3>
                 </div>
                 <div className="align-self-center">
@@ -278,7 +278,7 @@ function SuperadminTasks({userData}) {
                   </thead>
                   <tbody>
                     {tasks.map((task) => {
-                      const overdue = isOverdue(task.deadline, task.status);
+                      const overdue = isOverdue(task.dueDate, task.status);
                       return (
                         <tr 
                           key={task._id} 
@@ -288,36 +288,29 @@ function SuperadminTasks({userData}) {
                         >
                           <td>
                             <div>
-                              <strong>{task.title}</strong>
-                              {overdue && (
-                                <Badge bg="warning" text="dark" className="ms-2">
-                                  Overdue
-                                </Badge>
-                              )}
+                              <strong className={overdue ? "text-dark" : "text-white"}>{task.title}</strong>
                             </div>
-                            <small className="text-white">{task.description.substring(0, 50)}...</small>
+                            <small className={overdue ? "text-secondary" : "text-white"}>{task.description.substring(0, 50)}...</small>
                           </td>
                           <td>
                             {task.assignedTo && (
-                              <Badge bg="light" text="dark">
+                              <Badge bg="dark" text="white" className="border border-secondary">
                                 {task.assignedTo.name}
                               </Badge>
                             )}
                           </td>
                           <td>
-                            {task.assignedBy && (
-                              <Badge bg="light" text="dark">
-                                {task.assignedBy.email}
-                              </Badge>
-                            )}
+                            <Badge bg="dark" text="white" className="border border-secondary">
+                              {task.assignedBy?.email || "Admin"}
+                            </Badge>
                           </td>
                           <td>
-                            <div>{new Date(task.dueDate).toLocaleDateString()}</div>
-                            <small className={overdue ? "text-warning" : "text-white"}>
+                            <div className={overdue ? "text-dark" : "text-white"}>{new Date(task.dueDate).toLocaleDateString()}</div>
+                            <small className={overdue ? "text-danger" : "text-white"}>
                               {overdue ? "Past due" : "Due"}
                             </small>
                           </td>
-                          <td>{getStatusBadge(task.status)}</td>
+                          <td>{getStatusBadge(overdue ? "Overdue" : task.status)}</td>
                           <td>
                             <Badge bg="info">
                               {task.progressUpdates ? task.progressUpdates.length : 0} updates
@@ -468,7 +461,7 @@ function SuperadminTasks({userData}) {
                     </Col>
                     <Col sm={6}>
                       <strong>Status:</strong>
-                      <div className="mt-1">{getStatusBadge(selectedTask.status)}</div>
+                      <div className="mt-1">{getStatusBadge(isOverdue(selectedTask.dueDate, selectedTask.status) ? "Overdue" : selectedTask.status)}</div>
                     </Col>
                   </Row>
                   

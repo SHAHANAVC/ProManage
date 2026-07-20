@@ -1,31 +1,31 @@
 import React, { useState } from 'react';
-import { Container, Row, Col, Card, Form, Button, Modal, Alert, Badge  } from 'react-bootstrap';
+import { Container, Row, Col, Card, Form, Button, Modal, Alert, Badge } from 'react-bootstrap';
 import api from '../../api';
 import { useEffect } from 'react';
 
-function StaffProfile({ staffData }) { 
-    const [allstaffDetails, setAllstaffDetails] = useState({})
-   const staffID = staffData.id
-   console.log(staffID);
+function StaffProfile({ staffData }) {
+  const [allstaffDetails, setAllstaffDetails] = useState({})
+  const staffID = staffData.id
+  console.log(staffID);
 
-   const allstaffData = async()=>{
-    try{
-        const response = await api.get(`/staff/staffalldata/${staffID}`)
-        console.log(response,"Staff All DATASSSSSSSSSSSSS");
-        setAllstaffDetails(response.data.StaffDetails)
-        
+  const allstaffData = async () => {
+    try {
+      const response = await api.get(`/staff/staffalldata/${staffID}`)
+      console.log(response, "Staff All DATASSSSSSSSSSSSS");
+      setAllstaffDetails(response.data.StaffDetails)
+
     }
-    catch(e){
-        console.log(e);
-        
+    catch (e) {
+      console.log(e);
+
     }
-   }
+  }
 
-   useEffect(()=>{allstaffData()},[])
-   
+  useEffect(() => { allstaffData() }, [])
 
 
-    
+
+
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -51,25 +51,25 @@ function StaffProfile({ staffData }) {
       return;
     }
 
-    try{
-      const reqres = await api.put(`/staff/${staffID}/change-password`,passwordData)
+    try {
+      const reqres = await api.put(`/staff/${staffID}/change-password`, passwordData)
       console.log(reqres);
       setAlert({ show: true, message: 'Password changed successfully!', type: 'success' });
-    
+
       setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       // setAlert({ show: false, message: '', type: '' });
       //       setShowChangePassword(false);
 
-        setTimeout(() => {
-    setShowChangePassword(false);
-    setAlert({ show: false, message: '', type: '' });
-  }, 3000);
+      setTimeout(() => {
+        setShowChangePassword(false);
+        setAlert({ show: false, message: '', type: '' });
+      }, 3000);
 
-      
+
     }
-    catch(e){
-      console.log(e,"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee");
-setAlert({ show: true, message: e.response?.data?.message || "Error while updating password", type: 'danger' });      
+    catch (e) {
+      console.log(e, "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee");
+      setAlert({ show: true, message: e.response?.data?.message || "Error while updating password", type: 'danger' });
     }
   };
 
@@ -110,7 +110,7 @@ setAlert({ show: true, message: e.response?.data?.message || "Error while updati
               <h2 className="mb-1 text-white" style={{ fontWeight: '600' }}>My Profile</h2>
               <p className="text-light mb-0">View and manage your personal information</p>
             </div>
-            <Button 
+            <Button
               className="d-flex p-2 button align-items-center gap-2"
               onClick={() => setShowChangePassword(true)}
             >
@@ -127,7 +127,7 @@ setAlert({ show: true, message: e.response?.data?.message || "Error while updati
           <Card className="custom-card h-100">
             <Card.Body className="p-4">
               <div className="d-flex align-items-center mb-4">
-                <div 
+                <div
                   className="rounded-circle d-flex align-items-center justify-content-center me-3"
                   style={{
                     width: '60px',
@@ -151,7 +151,7 @@ setAlert({ show: true, message: e.response?.data?.message || "Error while updati
               <h5 className="text-white mb-3 border-bottom pb-2" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
                 Personal Information
               </h5>
-              
+
               <Row className="g-3">
                 <Col sm={6}>
                   <div>
@@ -195,7 +195,7 @@ setAlert({ show: true, message: e.response?.data?.message || "Error while updati
               <h5 className="text-white mb-3 border-bottom pb-2" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
                 Employment Details
               </h5>
-              
+
               <Row className="g-3">
                 <Col sm={6}>
                   <div>
@@ -307,8 +307,8 @@ setAlert({ show: true, message: e.response?.data?.message || "Error while updati
       </Row>
 
       {/* Change Password Modal */}
-      <Modal 
-        show={showChangePassword} 
+      <Modal
+        show={showChangePassword}
         onHide={() => setShowChangePassword(false)}
         centered
       >
@@ -327,7 +327,7 @@ setAlert({ show: true, message: e.response?.data?.message || "Error while updati
               <Form.Control
                 type="password"
                 value={passwordData.currentPassword}
-                onChange={(e) => setPasswordData({...passwordData, currentPassword: e.target.value})}
+                onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
                 className="custom-input"
                 placeholder="Enter current password"
               />
@@ -337,7 +337,7 @@ setAlert({ show: true, message: e.response?.data?.message || "Error while updati
               <Form.Control
                 type="password"
                 value={passwordData.newPassword}
-                onChange={(e) => setPasswordData({...passwordData, newPassword: e.target.value})}
+                onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
                 className="custom-input"
                 placeholder="Enter new password"
               />
@@ -347,7 +347,7 @@ setAlert({ show: true, message: e.response?.data?.message || "Error while updati
               <Form.Control
                 type="password"
                 value={passwordData.confirmPassword}
-                onChange={(e) => setPasswordData({...passwordData, confirmPassword: e.target.value})}
+                onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
                 className="custom-input"
                 placeholder="Confirm new password"
               />

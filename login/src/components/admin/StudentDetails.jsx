@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Card, Button, Badge, Table } from 'react-bootstrap';
+import api from '../../api';
 
-const   StudentDetails = () => {
+const StudentDetails = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { student } = location.state || {};
+  
+
 
   if (!student) {
     return (
@@ -474,6 +477,8 @@ const   StudentDetails = () => {
           </Card>
         </Col>
       </Row>
+
+
     </Container>
   );
 };

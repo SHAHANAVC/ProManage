@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Button, Form, ProgressBar } from "react-bootstrap";
+import { Modal, Button, Form, ProgressBar, Container, Row, Col, Card, Badge } from "react-bootstrap";
 import api from "../../api";
 import { SkeletonBox, SkeletonTable } from "../admin/SkeletonLoader";
 
@@ -72,10 +72,10 @@ export default function StaffProjects() {
           Assigned Students / Projects
         </h2>
         <SkeletonBox width="300px" height="38px" className="mb-3" />
-        <SkeletonTable 
-          rows={5} 
-          cols={7} 
-          headers={['Name', 'Project/Course', 'Category', 'Completion', 'Status', 'Latest Update', 'Actions']} 
+        <SkeletonTable
+          rows={5}
+          cols={7}
+          headers={['Name', 'Project/Course', 'Category', 'Completion', 'Status', 'Latest Update', 'Actions']}
         />
       </div>
     );
@@ -83,94 +83,238 @@ export default function StaffProjects() {
   if (error) return <div className="text-danger p-3">{error}</div>;
 
   return (
-    <div className="p-3 text-white">
-      <h2 className="mb-3" style={{ fontSize: "22px", fontWeight: "bold" }}>
-        Assigned Students / Projects
-      </h2>
+    <Container fluid className="px-0">
+      <style>{`
+        .projects-table th {
+          font-weight: 600;
+          font-size: 0.8rem;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          color: var(--text-secondary, #64748b) !important;
+          padding: 1rem 1.25rem !important;
+          border-bottom: 2px solid var(--nav-border, rgba(255, 255, 255, 0.08)) !important;
+        }
+        .projects-table td {
+          padding: 1rem 1.25rem !important;
+          font-size: 0.875rem;
+          color: var(--text-primary, #ffffff) !important;
+          border-bottom: 1px solid var(--nav-border, rgba(255, 255, 255, 0.06)) !important;
+        }
+        .search-container {
+          position: relative;
+          max-width: 320px;
+        }
+        .search-container i {
+          position: absolute;
+          left: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: var(--text-secondary, #64748b);
+        }
+        .search-input {
+          padding-left: 36px !important;
+          border-radius: 8px !important;
+          background: rgba(255, 255, 255, 0.05) !important;
+          border: 1px solid var(--nav-border, rgba(255, 255, 255, 0.1)) !important;
+          color: #ffffff !important;
+        }
+        .search-input::placeholder {
+          color: rgba(255, 255, 255, 0.4) !important;
+        }
+        .search-input:focus {
+          border-color: #2563eb !important;
+          box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+        }
+        .premium-modal .modal-content {
+          background: var(--nav-bg, #1e293b) !important;
+          backdrop-filter: blur(24px) !important;
+          border: 1px solid var(--nav-border, rgba(255, 255, 255, 0.1)) !important;
+          border-radius: 16px !important;
+          color: var(--text-primary, #ffffff) !important;
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45) !important;
+        }
+        .premium-modal .modal-header {
+          border-bottom: 1px solid var(--nav-border, rgba(255, 255, 255, 0.08)) !important;
+          padding: 1.25rem 1.5rem !important;
+        }
+        .premium-modal .modal-footer {
+          border-top: 1px solid var(--nav-border, rgba(255, 255, 255, 0.08)) !important;
+          padding: 1.25rem 1.5rem !important;
+        }
+        .premium-modal .modal-body {
+          padding: 1.5rem !important;
+        }
+      `}</style>
 
-      {/* Filter Input */}
-      <input
-        type="text"
-        value={filterText}
-        onChange={(e) => setFilterText(e.target.value)}
-        placeholder="Search by name, course, category, status..."
-        className="form-control mb-3 bg-dark text-white border-secondary"
-        style={{ width: "300px" }}
-      />
+      {/* Page Header */}
+      <Row className="mb-4">
+        <Col>
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+              <h2 className="mb-1 text-white fw-bold" style={{ fontWeight: '700', letterSpacing: '-0.5px' }}>
+                Assigned Students & Projects
+              </h2>
+              <p className="text-light mb-0 opacity-75 small">
+                Track progress updates and manage active registrations
+              </p>
+            </div>
+            
+            {/* Filter Search Input */}
+            <div className="search-container">
+              <i className="bi bi-search"></i>
+              <input
+                type="text"
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                placeholder="Search by name, course, category..."
+                className="form-control search-input"
+              />
+            </div>
+          </div>
+        </Col>
+      </Row>
 
-      {/* Table */}
-      <div className="table-responsive">
-        <table className="table table-hover border-secondary">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Project/Course</th>
-              <th>Category</th>
-              <th>Completion</th>
-              <th>Status</th>
-              <th>Latest Update</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredStudents.map((item) => {
-              const isCompleted = (item.completionPercentage || 0) === 100;
-              return (
-                <tr 
-                  key={item._id} 
-                  className="align-middle"
-                  style={{ 
-                    backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.15)' : 'rgba(255, 193, 7, 0.15)' 
-                  }}
-                >
-                  <td>{item.category === "internship" ? item.name : (item.groupMembers?.[0]?.name || "Group")}</td>
-                  <td>{item.category === "internship" ? (item.course || "N/A") : (item.projectName || "N/A")}</td>
-                  <td>
-                    <span className={`badge ${item.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'}`}>
-                      {item.category}
-                    </span>
-                  </td>
-                  <td style={{ width: "150px" }} className="fw-semibold">
-                    {item.completionPercentage || 0}%
-                  </td>
-                  <td>
-                    <span className="badge bg-secondary">{item.projectStatus}</span>
-                  </td>
-                  <td style={{ maxWidth: "200px" }} className="text-truncate">
-                    {item.progressHistory && item.progressHistory.length > 0 
-                      ? item.progressHistory[item.progressHistory.length - 1].message 
-                      : "No updates yet"}
-                  </td>
-                  <td>
-                    <Button variant="outline-info" size="sm" onClick={() => handleUpdateProgress(item)}>
-                      Update Progress
-                    </Button>
+      {/* Projects Table Card wrapper */}
+      <Card className="custom-card bg-dark border-secondary overflow-hidden">
+        <div className="table-responsive">
+          <table className="table table-hover table-dark align-middle mb-0 projects-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Project/Course</th>
+                <th>Category</th>
+                <th>Completion</th>
+                <th>Status</th>
+                <th>Latest Update</th>
+                <th className="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredStudents.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="text-center py-5 text-muted">
+                    <i className="bi bi-folder-x display-4 d-block mb-3 opacity-50"></i>
+                    No matches found
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                filteredStudents.map((item) => {
+                  const percent = item.completionPercentage || 0;
+                  const isProject = item.category === 'project';
+                  
+                  // Clean status variants
+                  const status = (item.projectStatus || "").toLowerCase();
+                  const statusColor = 
+                    status === 'completed' ? '#10b981' : 
+                    status === 'ongoing' ? '#2563eb' : 
+                    status === 'dropped' ? '#ef4444' : '#64748b';
+
+                  return (
+                    <tr key={item._id}>
+                      <td className="fw-semibold">
+                        {item.category === "internship" || item.category === "academic internship" ? item.name : (item.groupMembers?.[0]?.name || "Group")}
+                      </td>
+                      <td>
+                        {item.category === "internship" || item.category === "academic internship" ? (item.course || "N/A") : (item.projectName || "N/A")}
+                      </td>
+                      <td>
+                        <span className="badge text-uppercase" style={{
+                          backgroundColor: isProject ? 'rgba(245, 158, 11, 0.1)' : 'rgba(37, 99, 235, 0.1)',
+                          color: isProject ? '#f59e0b' : '#3b82f6',
+                          border: isProject ? '1px solid rgba(245, 158, 11, 0.2)' : '1px solid rgba(37, 99, 235, 0.2)',
+                          fontSize: '0.65rem',
+                          fontWeight: '600',
+                          padding: '0.35em 0.65em',
+                          borderRadius: '4px'
+                        }}>
+                          {item.category}
+                        </span>
+                      </td>
+                      <td style={{ minWidth: "150px" }}>
+                        <div className="d-flex align-items-center gap-2">
+                          <span className="fw-bold" style={{ fontSize: '0.8rem', minWidth: '35px' }}>{percent}%</span>
+                          <div className="flex-grow-1" style={{ maxWidth: '100px' }}>
+                            <ProgressBar 
+                              now={percent} 
+                              variant={percent === 100 ? "success" : "primary"}
+                              style={{ height: '4px', borderRadius: '2px' }} 
+                            />
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="badge text-capitalize" style={{
+                          backgroundColor: `${statusColor}1A`,
+                          color: statusColor,
+                          border: `1px solid ${statusColor}33`,
+                          fontSize: '0.7rem',
+                          fontWeight: '600',
+                          padding: '0.35em 0.65em',
+                          borderRadius: '20px'
+                        }}>
+                          {item.projectStatus || "Pending"}
+                        </span>
+                      </td>
+                      <td style={{ maxWidth: "220px" }} className="text-truncate text-light opacity-80" title={item.progressHistory && item.progressHistory.length > 0 ? item.progressHistory[item.progressHistory.length - 1].message : ""}>
+                        {item.progressHistory && item.progressHistory.length > 0
+                          ? item.progressHistory[item.progressHistory.length - 1].message
+                          : <span className="text-muted italic">No updates yet</span>}
+                      </td>
+                      <td className="text-end">
+                        <Button 
+                          variant="outline-primary" 
+                          size="sm" 
+                          className="rounded-pill px-3 py-1"
+                          style={{ fontSize: '0.75rem', fontWeight: '500' }}
+                          onClick={() => handleUpdateProgress(item)}
+                        >
+                          <i className="bi bi-pencil-square me-1"></i>
+                          Update Progress
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       {/* Progress Update Modal */}
-      <Modal show={showProgressModal} onHide={() => setShowProgressModal(false)} centered>
+      <Modal 
+        show={showProgressModal} 
+        onHide={() => setShowProgressModal(false)} 
+        centered
+        className="premium-modal text-white"
+      >
         <Modal.Header closeButton className="border-secondary">
-          <Modal.Title>Update Project Progress</Modal.Title>
+          <Modal.Title className="fw-bold text-white">Update Project Progress</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="bg-dark">
           <Form>
-            <Form.Group className="mb-3">
-              <Form.Label>Completion Percentage ({progressData.percentage}%)</Form.Label>
+            <Form.Group className="mb-4">
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <Form.Label className="mb-0 text-white font-medium">Completion Percentage</Form.Label>
+                <span className="badge bg-primary fs-6">{progressData.percentage}%</span>
+              </div>
               <Form.Range
                 value={progressData.percentage}
-                onChange={(e) => setProgressData({ ...progressData, percentage: parseInt(e.target.value) })}
+                onChange={(e) => {
+                  let val = parseInt(e.target.value);
+                  if (val === 100 && selectedStudent?.paymentStatus !== 'completed') {
+                    val = 99; // Prevent 100% if payment is pending
+                  }
+                  setProgressData({ ...progressData, percentage: val });
+                }}
                 min="0"
                 max="100"
+                className="custom-range"
               />
             </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Project Status</Form.Label>
+
+            <Form.Group className="mb-4">
+              <Form.Label className="text-white">Project Status</Form.Label>
               <Form.Select
                 value={progressData.status}
                 onChange={(e) => setProgressData({ ...progressData, status: e.target.value })}
@@ -178,16 +322,22 @@ export default function StaffProjects() {
               >
                 <option value="not started">Not Started</option>
                 <option value="ongoing">Ongoing</option>
-                <option value="completed">Completed</option>
+                <option 
+                  value="completed" 
+                  disabled={selectedStudent?.paymentStatus !== 'completed'}
+                >
+                  {selectedStudent?.paymentStatus !== 'completed' ? 'Completed (Payment Pending)' : 'Completed'}
+                </option>
                 <option value="dropped">Dropped</option>
               </Form.Select>
             </Form.Group>
+
             <Form.Group className="mb-3">
-              <Form.Label>Progress Message</Form.Label>
+              <Form.Label className="text-white">Progress Message</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder="Describe progress..."
+                placeholder="Describe current progress, updates or milestones completed..."
                 value={progressData.message}
                 onChange={(e) => setProgressData({ ...progressData, message: e.target.value })}
                 className="bg-dark text-white border-secondary"
@@ -197,9 +347,12 @@ export default function StaffProjects() {
         </Modal.Body>
         <Modal.Footer className="border-secondary">
           <Button variant="secondary" onClick={() => setShowProgressModal(false)}>Cancel</Button>
-          <Button variant="primary" onClick={saveProgress}>Save Changes</Button>
+          <Button variant="primary" onClick={saveProgress}>
+            <i className="bi bi-save me-1"></i>
+            Save Changes
+          </Button>
         </Modal.Footer>
       </Modal>
-    </div>
+    </Container>
   );
 }

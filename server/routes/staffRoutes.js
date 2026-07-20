@@ -8,7 +8,7 @@ import {
   deleteStaff,
   changeStaffPassword,
   AllStaffData,
-
+  getAuditLogs,
 } from "../controllers/staffController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { assignStaffToStudent, getStudentsByStaff, updateProjectStatus } from "../controllers/studentController.js";
@@ -18,9 +18,10 @@ const router = express.Router();
 
 router.post("/register", registerStaff);
 router.get("/all", getAllStaff);
+router.get("/audit-logs", protect, getAuditLogs);
 router.get("/projects", protect, getStudentsByStaff);
 router.get("/:id", getStaffById);
-router.put("/:id", updateStaff);
+router.put("/:id", protect, updateStaff);
 router.put("/:staffId/role", updateStaffRole);
 router.delete("/:id", deleteStaff);
 router.put("/:id/change-password", changeStaffPassword);

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api';
 import ProjectForm from '../admin/ProjectForm';
 import InternshipForm from '../admin/InternshipForm';
+import Payment from '../admin/Payment';
 
 const SuperadminStudent = () => {
   const [students, setStudents] = useState([]);
@@ -15,6 +16,14 @@ const SuperadminStudent = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [editingStudent, setEditingStudent] = useState(null);
   const [enrollmentFilter, setEnrollmentFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentStudentId, setPaymentStudentId] = useState('');
+
+  const handleMakePayment = (student) => {
+    setPaymentStudentId(student.formId || student.groupNo || student._id);
+    setShowPaymentModal(true);
+  };
   
   const navigate = useNavigate();
 
@@ -31,22 +40,30 @@ const SuperadminStudent = () => {
     }
   };
 
-  // Filter students based on search and enrollment type
+  // Filter students based on search and type filter
   const filteredStudents = students.filter(student => {
-    const matchesSearch = 
+    const matchesSearch =
       student.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.college?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.institution?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.projectName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.technology?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.course?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      student.internshipOption?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.formId?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesEnrollment = 
-      enrollmentFilter === 'all' || 
-      student.category === enrollmentFilter;
+    let matchesType = true;
+    if (typeFilter !== 'all') {
+      if (typeFilter === 'project') matchesType = student.category === 'project';
+      else if (typeFilter === 'internship') matchesType = student.category === 'internship';
+      else if (typeFilter === 'academic') matchesType = student.category === 'academic internship';
+      else if (typeFilter === 'KTU') matchesType = student.internshipOption === 'KTU';
+      else if (typeFilter === 'FYUG') matchesType = student.internshipOption === 'FYUG';
+      else if (typeFilter === 'B.Tech') matchesType = student.internshipOption === 'B.Tech';
+      else if (typeFilter === 'Diploma') matchesType = student.internshipOption === 'Diploma';
+    }
 
-    return matchesSearch && matchesEnrollment;
+    return matchesSearch && matchesType;
   });
 
   // Get sequential index based on filtered results
@@ -139,19 +156,19 @@ const SuperadminStudent = () => {
               <i className="bi bi-person-fill"></i>
             </div>
             <div className="min-w-0 flex-grow-1">
-              <h6 className="mb-0 fw-bold text-truncate small">
-                {student.name || student.projectName}
-              </h6>
+              <div className="fw-bold text-truncate small">
+                {student.category === 'internship' || student.category === 'academic internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
+              </div>
               <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
                 {student.formId}
               </small>
             </div>
           </div>
           <span 
-            className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} flex-shrink-0`}
-            style={{fontSize: '0.65rem'}}
+            className="fw-bold text-uppercase flex-shrink-0"
+            style={{ fontSize: '0.65rem', color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
           >
-            {student.category === 'project' ? 'Project' : 'Internship'}
+            {student.category}
           </span>
         </div>
 
@@ -214,6 +231,17 @@ const SuperadminStudent = () => {
             <span className="d-none d-xs-inline">Edit</span>
           </Button>
           <Button
+            variant="outline-success"
+            size="sm"
+            onClick={() => handleMakePayment(student)}
+            className="flex-fill d-flex align-items-center justify-content-center gap-1"
+            style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
+            title="Make a Payment"
+          >
+            <i className="bi bi-credit-card"></i>
+            <span className="d-none d-xs-inline">Pay</span>
+          </Button>
+          <Button
             variant="outline-danger"
             size="sm"
             onClick={(e) => {
@@ -274,9 +302,10 @@ const SuperadminStudent = () => {
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
         <span 
-          className={`badge ${student.category === 'project' ? 'bg-warning text-dark' : 'bg-primary'} small`}
+          className="fw-bold small text-uppercase"
+          style={{ color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
         >
-          {student.category?.toUpperCase()}
+          {student.category}
         </span>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
@@ -300,6 +329,19 @@ const SuperadminStudent = () => {
             style={{width: '32px', height: '32px'}}
           >
             <i className="bi bi-pencil"></i>
+          </Button>
+          <Button
+            variant="outline-success"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleMakePayment(student);
+            }}
+            title="Make a Payment"
+            className="d-flex align-items-center justify-content-center"
+            style={{width: '32px', height: '32px'}}
+          >
+            <i className="bi bi-credit-card"></i>
           </Button>
           <Button
             variant="outline-danger"
@@ -354,8 +396,9 @@ const SuperadminStudent = () => {
         </Col>
       </Row>
 
-      {/* Stats Cards */}
-      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3">
+      {/* Stats Cards - Row 1 */}
+      <Row className="mb-2 g-1 g-sm-2 g-md-3">
+        {/* Total Students */}
         <Col xs={6} sm={3}>
           <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
             <Card.Body className="p-2 p-sm-3">
@@ -364,11 +407,12 @@ const SuperadminStudent = () => {
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">{students.length}</h4>
                   <small className="text-light" style={{fontSize: '0.75rem'}}>Total Students</small>
                 </div>
-                <i className="bi bi-people text-primary fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-people text-primary fs-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
+        {/* Project Students */}
         <Col xs={6} sm={3}>
           <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
             <Card.Body className="p-2 p-sm-3">
@@ -379,11 +423,12 @@ const SuperadminStudent = () => {
                   </h4>
                   <small className="text-light" style={{fontSize: '0.75rem'}}>Project Students</small>
                 </div>
-                <i className="bi bi-folder text-warning fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-folder text-warning fs-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
+        {/* Internship Students */}
         <Col xs={6} sm={3}>
           <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
             <Card.Body className="p-2 p-sm-3">
@@ -394,11 +439,12 @@ const SuperadminStudent = () => {
                   </h4>
                   <small className="text-light" style={{fontSize: '0.75rem'}}>Internship Students</small>
                 </div>
-                <i className="bi bi-briefcase text-info fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-briefcase text-info fs-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
+        {/* Colleges */}
         <Col xs={6} sm={3}>
           <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
             <Card.Body className="p-2 p-sm-3">
@@ -409,27 +455,101 @@ const SuperadminStudent = () => {
                   </h4>
                   <small className="text-light" style={{fontSize: '0.75rem'}}>Colleges</small>
                 </div>
-                <i className="bi bi-building text-success fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-building text-success fs-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
       </Row>
 
-      {/* Search and Controls */}
-      <Row className="mb-2 mb-md-3 g-2">
-        <Col xs={12} md={6} lg={5}>
+      {/* Stats Cards - Row 2 */}
+      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3">
+        {/* KTU Students */}
+        <Col xs={6} sm={3}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(99, 102, 241, 0.35)'}}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {students.filter(s => s.internshipOption === 'KTU').length}
+                  </h4>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>KTU Students</small>
+                </div>
+                <i className="bi bi-mortarboard fs-4" style={{color: '#818cf8'}}></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        {/* FYUG Students */}
+        <Col xs={6} sm={3}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(236, 72, 153, 0.35)'}}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {students.filter(s => s.internshipOption === 'FYUG').length}
+                  </h4>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>FYUG Students</small>
+                </div>
+                <i className="bi bi-journal-bookmark fs-4" style={{color: '#ec4899'}}></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        {/* B.Tech Students */}
+        <Col xs={6} sm={3}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(16, 185, 129, 0.35)'}}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {students.filter(s => s.internshipOption === 'B.Tech').length}
+                  </h4>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>B.Tech Students</small>
+                </div>
+                <i className="bi bi-laptop fs-4" style={{color: '#10b981'}}></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        {/* Others */}
+        <Col xs={6} sm={3}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(251, 191, 36, 0.35)'}}>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                    {students.filter(s => s.internshipOption && !['KTU','FYUG','B.Tech'].includes(s.internshipOption)).length}
+                  </h4>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>Others</small>
+                </div>
+                <i className="bi bi-three-dots fs-4" style={{color: '#fbbf24'}}></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+
+
+      {/* Search and Filter Controls */}
+      <Row className="mb-2 g-2">
+        <Col xs={12} md={5} lg={4}>
           <InputGroup size="sm">
             <Form.Control
               type="text"
-              placeholder="Search students..."
+              placeholder="Search by name, college, course..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="bg-dark text-white"
               style={{border: '1px solid rgba(255,255,255,0.2)', fontSize: '0.875rem'}}
             />
-            <Button 
-              variant="outline-secondary" 
+            {searchTerm && (
+              <Button variant="outline-secondary" size="sm" style={{border: '1px solid rgba(255,255,255,0.2)'}} onClick={() => setSearchTerm('')}>
+                <i className="bi bi-x"></i>
+              </Button>
+            )}
+            <Button
+              variant="outline-secondary"
               style={{border: '1px solid rgba(255,255,255,0.2)'}}
               size="sm"
             >
@@ -437,25 +557,52 @@ const SuperadminStudent = () => {
             </Button>
           </InputGroup>
         </Col>
-        <Col xs={12} md={6} lg={3} xl={2}>
-          <div className="d-flex flex-column flex-md-row gap-2 justify-content-md-end">
-            <Form.Select 
-              className="bg-dark text-white" 
-              style={{ 
-                border: '1px solid rgba(255,255,255,0.2)',
-                fontSize: '0.875rem'
-              }}
-              value={enrollmentFilter}
-              onChange={(e) => setEnrollmentFilter(e.target.value)}
-              size="sm"
-            >
-              <option value="all">All Types</option>
-              <option value="project">Project</option>
-              <option value="internship">Internship</option>
-            </Form.Select>
-          </div>
-        </Col>
       </Row>
+      {/* Filter Pills */}
+      <div className="d-flex flex-wrap gap-2 mb-2 mb-md-3">
+        {[
+          { key: 'all',        label: 'All',        icon: 'bi-grid' },
+          { key: 'project',    label: 'Project',    icon: 'bi-folder' },
+          { key: 'internship', label: 'Internship', icon: 'bi-briefcase' },
+          { key: 'academic',   label: 'Academic',   icon: 'bi-mortarboard' },
+          { key: 'KTU',        label: 'KTU',        icon: 'bi-award' },
+          { key: 'FYUG',       label: 'FYUG',       icon: 'bi-journal-bookmark' },
+          
+          { key: 'Diploma',    label: 'Diploma',    icon: 'bi-file-earmark-text' },
+        ].map(({ key, label, icon }) => (
+          <button
+            key={key}
+            onClick={() => setTypeFilter(key)}
+            style={{
+              padding: '4px 12px',
+              borderRadius: '20px',
+              fontSize: '0.78rem',
+              fontWeight: '500',
+              cursor: 'pointer',
+              border: typeFilter === key ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.15)',
+              background: typeFilter === key ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
+              color: typeFilter === key ? '#a5b4fc' : '#94a3b8',
+              transition: 'all 0.15s'
+            }}
+          >
+            <i className={`bi ${icon} me-1`}></i>{label}
+            {key !== 'all' && (
+              <span style={{
+                marginLeft: '5px',
+                background: typeFilter === key ? 'rgba(99,102,241,0.4)' : 'rgba(255,255,255,0.1)',
+                borderRadius: '10px',
+                padding: '1px 6px',
+                fontSize: '0.7rem'
+              }}>
+                {key === 'project' ? students.filter(s => s.category === 'project').length
+                  : key === 'internship' ? students.filter(s => s.category === 'internship').length
+                  : key === 'academic' ? students.filter(s => s.category === 'academic internship').length
+                  : students.filter(s => s.internshipOption === key).length}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
       {/* Students List - Mobile Card View */}
       <div className="d-block d-md-none">
@@ -573,7 +720,7 @@ const SuperadminStudent = () => {
         onHide={() => setShowTypeModal(false)}
         centered
         contentClassName="bg-dark"
-        size="sm"
+        size="md"
       >
         <Modal.Header closeButton className="bg-dark text-white border-secondary py-2">
           <Modal.Title className="fs-6">
@@ -583,7 +730,7 @@ const SuperadminStudent = () => {
         </Modal.Header>
         <Modal.Body className="bg-dark text-white text-center py-3">
           <div className="row g-2">
-            <div className="col-12">
+            <div className="col-md-4 col-12">
               <div 
                 className="card bg-dark border-warning h-100 cursor-pointer"
                 style={{ cursor: 'pointer' }}
@@ -592,11 +739,11 @@ const SuperadminStudent = () => {
                 <div className="card-body text-center py-3">
                   <i className="bi bi-folder text-warning fs-2"></i>
                   <h6 className="mt-2 mb-1">Project</h6>
-                  <p className="text-light opacity-75 mb-0 small">Register for project work</p>
+                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Register for project work</p>
                 </div>
               </div>
             </div>
-            <div className="col-12">
+            <div className="col-md-4 col-12">
               <div 
                 className="card bg-dark border-info h-100 cursor-pointer"
                 style={{ cursor: 'pointer' }}
@@ -605,7 +752,20 @@ const SuperadminStudent = () => {
                 <div className="card-body text-center py-3">
                   <i className="bi bi-briefcase text-info fs-2"></i>
                   <h6 className="mt-2 mb-1">Internship</h6>
-                  <p className="text-light opacity-75 mb-0 small">Register for internship</p>
+                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Register for internship</p>
+                </div>
+              </div>
+            </div>
+            <div className="col-md-4 col-12">
+              <div 
+                className="card bg-dark border-success h-100 cursor-pointer"
+                style={{ cursor: 'pointer' }}
+                onClick={() => handleTypeSelect('academic internship')}
+              >
+                <div className="card-body text-center py-3">
+                  <i className="bi bi-journal-bookmark text-success fs-2"></i>
+                  <h6 className="mt-2 mb-1" style={{ fontSize: '0.85rem' }}>Academic Internship</h6>
+                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Academic group/single internship</p>
                 </div>
               </div>
             </div>
@@ -629,7 +789,7 @@ const SuperadminStudent = () => {
         <Modal.Header closeButton className="bg-dark text-white border-secondary py-2">
           <Modal.Title className="fs-6">
             <i className="bi bi-person-plus me-2"></i>
-            {editingStudent ? 'Edit Student' : `Add New ${selectedType === 'project' ? 'Project' : 'Internship'} Student`}
+            {editingStudent ? 'Edit Student' : `Add New ${selectedType === 'project' ? 'Project' : selectedType === 'academic internship' ? 'Academic Internship' : 'Internship'} Student`}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-dark text-white p-0" style={{maxHeight: '80vh'}}>
@@ -646,6 +806,7 @@ const SuperadminStudent = () => {
           ) : (
             <InternshipForm
               student={editingStudent}
+              category={selectedType}
               onSave={handleAddStudent}
               onCancel={() => {
                 setShowForm(false);
@@ -654,6 +815,37 @@ const SuperadminStudent = () => {
               }}
             />
           )}
+        </Modal.Body>
+      </Modal>
+
+      {/* Payment Modal */}
+      <Modal 
+        show={showPaymentModal} 
+        onHide={() => {
+          setShowPaymentModal(false);
+          setPaymentStudentId('');
+        }}
+        size="lg"
+        centered
+        contentClassName="bg-dark"
+        scrollable
+      >
+        <Modal.Header closeButton className="bg-dark text-white border-secondary py-2">
+          <Modal.Title className="fs-6">
+            <i className="bi bi-credit-card me-2"></i>
+            Make a Payment
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="bg-dark text-white p-0">
+          <Payment 
+            staffData={{ role: 'superadmin' }}
+            initialStudentId={paymentStudentId}
+            onSuccess={() => {
+              setShowPaymentModal(false);
+              setPaymentStudentId('');
+              fetchStudents();
+            }}
+          />
         </Modal.Body>
       </Modal>
     </Container>

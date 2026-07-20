@@ -9,6 +9,7 @@ const groupMemberSchema = new Schema({
     regNumber: { type: String },
     paymentInfo: {
         totalPaid: { type: Number, default: 0 },
+        totalDiscount: { type: Number, default: 0 },
         balance: { type: Number, default: 0 },
         lastPaymentDate: { type: Date }
     }
@@ -31,7 +32,7 @@ const studentSchema = new Schema({
 
     category: {
         type: String,
-        enum: ["internship", "project"],
+        enum: ["internship", "project", "academic internship"],
         required: true,
     },
 
@@ -55,6 +56,7 @@ const studentSchema = new Schema({
     },
     paymentInfo: {
         totalPaid: { type: Number, default: 0 },
+        totalDiscount: { type: Number, default: 0 },
         balance: { type: Number, default: function () { return this.fees; } },
         lastPaymentDate: { type: Date },
     },
@@ -73,12 +75,16 @@ const studentSchema = new Schema({
     qualification: String,
     course: { type: String, trim: true, set: v => v ? v.toUpperCase() : v },
     preferredDuration: String,
-
-    // 🔹 KTU specific fields
+    
+    // Academic Internship fields
+    studentCount: { type: Number, default: 1 },
+    feesPerHead: { type: Number, default: 0 },
+ 
+    // 🔹 KTU specific / general options
     semester: { type: String },
     internshipOption: {
         type: String,
-        enum: ["Diploma", "FYUG", "B.Tech"]
+        enum: ["Diploma", "FYUG", "B.Tech", "KTU", "MCA", "M.Tech", "Others"]
     },
     technologyPreferred: {
         type: String,
@@ -175,6 +181,16 @@ studentSchema.index({
     college: "text", 
     phone: "text",
     examRegistrationNumber: "text"
+});
+
+studentSchema.pre("save", function (next) {
+    if (this.category === "academic internship") {
+        const studentCount = this.studentCount || 1;
+        const feesPerHead = this.feesPerHead || 0;
+        this.fees = studentCount * feesPerHead;
+        this.paymentInfo.balance = Math.max(0, this.fees - (this.paymentInfo.totalPaid || 0) - (this.paymentInfo.totalDiscount || 0));
+    }
+    next();
 });
 
 const Student = model("Student", studentSchema);

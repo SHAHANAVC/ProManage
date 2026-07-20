@@ -1246,6 +1246,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
     department: student?.department || '',
     modeOfCourse: student?.modeOfCourse || '',
     description: student?.description || '',
+    projectStatus: student?.projectStatus || 'not started',
     groupMembers: student?.groupMembers || [
       { name: '', email: '', phone: '', regNumber: '' }
     ]
@@ -1540,10 +1541,16 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
   const handleGroupMemberChange = (index, field, value) => {
     const updatedMembers = [...formData.groupMembers];
     updatedMembers[index][field] = value;
-    setFormData(prev => ({
-      ...prev,
-      groupMembers: updatedMembers
-    }));
+    setFormData(prev => {
+      const nextData = {
+        ...prev,
+        groupMembers: updatedMembers
+      };
+      if (index === 0 && field === 'name') {
+        nextData.leaderName = value;
+      }
+      return nextData;
+    });
   };
 
   const addGroupMember = () => {
@@ -1606,7 +1613,14 @@ if (!member.phone) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setApiError('');
-    console.log(formData,'ppppppppppppp');
+    
+    const finalLeaderName = formData.groupMembers[0]?.name || '';
+    const submissionData = {
+      ...formData,
+      leaderName: finalLeaderName
+    };
+    
+    console.log(submissionData, 'ppppppppppppp');
     
     if (validateForm()) {
       setIsLoading(true);
@@ -1614,9 +1628,9 @@ if (!member.phone) {
         let response;
 
         if (student?._id) {
-          response = await api.put(`/registrations/${student._id}`, formData);
+          response = await api.put(`/registrations/${student._id}`, submissionData);
         } else {
-          response = await api.post('/registrations', formData);
+          response = await api.post('/registrations', submissionData);
         }
 
         console.log(response);
@@ -1650,7 +1664,7 @@ if (!member.phone) {
         institution: '',
         college: '',
         dateOfJoining: '',
-        leaderName:" ",
+        leaderName:'',
         fees: '',
         technology: '',
         projectName: '',
@@ -1871,26 +1885,6 @@ if (!member.phone) {
               )}
             </Form.Group>
           </Col>
-
-{/* leadename */}
-<Col md={6}>
-   <Form.Group>
-              <Form.Label>Leader Name *</Form.Label>
-              <Form.Control
-                type="text"
-                name="leaderName"
-                value={formData.leaderName}
-                onChange={handleChange}
-                isInvalid={!!errors.leaderName}
-                className="bg-dark text-white"
-                placeholder="Enter leader name"
-                disabled={isLoading}
-              />
-              <Form.Control.Feedback type="invalid">
-                {errors.leaderName}
-              </Form.Control.Feedback>
-            </Form.Group>
-</Col>
           {/* Rest of your form fields with disabled={isLoading} added */}
           <Col md={6}>
             <Form.Group>
@@ -2025,12 +2019,34 @@ if (!member.phone) {
                 <option value="">Select Mode</option>
                 <option value="Detailed">Detailed</option>
                 <option value="Fastrack">Fastrack</option>
+                <option value="Ready Made">Ready Made</option>
               </Form.Select>
               <Form.Control.Feedback type="invalid">
                 {errors.modeOfCourse}
               </Form.Control.Feedback>
             </Form.Group>
           </Col>
+
+          {student && (
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Status *</Form.Label>
+                <Form.Select
+                  name="projectStatus"
+                  value={formData.projectStatus}
+                  onChange={handleChange}
+                  className="bg-dark text-white"
+                  disabled={isLoading}
+                >
+                  <option value="not started">Joined</option>
+                  <option value="ongoing">Ongoing</option>
+                  <option value="completed">Completed</option>
+                  <option value="dropped">Dropped</option>
+                  <option value="assigned">Assigned</option>
+                </Form.Select>
+              </Form.Group>
+            </Col>
+          )}
 
           <Col md={12}>
             <Form.Group>

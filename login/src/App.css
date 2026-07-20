@@ -105,7 +105,7 @@ textarea.bg-dark {
 }
 
 .dropdown-menu {
-  background-color: var(--modal-bg) !important;
+  background: var(--modal-bg) !important;
   border-color: var(--card-border) !important;
   z-index: 1090 !important;
 }
@@ -696,4 +696,15 @@ body, html {
 }
 #navigation-dropdown::after {
   color: var(--text-primary) !important;
+}
+
+/* Stats Cards Hover Effect */
+.stats-card {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05) !important;
+}
+
+.stats-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15) !important;
 }

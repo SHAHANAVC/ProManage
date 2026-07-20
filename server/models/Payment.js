@@ -4,7 +4,6 @@ const { Schema, model } = mongoose;
 const paymentSchema = new Schema({
   category: {
     type: String,
-    enum: ["internship", "project"],
     required: true,
   },
   institution: {
@@ -23,6 +22,9 @@ const paymentSchema = new Schema({
   staffname: { type: String, required: true },
   fees: { type: Number },
   balance: { type: Number },
+  discount: { type: Number, default: 0 },
+  discountReason: String,
+  remarks: String,
 
 });
 
