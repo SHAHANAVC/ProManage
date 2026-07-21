@@ -1,0 +1,188 @@
+.premium-bg-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.bg-base-light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #fdfdfd;
+  z-index: -1;
+}
+
+/* Very faint, large floating blobs based on the logo colors */
+.bg-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.15;
+  animation: floatPremiumBlob 25s infinite alternate ease-in-out;
+}
+
+.blob-top {
+  width: 60vw;
+  height: 60vw;
+  background: #5CE1E6; /* Bright cyan */
+  top: -20%;
+  left: -20%;
+  animation-duration: 35s;
+}
+
+.blob-middle {
+  width: 50vw;
+  height: 50vw;
+  background: #2BA1EC; /* Cerulean blue */
+  bottom: -20%;
+  right: -10%;
+  animation-duration: 28s;
+  animation-delay: -5s;
+}
+
+.blob-bottom {
+  width: 40vw;
+  height: 40vw;
+  background: #006798; /* Dark teal */
+  top: 30%;
+  left: 40%;
+  animation-duration: 30s;
+  animation-delay: -12s;
+}
+
+.blob-accent {
+  width: 30vw;
+  height: 30vw;
+  background: #5CE1E6; /* Bright cyan accent */
+  bottom: 10%;
+  left: 10%;
+  animation-duration: 22s;
+  animation-delay: -3s;
+}
+
+@keyframes floatPremiumBlob {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(8vw, -8vh) scale(1.1); }
+  100% { transform: translate(-5vw, 6vh) scale(0.9); }
+}
+
+.particles-network-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+
+/* Glassmorphism Card for KTU Register (Light theme optimized) */
+.glass-card-premium {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(43, 161, 236, 0.2) !important;
+  box-shadow: 0 15px 40px rgba(0, 103, 152, 0.08) !important;
+  border-radius: 24px !important;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+  position: relative;
+  z-index: 5;
+  animation: cardEntrance 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  opacity: 0;
+  transform: translateY(30px) scale(0.95);
+}
+
+@keyframes cardEntrance {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slideInRight 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+/* Premium Form Elements */
+.premium-header {
+  background: linear-gradient(135deg, #2BA1EC 0%, #006798 100%) !important;
+  color: white;
+}
+
+.premium-text-white {
+  color: #ffffff !important;
+}
+
+.premium-input {
+  border: 1.5px solid rgba(43, 161, 236, 0.2) !important;
+  border-radius: 12px !important;
+  padding: 0.75rem 1rem !important;
+  transition: all 0.3s ease !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  backdrop-filter: blur(5px);
+}
+
+.premium-input:focus {
+  border-color: #5CE1E6 !important;
+  box-shadow: 0 0 0 4px rgba(92, 225, 230, 0.15) !important;
+  background: #ffffff !important;
+}
+
+.premium-option-btn {
+  background: white;
+  border: 2px solid rgba(43, 161, 236, 0.2) !important;
+  color: #006798 !important;
+  border-radius: 16px !important;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.premium-option-btn:hover {
+  border-color: #2BA1EC !important;
+  background: linear-gradient(135deg, rgba(92, 225, 230, 0.1) 0%, rgba(43, 161, 236, 0.1) 100%);
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0, 103, 152, 0.1) !important;
+}
+
+.premium-submit-btn {
+  background: linear-gradient(135deg, #2BA1EC 0%, #006798 100%) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 1rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.5px;
+  box-shadow: 0 8px 20px rgba(0, 103, 152, 0.2) !important;
+  transition: all 0.3s ease !important;
+}
+
+.premium-submit-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 25px rgba(0, 103, 152, 0.3) !important;
+  background: linear-gradient(135deg, #5CE1E6 0%, #2BA1EC 100%) !important;
+}
+
+.glass-card-premium:hover {
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 25px 50px rgba(0, 103, 152, 0.15) !important;
+}

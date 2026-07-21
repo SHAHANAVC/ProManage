@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { registerStudent } from "../api/ktuApi";
 import { Container, Card, Form, Button, Row, Col, Alert } from "react-bootstrap";
-import ThemeToggle from "../components/ThemeToggle";
+import PremiumBackground from "../components/PremiumBackground";
 
 // Zod Schema
 const schema = z.object({
@@ -64,7 +64,7 @@ const KTURegister = () => {
     "SREEPATHI PATAMBI", "IHRD KOOTHPARAMBA", "IHRD PINARAY", "IHRD NERUVAMBRAM", "IHRD PATTUVAM",
     "IHRD MANANTHAVADI", "IHRD CHEEMENI", "IHRD MANJESWARAM", "THALIPARAMB ARTS", "OUR COLLEGE",
     "FAROOK COLLEGE", "PROVIDENCE COLLEGE", "DEVAGIRI MEDICAL COLLEGE", "SNDP KOLLAM", "SD SABOO VELLANNOOR",
-    "AWH SPECIAL KALLAI", "SALAFI MEPPAYYUR", "MES VADAKARA", "DAYAPURAM MUKKAM", "MET NADAPURAM",
+    "AWH SPECIAL KALLAI", "SALAFI MEPPAYYUR", "MES VADAKARA", "DAYAPURAM MUKKAM", "MET NADAPURAM", "SAFI College",
     "SN COLLEGE VADAKARA", "BAITHUL IZA NARIKKUNI", "MHES CHERANDATHUR", "JDT VELLIMADUKUNN", "MES MUKKOM",
     "NATIONAL PULIYAV", "DARUL HUDA NADAPURAM", "SILVER ARTS PERAMBRA", "PEE KEY NALLALAM", "MALABAR MOODADI",
     "IHRD NADAPURAM", "IHRD MUKKOM", "IHRD THAMARASSERY", "HI-TECH NADAPURAM", "SMI ARTS & SCIENCE CHOMBALA",
@@ -97,7 +97,7 @@ const KTURegister = () => {
 
   const filteredColleges = useMemo(() => {
     if (!collegeValue) return collegeList;
-    return collegeList.filter(college => 
+    return collegeList.filter(college =>
       college.toLowerCase().includes(collegeValue.toLowerCase())
     );
   }, [collegeValue, collegeList]);
@@ -130,11 +130,10 @@ const KTURegister = () => {
 
   if (successData) {
     return (
-      <Container fluid className="vh-100 d-flex align-items-center justify-content-center p-4" style={{ background: "var(--bg-gradient)", color: "var(--text-primary)" }}>
-        <div style={{ position: 'absolute', top: '20px', right: '20px', zIndex: 10 }}>
-          <ThemeToggle />
-        </div>
-        <Card className="shadow text-center p-4 border-top border-success border-4" style={{ maxWidth: '400px', width: '100%', background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
+      <Container fluid className="vh-100 d-flex align-items-center justify-content-center p-4" style={{ color: "var(--text-primary)" }}>
+        <PremiumBackground />
+        <div className="content-wrapper position-relative z-3 w-100 d-flex align-items-center justify-content-center">
+        <Card className="shadow text-center p-4 border-top border-success border-4 glass-card-premium" style={{ maxWidth: '400px', width: '100%' }}>
           <Card.Body>
             <div className="d-flex justify-content-center mb-3">
               <div className="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '60px', height: '60px' }}>
@@ -143,14 +142,14 @@ const KTURegister = () => {
             </div>
             <Card.Title className="fs-4 fw-bold mb-2">Registration Successful!</Card.Title>
             <Card.Text className="text-muted mb-4">Your application has been submitted successfully.</Card.Text>
-            
+
             <div className="bg-light p-3 rounded mb-4" style={{ background: "var(--input-bg)", color: "var(--input-text)" }}>
               <div className="small text-muted text-uppercase fw-bold">Your Application ID</div>
               <div className="fs-3 font-monospace fw-bold text-primary mt-1">{successData}</div>
             </div>
 
-            <Button 
-              variant="primary" 
+            <Button
+              variant="primary"
               className="w-100 fw-semibold"
               onClick={() => {
                 setSuccessData(null);
@@ -161,24 +160,24 @@ const KTURegister = () => {
             </Button>
           </Card.Body>
         </Card>
+        </div>
       </Container>
     );
   }
 
   return (
-    <Container fluid className="min-vh-100 py-5 px-3" style={{ background: "var(--bg-gradient)", color: "var(--text-primary)" }}>
-      <div style={{ position: 'absolute', top: '20px', right: '20px', zIndex: 10 }}>
-        <ThemeToggle />
-      </div>
+    <Container fluid className="min-vh-100 py-5 px-3" style={{ color: "var(--text-primary)" }}>
+      <PremiumBackground />
+      <div className="content-wrapper position-relative z-3">
       <Row className="justify-content-center">
         <Col xs={12} md={10} lg={8}>
-          <Card className="shadow-sm border-0 rounded-3 overflow-hidden">
-            <div className="bg-primary px-4 py-3 d-flex justify-content-between align-items-center">
-              <h4 className="mb-0 text-white fw-bold"> Internship Registration</h4>
+          <Card className="shadow-lg border-0 rounded-4 overflow-hidden glass-card-premium">
+            <div className="premium-header px-4 py-3 d-flex justify-content-between align-items-center">
+              <h4 className="mb-0 text-white fw-bold premium-text-white"> Internship Registration</h4>
               {internshipOption && (
-                <Button 
-                  variant="link" 
-                  className="text-white text-decoration-none p-0 small"
+                <Button
+                  variant="link"
+                  className="text-white text-decoration-none p-0 small premium-text-white"
                   onClick={() => setInternshipOption("")}
                 >
                   Change Option
@@ -189,37 +188,34 @@ const KTURegister = () => {
             <Card.Body className="p-4 p-md-5">
               {!internshipOption ? (
                 <div className="text-center py-5">
-                  <h5 className="fw-semibold text-dark mb-4">Select your internship option:</h5>
-                  <Row className="justify-content-center g-3">
+                  <h5 className="fw-semibold mb-4">Select your internship option:</h5>
+                  <Row className="justify-content-center g-4">
                     <Col xs={12} sm={4}>
-                      <Button 
-                        variant="outline-primary" 
-                        size="lg" 
-                        className="w-100 py-3 fw-bold"
+                      <button 
+                        className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
                         onClick={() => setInternshipOption("Diploma")}
                       >
+                        <i className="bi bi-award fs-1"></i>
                         Diploma
-                      </Button>
+                      </button>
                     </Col>
                     <Col xs={12} sm={4}>
-                      <Button 
-                        variant="outline-primary" 
-                        size="lg" 
-                        className="w-100 py-3 fw-bold"
+                      <button 
+                        className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
                         onClick={() => setInternshipOption("FYUG")}
                       >
+                        <i className="bi bi-book fs-1"></i>
                         FYUG
-                      </Button>
+                      </button>
                     </Col>
                     <Col xs={12} sm={4}>
-                      <Button 
-                        variant="outline-primary" 
-                        size="lg" 
-                        className="w-100 py-3 fw-bold"
+                      <button 
+                        className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
                         onClick={() => setInternshipOption("B.Tech")}
                       >
+                        <i className="bi bi-laptop fs-1"></i>
                         B.Tech
-                      </Button>
+                      </button>
                     </Col>
                   </Row>
                 </div>
@@ -236,13 +232,13 @@ const KTURegister = () => {
                       {/* Name */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary">Name</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">Name</Form.Label>
                           <Form.Control
                             type="text"
                             {...register("name")}
                             isInvalid={!!errors.name}
                             placeholder="Full Name"
-                            className="bg-light"
+                            className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.name?.message}
@@ -253,13 +249,13 @@ const KTURegister = () => {
                       {/* Mobile */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary">Mobile No</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">Mobile No</Form.Label>
                           <Form.Control
                             type="text"
                             {...register("phone")}
                             isInvalid={!!errors.phone}
                             placeholder="10 digit mobile number"
-                            className="bg-light"
+                            className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.phone?.message}
@@ -270,7 +266,7 @@ const KTURegister = () => {
                       {/* College */}
                       <Col xs={12} md={6}>
                         <Form.Group className="position-relative">
-                          <Form.Label className="small fw-semibold text-secondary">College</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">College</Form.Label>
                           <Form.Control
                             type="text"
                             {...(() => {
@@ -289,7 +285,7 @@ const KTURegister = () => {
                             isInvalid={!!errors.college}
                             placeholder="Type to search or enter manually..."
                             autoComplete="off"
-                            className="bg-light"
+                            className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.college?.message}
@@ -297,13 +293,13 @@ const KTURegister = () => {
 
                           {/* College Dropdown */}
                           {showCollegeDropdown && (
-                            <div 
+                            <div
                               className="position-absolute w-100 bg-white border border-secondary mt-1 rounded shadow-lg z-3"
                               style={{
                                 maxHeight: '200px',
                                 overflowY: 'auto',
-                                scrollbarWidth: 'none',        
-                                msOverflowStyle: 'none',        
+                                scrollbarWidth: 'none',
+                                msOverflowStyle: 'none',
                               }}
                             >
                               {filteredColleges.length > 0 ? (
@@ -333,13 +329,13 @@ const KTURegister = () => {
                       {/* Department */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary">Department</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">Department</Form.Label>
                           <Form.Control
                             type="text"
                             {...register("department")}
                             isInvalid={!!errors.department}
                             placeholder="e.g. Computer Science"
-                            className="bg-light"
+                            className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.department?.message}
@@ -350,13 +346,13 @@ const KTURegister = () => {
                       {/* Semester */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary">Semester</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">Semester</Form.Label>
                           <Form.Control
                             type="text"
                             {...register("semester")}
                             isInvalid={!!errors.semester}
                             placeholder="e.g. S6"
-                            className="bg-light"
+                            className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.semester?.message}
@@ -367,13 +363,13 @@ const KTURegister = () => {
                       {/* Exam Registration Number */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary"> Exam Reg No</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted"> Exam Reg No</Form.Label>
                           <Form.Control
                             type="text"
                             {...register("examRegistrationNumber")}
                             isInvalid={!!errors.examRegistrationNumber}
                             placeholder="Exam Registration Number"
-                            className="bg-light"
+                            className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.examRegistrationNumber?.message}
@@ -384,11 +380,11 @@ const KTURegister = () => {
                       {/* Technology Preferred */}
                       <Col xs={12}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary">Technology Preferred</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">Technology Preferred</Form.Label>
                           <Form.Select
                             {...register("technologyPreferred")}
                             isInvalid={!!errors.technologyPreferred}
-                            className="bg-light"
+                            className="premium-input"
                           >
                             <option value="">Select Technology</option>
                             <option value="AI & Machine Learning">AI & Machine Learning</option>
@@ -413,12 +409,12 @@ const KTURegister = () => {
                       {/* Preferred Date */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary">Preferred Date</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">Preferred Date</Form.Label>
                           <Form.Control
                             type="date"
                             {...register("preferredDate")}
                             isInvalid={!!errors.preferredDate}
-                            className="bg-light"
+                            className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.preferredDate?.message}
@@ -429,7 +425,7 @@ const KTURegister = () => {
                       {/* Laptop Available */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary d-block">Do you have a Laptop?</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted d-block">Do you have a Laptop?</Form.Label>
                           <div className="d-flex gap-4 mt-2">
                             <Form.Check
                               type="radio"
@@ -462,9 +458,7 @@ const KTURegister = () => {
 
                     <Button
                       type="submit"
-                      variant="primary"
-                      size="lg"
-                      className="w-100 fw-bold"
+                      className="premium-submit-btn w-100 text-white mt-3"
                       disabled={isSubmitting}
                     >
                       {isSubmitting ? 'Submitting...' : 'Register'}
@@ -476,6 +470,7 @@ const KTURegister = () => {
           </Card>
         </Col>
       </Row>
+      </div>
     </Container>
   );
 };

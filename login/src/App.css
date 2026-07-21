@@ -54,28 +54,40 @@ a {
 }
 
 /* Override utility classes globally based on theme variables */
-.text-white, h1, h2, h3, h4, h5, h6 {
+.text-white,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   color: var(--text-primary) !important;
 }
+
 .text-light {
   color: var(--text-secondary) !important;
 }
+
 .bg-dark {
   background-color: var(--bg-primary) !important;
 }
+
 .card {
   background-color: var(--card-bg) !important;
   border-color: var(--card-border) !important;
 }
+
 .card.bg-dark {
   background-color: var(--card-bg) !important;
 }
+
 input.bg-dark,
 select.bg-dark,
 textarea.bg-dark {
   background-color: var(--input-bg) !important;
   color: var(--input-text) !important;
 }
+
 .table {
   --bs-table-bg: var(--table-bg) !important;
   --bs-table-color: var(--table-text) !important;
@@ -83,10 +95,12 @@ textarea.bg-dark {
   color: var(--table-text) !important;
   border-color: var(--card-border) !important;
 }
+
 .table th,
 .table td {
   border-color: var(--card-border) !important;
 }
+
 .table-hover tbody tr:hover {
   --bs-table-hover-bg: var(--table-hover) !important;
   --bs-table-hover-color: var(--table-text) !important;
@@ -98,6 +112,7 @@ textarea.bg-dark {
   color: var(--text-primary) !important;
   border-color: rgba(0, 0, 0, 0.25) !important;
 }
+
 [data-theme='light'] .btn-outline-light:hover {
   background-color: rgba(0, 0, 0, 0.05) !important;
   color: var(--text-primary) !important;
@@ -109,9 +124,11 @@ textarea.bg-dark {
   border-color: var(--card-border) !important;
   z-index: 1090 !important;
 }
+
 .dropdown-item {
   color: var(--text-primary) !important;
 }
+
 .dropdown-item:hover {
   background-color: var(--table-hover) !important;
 }
@@ -211,6 +228,7 @@ textarea.bg-dark {
   transition: all 0.3s ease;
   font-family: 'Inter', sans-serif;
 }
+
 .inp2 {
   border: none !important;
   border-radius: 12px 0 0 12px !important;
@@ -222,13 +240,15 @@ textarea.bg-dark {
   font-family: 'Inter', sans-serif;
 }
 
-.inp1:focus, .inp2:focus {
+.inp1:focus,
+.inp2:focus {
   outline: none !important;
   box-shadow: 0 0 20px rgba(102, 126, 234, 0.25) !important;
   color: var(--input-text) !important;
 }
 
-.inp1::placeholder, .inp2::placeholder {
+.inp1::placeholder,
+.inp2::placeholder {
   color: var(--text-secondary) !important;
   opacity: 0.8;
 }
@@ -289,11 +309,11 @@ textarea.bg-dark {
   .custom-card {
     margin: 0 15px;
   }
-  
+
   .card-body {
     padding: 2rem !important;
   }
-  
+
   .logo-text {
     font-size: 2rem;
   }
@@ -347,17 +367,45 @@ textarea.bg-dark {
   background: rgba(255, 255, 255, 0.1) !important;
 }
 
-.bg-primary { background: rgba(102, 126, 234, 0.2) !important; }
-.bg-success { background: rgba(40, 167, 69, 0.2) !important; }
-.bg-warning { background: rgba(255, 193, 7, 0.2) !important; }
-.bg-info { background: rgba(23, 162, 184, 0.2) !important; }
-.bg-danger { background: rgba(220, 53, 69, 0.2) !important; }
+.bg-primary {
+  background: rgba(102, 126, 234, 0.2) !important;
+}
 
-.text-primary { color: #667eea !important; }
-.text-success { color: #28a745 !important; }
-.text-warning { color: #ffc107 !important; }
-.text-info { color: #17a2b8 !important; }
-.text-danger { color: #dc3545 !important; }
+.bg-success {
+  background: rgba(40, 167, 69, 0.2) !important;
+}
+
+.bg-warning {
+  background: rgba(255, 193, 7, 0.2) !important;
+}
+
+.bg-info {
+  background: rgba(23, 162, 184, 0.2) !important;
+}
+
+.bg-danger {
+  background: rgba(220, 53, 69, 0.2) !important;
+}
+
+.text-primary {
+  color: #667eea !important;
+}
+
+.text-success {
+  color: #28a745 !important;
+}
+
+.text-warning {
+  color: #ffc107 !important;
+}
+
+.text-info {
+  color: #17a2b8 !important;
+}
+
+.text-danger {
+  color: #dc3545 !important;
+}
 
 .sidebar-link {
   transition: all 0.3s ease;
@@ -453,7 +501,7 @@ textarea.bg-dark {
   .custom-card {
     margin: 0 10px;
   }
-  
+
   .card-body {
     padding: 1.5rem !important;
   }
@@ -518,6 +566,7 @@ textarea.bg-dark {
 :root {
   --close-btn-invert: 1;
 }
+
 [data-theme='light'] {
   --close-btn-invert: 0;
 }
@@ -540,7 +589,7 @@ textarea.bg-dark {
   .payment-card .card-body {
     padding: 1.5rem !important;
   }
-  
+
   .payment-card .row {
     margin-bottom: 1rem !important;
   }
@@ -577,11 +626,15 @@ textarea.bg-dark {
 }
 
 .hide-scrollbar::-webkit-scrollbar {
-  display: none; /* Chrome, Safari */
+  display: none;
+  /* Chrome, Safari */
 }
+
 .hide-scrollbar {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+  /* IE and Edge */
+  scrollbar-width: none;
+  /* Firefox */
 }
 
 /* Payment Modal Styling */
@@ -612,6 +665,7 @@ textarea.bg-dark {
 .payment-modal .modal-body::-webkit-scrollbar {
   width: 6px;
 }
+
 .payment-modal .modal-body::-webkit-scrollbar-thumb {
   background-color: var(--card-border);
   border-radius: 10px;
@@ -619,10 +673,11 @@ textarea.bg-dark {
 
 .custom-input::placeholder {
   color: var(--text-secondary) !important;
-  opacity: 0.8; 
+  opacity: 0.8;
 }
 
-body, html {
+body,
+html {
   background-color: var(--bg-primary);
   background-image: var(--bg-gradient);
   background-attachment: fixed;
@@ -656,26 +711,32 @@ body, html {
   background-color: #4f46e5 !important;
   color: #ffffff !important;
 }
+
 .badge.bg-success {
   background-color: #10b981 !important;
   color: #ffffff !important;
 }
+
 .badge.bg-warning {
   background-color: #ffc107 !important;
   color: #212529 !important;
 }
+
 .badge.bg-danger {
   background-color: #ef4444 !important;
   color: #ffffff !important;
 }
+
 .badge.bg-info {
   background-color: #3b82f6 !important;
   color: #ffffff !important;
 }
+
 .badge.bg-secondary {
   background-color: #6c757d !important;
   color: #ffffff !important;
 }
+
 .badge.bg-light {
   background-color: var(--table-hover) !important;
   color: var(--text-primary) !important;
@@ -688,12 +749,14 @@ body, html {
   background-color: var(--nav-bg) !important;
   border: 1px solid var(--card-border) !important;
 }
+
 #navigation-dropdown:hover,
 #navigation-dropdown:focus,
 #navigation-dropdown:active {
   background-color: var(--table-hover) !important;
   color: var(--text-primary) !important;
 }
+
 #navigation-dropdown::after {
   color: var(--text-primary) !important;
 }
@@ -708,3 +771,24 @@ body, html {
   transform: translateY(-5px);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15) !important;
 }
+
+.animated-bg {
+  background: var(--bg-gradient);
+  background-size: 300% 300%;
+  animation: gradientAnimation 12s ease infinite;
+}
+
+@keyframes gradientAnimation {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
