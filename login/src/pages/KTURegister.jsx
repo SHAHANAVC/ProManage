@@ -174,7 +174,7 @@ const KTURegister = () => {
         <Col xs={12} md={10} lg={8}>
           <Card className="shadow-sm border-0 rounded-3 overflow-hidden">
             <div className="bg-primary px-4 py-3 d-flex justify-content-between align-items-center">
-              <h4 className="mb-0 text-white fw-bold">KTU Internship Registration</h4>
+              <h4 className="mb-0 text-white fw-bold"> Internship Registration</h4>
               {internshipOption && (
                 <Button 
                   variant="link" 
@@ -367,7 +367,7 @@ const KTURegister = () => {
                       {/* Exam Registration Number */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-secondary">KTU Exam Reg No</Form.Label>
+                          <Form.Label className="small fw-semibold text-secondary"> Exam Reg No</Form.Label>
                           <Form.Control
                             type="text"
                             {...register("examRegistrationNumber")}
