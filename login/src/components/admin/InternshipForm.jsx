@@ -130,6 +130,8 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
     "Government Polytechnic College Shoranur",
     "Government Polytechnic College Kozhikode",
     "SAFI College",
+    "KGPTC",
+    "VEDAVYASA COLLEGE KARADPARAMBA",
     "Other"
   ], []);
 

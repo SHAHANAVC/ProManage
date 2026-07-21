@@ -503,9 +503,9 @@ const SuperadminStudent = () => {
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {students.filter(s => s.internshipOption === 'B.Tech').length}
+                    {students.filter(s => s.internshipOption === 'Diploma').length}
                   </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>B.Tech Students</small>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>DIPLOMA Students</small>
                 </div>
                 <i className="bi bi-laptop fs-4" style={{color: '#10b981'}}></i>
               </div>

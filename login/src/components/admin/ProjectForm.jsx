@@ -1487,6 +1487,9 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
       "IHRD NATTIKA",
       "IHRD KODUNGALLUR",
       "IHRD CHELAKKARA",
+      "SAFI College",
+      "KGPTC ",
+      "VEDAVYASA COLLEGE KARADPARAMBA",
     "Other"
   ], []);
 
