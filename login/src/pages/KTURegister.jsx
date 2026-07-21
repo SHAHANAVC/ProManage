@@ -458,7 +458,7 @@ const KTURegister = () => {
 
                     <Button
                       type="submit"
-                      className="premium-submit-btn w-100 text-white mt-3"
+                      className="premium-submit-btn w-100 text-white mt-3 premium-text-white"
                       disabled={isSubmitting}
                     >
                       {isSubmitting ? 'Submitting...' : 'Register'}
