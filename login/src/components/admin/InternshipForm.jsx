@@ -1005,7 +1005,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
                   className="bg-dark text-white border-secondary"
                   disabled={isLoading}
                 >
-                  <option value="not started">Joined</option>
+                  <option value="Joined">Joined</option>
                   <option value="ongoing">Ongoing</option>
                   <option value="completed">Completed</option>
                   <option value="dropped">Dropped</option>

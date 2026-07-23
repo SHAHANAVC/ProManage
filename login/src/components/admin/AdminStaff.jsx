@@ -5,11 +5,13 @@ import {
 } from 'react-bootstrap';
 import StaffRegistrationForm from './StaffRegistraionForm'; // Adjust import path as needed
 import StaffRegistration from '../StaffRegistration';
-import api from '../../api';
+import api, { fetcher } from '../../api';
+import useSWR from 'swr';
 import { SkeletonTableRows } from './SkeletonLoader';
 
 const AdminStaff = () => {
-  const [staffMembers, setStaffMembers] = useState([]);
+  const { data: staffData, mutate: mutateStaff, isLoading: loading } = useSWR('/staff/all', fetcher);
+  const staffMembers = staffData?.staff || staffData || [];
   const [filteredStaff, setFilteredStaff] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
@@ -23,7 +25,6 @@ const AdminStaff = () => {
   const [itemsPerPage] = useState(8);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
-  const [loading, setLoading] = useState(true);
 
   // Departments, designations, qualifications arrays
   const departments = [
@@ -156,19 +157,7 @@ const AdminStaff = () => {
   };
 
 
-  useEffect(()=>{fetchStaffs()},[])
-
-  const fetchStaffs = async () => {
-    try {
-      setLoading(true);
-      const reqres = await api.get('/staff/all');
-      setStaffMembers(reqres.data.staff);
-    } catch(e) {
-      console.log(e);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const fetchStaffs = () => mutateStaff();
 
 
 
@@ -378,10 +367,10 @@ const AdminStaff = () => {
                       >
                         <td className="border-secondary">
                           <div>
-                            <strong className="text-white d-block text-uppercase">{staff.name}</strong>
+                            <strong className="text-white d-block text-capitalize">{staff.name}</strong>
                             <small className="text-light opacity-75 d-block">{staff.phone}</small>
                             <small className="text-light opacity-75 d-block d-md-none">{staff.department}</small>
-                            <small className="text-light opacity-75 d-block d-sm-none text-uppercase">{staff.designation}</small>
+                            <small className="text-light opacity-75 d-block d-sm-none text-capitalize">{staff.designation}</small>
                           </div>
                         </td>
                         <td className="border-secondary d-none d-md-table-cell">
@@ -389,7 +378,7 @@ const AdminStaff = () => {
                             {staff.department}
                           </Badge>
                         </td>
-                        <td className="border-secondary d-none d-sm-table-cell text-uppercase">{staff.designation}</td>
+                        <td className="border-secondary d-none d-sm-table-cell text-capitalize">{staff.designation}</td>
                         <td className="border-secondary d-none d-lg-table-cell">{staff.qualification}</td>
                         <td className="border-secondary d-none d-sm-table-cell text-light">
                           {staff.dateOfJoining && !isNaN(Date.parse(staff.dateOfJoining)) ? new Date(staff.dateOfJoining).toLocaleDateString() : 'N/A'}

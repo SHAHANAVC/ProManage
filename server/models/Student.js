@@ -124,7 +124,7 @@ const studentSchema = new Schema({
     technology: { type: String, trim: true, set: v => v ? v.toUpperCase() : v },
     projectStatus: {
         type: String,
-        default: "not started",
+        default: "Joined",
     },
     leaderName: {
         type: String,

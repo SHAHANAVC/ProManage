@@ -1,0 +1,227 @@
+import React, { useState, useEffect } from "react";
+import {
+  Container,
+  Row,
+  Col,
+  Button,
+  Navbar,
+  Nav,
+  Form,
+  InputGroup,
+  Dropdown,
+  Offcanvas,
+} from "react-bootstrap";
+import Adminstudent from "../admin/Adminstudent";
+import PaymentView from "../admin/ViewPayment";
+import KTUInternshipList from '../admin/KTUInternshipList';
+import Profile from "../admin/Profile";
+import Staffdash from "../staffs/Staffdash";
+import StaffTasks from "../staffs/StaffTasks";
+import { useAuth } from "../../context/AuthContext";
+import ThemeToggle from '../ThemeToggle';
+import AssignedClients from "../staffs/AssignedClients";
+
+function Administrative() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activePage, setActivePage] = useState(() => {
+    return localStorage.getItem("administrativeActivePage") || "dashboard";
+  });
+  const { auth, logout } = useAuth();
+
+  // Safe data handling
+  const userData = auth.user;
+  const userName = userData?.name || 'Administrative';
+  const userInitial = userName.charAt(0).toUpperCase();
+
+  // Show loading while auth is checking
+  if (auth.loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center" style={{ 
+        height: '100vh', 
+        background: "linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 50%, #2d2d2d 100%)" 
+      }}>
+        <div className="text-white text-center">
+          <div className="spinner-border text-primary mb-3"></div>
+          <p>Loading Administrative Panel...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If no user, show message
+  if (!auth.user) {
+    return (
+      <div className="d-flex justify-content-center align-items-center" style={{ 
+        height: '100vh', 
+        background: "linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 50%, #2d2d2d 100%)" 
+      }}>
+        <div className="text-white text-center">
+          <h3>Please login to access Administrative Panel</h3>
+          <Button 
+            variant="primary" 
+            onClick={() => window.location.href = '/'}
+            className="mt-3"
+          >
+            Go to Login
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const renderPage = () => {
+    switch (activePage) {
+      case "dashboard":
+        return <Staffdash staffData={userData} onNavigate={handleNavigation} />;
+      case "adminstudent": 
+        return <Adminstudent userData={userData}/>;
+      case "payment":
+        return <PaymentView staffData={userData}/>;
+      case "ktuinternship":
+        return <KTUInternshipList userData={userData}/>;
+      case "tasks":
+        return <StaffTasks userData={userData} />;
+      case "clients":
+        return <AssignedClients userData={userData} />;
+      case "settings":
+        return <Profile staffData={userData} />;
+      default:
+        return <Staffdash staffData={userData} onNavigate={handleNavigation} />;
+    }
+  };
+
+  const handleNavigation = (pageName) => {
+    const pageKey = pageName.toLowerCase();
+    setActivePage(pageKey);
+    localStorage.setItem("administrativeActivePage", pageKey);
+    if (window.innerWidth < 992) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    localStorage.removeItem("administrativeActivePage");
+  };
+
+  const menuItems = [
+    { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
+    { key: "adminstudent", label: "Student", icon: "people" },
+    { key: "payment", label: "Payment", icon: "credit-card" }, 
+    { key: "ktuinternship", label: "Internships", icon: "mortarboard" },
+    { key: "tasks", label: "Tasks", icon: "check-square" },
+    { key: "clients", label: "Clients", icon: "building" },
+    { key: "settings", label: "Profile", icon: "person" },
+  ];
+
+  return (
+    <div className="d-flex" style={{
+      minHeight: "100vh",
+      fontFamily: "'Inter', sans-serif",
+      background: "var(--bg-gradient)",
+      color: "var(--text-primary)"
+    }}>
+      {/* Sidebar */}
+      <Offcanvas 
+        show={sidebarOpen}
+        onHide={() => setSidebarOpen(false)}
+        responsive="lg"
+        style={{
+          width: "300px",
+          background: "var(--sidebar-bg)",
+          backdropFilter: "blur(20px)",
+          borderRight: "1px solid var(--sidebar-border)",
+          zIndex: 1045,
+        }}
+      >
+        <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
+          <h3 className="mb-0 fw-bolder">Administrative</h3>
+          <button className="buttons d-lg-none p-2 text-white" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
+            <i className="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <Nav className="flex-column p-3">
+          {menuItems.map((item) => (
+            <div key={item.key} className="sidebar-link mb-2">
+              <Nav.Link href="#" className={`text-white d-flex align-items-center gap-2 py-2 px-3 rounded ${activePage === item.key ? "active-nav-link" : ""}`} onClick={(e) => { e.preventDefault(); handleNavigation(item.key); }} >
+                <i className={`bi bi-${item.icon}`}></i>
+                {item.label}
+              </Nav.Link>
+            </div>
+          ))}
+          <div className="mt-4 pt-3 border-top border-secondary">
+            <div className="sidebar-link">
+              <Nav.Link href="#" className="text-white d-flex align-items-center gap-2 py-2 px-3 rounded" onClick={handleLogout}>
+                <i className="bi bi-box-arrow-right me-2"></i>
+                Logout
+              </Nav.Link>
+            </div>
+          </div>
+        </Nav>
+      </Offcanvas>
+
+      {/* Main Content */}
+      <div className="flex-grow-1 d-flex flex-column" style={{ width: "100%", overflowX: "hidden" }}>
+        <Navbar style={{
+          background: "var(--nav-bg)",
+          backdropFilter: "blur(20px)",
+          borderBottom: "1px solid var(--nav-border)",
+          position: "relative",
+          zIndex: 1030,
+        }}>
+          <Container fluid>
+            {/* Mobile Header Nav */}
+            <div className="d-flex align-items-center justify-content-between w-100 d-lg-none">
+              <div className="d-flex align-items-center">
+                <button className="buttons2 me-3" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(!sidebarOpen)}>
+                  <i className="bi bi-list" style={{ fontSize: "1.5rem", color: "var(--text-primary)" }}></i>
+                </button>
+                <Navbar.Brand href="#" style={{ color: "var(--text-primary)" }}>
+                  <h5 className="mb-0 text-capitalize">{activePage}</h5>
+                </Navbar.Brand>
+              </div>
+              <ThemeToggle />
+            </div>
+
+            <Form className="d-none d-lg-flex me-auto">
+              <InputGroup style={{ width: "300px" }}>
+                <Form.Control type="search" placeholder="Search..." className="search-input" />
+                <Button variant="outline-secondary" style={{ border: "1px solid var(--card-border)" }}>
+                  <i className="bi bi-search"></i>
+                </Button>
+              </InputGroup>
+            </Form>
+
+            <div className="d-none d-lg-flex align-items-center">
+              <ThemeToggle className="me-3" />
+              <Dropdown align="end">
+                <Dropdown.Toggle variant="outline-light" id="dropdown-user" className="d-flex align-items-center ms-2">
+                  <div className="rounded-circle d-flex align-items-center justify-content-center me-3" style={{ width: '40px', height: '40px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', fontSize: '1.5rem', fontWeight: '600', color: 'white' }}>
+                    {userInitial}
+                  </div>
+                  <span>{userName}</span>
+                </Dropdown.Toggle>
+                <Dropdown.Menu className="custom-dropdown">
+                  <Dropdown.Item href="#" onClick={(e) => { e.preventDefault(); handleNavigation("settings"); }} className="text-dark">
+                    <i className="bi bi-person me-2"></i>Profile
+                  </Dropdown.Item>
+                  <Dropdown.Divider />
+                  <Dropdown.Item onClick={handleLogout} className="text-dark">
+                    <i className="bi bi-box-arrow-right me-2"></i>Logout
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown>
+            </div>
+          </Container>
+        </Navbar>
+
+        <div className="flex-grow-1 p-3" style={{ overflowY: "auto", maxHeight: "calc(100vh - 76px)" }}>
+          {renderPage()}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default Administrative;

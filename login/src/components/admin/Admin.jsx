@@ -10,6 +10,7 @@ import {
   Form,
   InputGroup,
   Dropdown,
+  Offcanvas,
 } from "react-bootstrap";
 import Admindash from "./Admindash";
 import Adminstudent from "./Adminstudent";
@@ -22,6 +23,7 @@ import ViewTasks from "./ViewTasks";
 import CertificateGeneration from './CertificateGeneration'
 import KTUInternshipList from './KTUInternshipList';
 import ThemeToggle from '../ThemeToggle';
+import ClientList from './ClientList';
 
 function Admin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -91,6 +93,8 @@ function Admin() {
         return <CertificateGeneration/>
       case "ktuinternship":
         return <KTUInternshipList />;
+      case "clients":
+        return <ClientList />;
       default:
         return <Admindash />;
     }
@@ -118,6 +122,7 @@ function Admin() {
     { key: "payment", label: "Payment", icon: "credit-card" }, 
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
+    { key: "clients", label: "Clients", icon: "building" },
     { key: "settings", label: "Profile", icon: "person" },
     { key: "certificate", label: "Certificate", icon: "person" },
 
@@ -131,18 +136,21 @@ function Admin() {
       color: "var(--text-primary)"
     }}>
       {/* Sidebar */}
-      <div className={`d-lg-block ${sidebarOpen ? "d-block" : "d-none"}`} style={{
-        width: "300px",
-        position: sidebarOpen ? "fixed" : "static",
-        height: sidebarOpen ? "100vh" : "auto",
-        background: "var(--sidebar-bg)",
-        backdropFilter: "blur(20px)",
-        borderRight: "1px solid var(--sidebar-border)",
-        zIndex: 1000,
-      }}>
+      <Offcanvas 
+        show={sidebarOpen}
+        onHide={() => setSidebarOpen(false)}
+        responsive="lg"
+        style={{
+          width: "300px",
+          background: "var(--sidebar-bg)",
+          backdropFilter: "blur(20px)",
+          borderRight: "1px solid var(--sidebar-border)",
+          zIndex: 1045,
+        }}
+      >
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
           <h3 className="mb-0 fw-bolder">Admin Panel</h3>
-          <button className="buttons d-lg-none p-2" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
+          <button className="buttons d-lg-none p-2 text-white" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
             <i className="bi bi-x-lg"></i>
           </button>
         </div>
@@ -165,10 +173,10 @@ function Admin() {
             </div>
           </div>
         </Nav>
-      </div>
+      </Offcanvas>
 
       {/* Main Content */}
-      <div className="flex-grow-1 d-flex flex-column" style={{ marginLeft: sidebarOpen ? "300px" : "0" }}>
+      <div className="flex-grow-1 d-flex flex-column" style={{ width: "100%", overflowX: "hidden" }}>
         <Navbar style={{
           background: "var(--nav-bg)",
           backdropFilter: "blur(20px)",
@@ -190,16 +198,9 @@ function Admin() {
               <ThemeToggle />
             </div>
 
-            <Form className="d-none d-lg-flex me-auto">
-              <InputGroup style={{ width: "300px" }}>
-                <Form.Control type="search" placeholder="Search..." className="search-input" />
-                <Button variant="outline-secondary" style={{ border: "1px solid var(--card-border)" }}>
-                  <i className="bi bi-search"></i>
-                </Button>
-              </InputGroup>
-            </Form>
 
-            <div className="d-none d-lg-flex align-items-center">
+
+            <div className="d-none d-lg-flex align-items-center ms-auto">
               <ThemeToggle className="me-3" />
               <Dropdown align="end">
                 <Dropdown.Toggle variant="outline-light" id="dropdown-user" className="d-flex align-items-center ms-2">

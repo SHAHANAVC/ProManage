@@ -13,10 +13,10 @@ const router = express.Router();
 
 // Middleware to check if user is admin or superadmin
 const requireAdminOrSuperAdmin = (req, res, next) => {
-    if (req.user && (req.user.role === "admin" || req.user.role === "superAdmin" || req.user.role === "superadmin")) {
+    if (req.user && (req.user.role === "admin" || req.user.role === "superAdmin" || req.user.role === "superadmin" || req.user.role === "administrative")) {
         next();
     } else {
-        res.status(403).json({ message: "Access denied. Requires admin or superadmin role." });
+        res.status(403).json({ message: "Access denied. Requires admin, superadmin, or administrative role." });
     }
 };
 

@@ -47,7 +47,7 @@ const staffSchema = new Schema({
   },
   role: {
     type: String,
-    enum: ["superAdmin", "admin", "staff",'teamlead'],
+    enum: ["superAdmin", "admin", "staff",'teamlead', 'administrative'],
     default: "staff",
   },
   department: {

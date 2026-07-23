@@ -38,7 +38,7 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
     'Professional Certification'
   ];
 
-  const roles = ['staff', 'admin', 'teamlead'];
+  const roles = ['staff', 'admin', 'teamlead', 'administrative'];
 
   // Initialize form data when staff prop changes (for edit mode)
   useEffect(() => {

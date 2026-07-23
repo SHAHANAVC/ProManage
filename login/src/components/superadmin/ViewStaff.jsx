@@ -40,7 +40,7 @@ const ViewStaff = () => {
 
   const departments = ['Technical', 'Marketing'];
   const statusOptions = ['active', 'probation', 'resigned'];
-  const roleOptions = ['staff', 'admin','teamlead'];
+  const roleOptions = ['staff', 'admin','teamlead', 'administrative'];
 
   // Get current user role from localStorage or context
   // const currentUserRole = localStorage.getItem('userData') || 'admin';
@@ -228,6 +228,7 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
       case 'admin': return 'warning';
       case 'teamlead': return 'warning';
       case 'staff': return 'info';
+      case 'administrative': return 'primary';
       default: return 'secondary';
     }
   };

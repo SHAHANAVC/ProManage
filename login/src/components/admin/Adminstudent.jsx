@@ -6,7 +6,8 @@ import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Drop
 import { useNavigate } from 'react-router-dom';
 import ProjectForm from './ProjectForm';
 import InternshipForm from './InternshipForm';
-import api from '../../api';
+import api, { fetcher } from '../../api';
+import useSWR from 'swr';
 import Payment from './Payment';
 
 const getStatusBadge = (status) => {
@@ -51,13 +52,14 @@ const getStatusBadge = (status) => {
         fontWeight: '600'
       }}
     >
-      {statusLower === 'not started' ? 'Joined' : (status || 'Joined')}
+      {status || 'Joined'}
     </span>
   );
 };
 
-const Adminstudent = () => {
-  const [students, setStudents] = useState([]);
+const Adminstudent = ({ userData }) => {
+  const { data: studentsData, mutate: mutateStudents } = useSWR('/registrations', fetcher);
+  const students = studentsData?.data || [];
   const [showForm, setShowForm] = useState(false);
   const [showTypeModal, setShowTypeModal] = useState(false);
   const [selectedType, setSelectedType] = useState('');
@@ -83,17 +85,8 @@ const Adminstudent = () => {
   });
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchStudents();
-  }, []);
-
   const fetchStudents = async () => {
-    try {
-      const response = await api.get('/registrations')
-      setStudents(response.data.data);
-    } catch (error) {
-      console.error('Error fetching students:', error);
-    }
+    mutateStudents();
   };
 
   // Filter students based on search and type filter
@@ -124,19 +117,8 @@ const Adminstudent = () => {
   });
 
   const handleAddStudent = async (studentData) => {
-    if (editingStudent) {
-      setStudents(students.map(s => 
-        s.id === editingStudent.id ? { ...studentData, id: editingStudent.id } : s
-      ));
-    } else {
-      const newStudent = {
-        ...studentData,
-        id: Date.now().toString(),
-        category: selectedType,
-        name: selectedType === 'project' ? studentData.groupMembers?.[0]?.name : studentData.name
-      };
-      setStudents([...students, newStudent]);
-    }
+    // Handled by API calls within forms
+    // Just re-fetch afterwards
     setShowForm(false);
     setShowTypeModal(false);
     setEditingStudent(null);
@@ -150,8 +132,10 @@ const Adminstudent = () => {
     setShowForm(true);
   };
 
-  const handleDelete = (id) => {
-    setStudents(students.filter(s => s.id !== id));
+  const handleDelete = async (id) => {
+    // Optimistic UI update could go here, for now just refetch after delete
+    // setStudents(students.filter(s => s.id !== id));
+    // Needs API call
   };
 
   const handleAddNewStudent = () => {
@@ -314,7 +298,7 @@ const fetchData = async ()=>{
             <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
               {student.category === 'project' ? 'Technology' : 'Technology'}:
             </small>
-            <div className="fw-bold text-truncate" style={{fontSize: '0.8rem'}}>
+            <div className="fw-bold text-truncate text-capitalize" style={{fontSize: '0.8rem'}}>
               {student.category === 'project' ? student.technology : student.course}
             </div>
           </div>
@@ -323,11 +307,11 @@ const fetchData = async ()=>{
           <div className="row g-1 mb-2">
             <Col xs={6}>
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Institute</small>
-              <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.institution}</div>
+              <div className="text-truncate text-capitalize" style={{fontSize: '0.75rem'}}>{student.institution}</div>
             </Col>
             <Col xs={6}>
               <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>College</small>
-              <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.college}</div>
+              <div className="text-truncate text-capitalize" style={{fontSize: '0.75rem'}}>{student.college}</div>
             </Col>
           </div>
 
@@ -367,27 +351,31 @@ const fetchData = async ()=>{
             <i className="bi bi-eye"></i>
             <span className="d-none d-xs-inline">View</span>
           </Button>
-          <Button
-            variant="outline-light"
-            size="sm"
-            onClick={() => handleEdit(student)}
-            className="flex-fill d-flex align-items-center justify-content-center gap-1"
-            style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
-          >
-            <i className="bi bi-pencil"></i>
-            <span className="d-none d-xs-inline">Edit</span>
-          </Button>
-          <Button
-            variant="outline-success"
-            size="sm"
-            onClick={() => handleMakePayment(student)}
-            className="flex-fill d-flex align-items-center justify-content-center gap-1"
-            style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
-            title="Make a Payment"
-          >
-            <i className="bi bi-credit-card"></i>
-            <span className="d-none d-xs-inline">Pay</span>
-          </Button>
+          {userData?.role !== 'administrative' && (
+            <>
+              <Button
+                variant="outline-light"
+                size="sm"
+                onClick={() => handleEdit(student)}
+                className="flex-fill d-flex align-items-center justify-content-center gap-1"
+                style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
+              >
+                <i className="bi bi-pencil"></i>
+                <span className="d-none d-xs-inline">Edit</span>
+              </Button>
+              <Button
+                variant="outline-success"
+                size="sm"
+                onClick={() => handleMakePayment(student)}
+                className="flex-fill d-flex align-items-center justify-content-center gap-1"
+                style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
+                title="Make a Payment"
+              >
+                <i className="bi bi-credit-card"></i>
+                <span className="d-none d-xs-inline">Pay</span>
+              </Button>
+            </>
+          )}
           {/* <Button
             variant="outline-danger"
             size="sm"
@@ -425,7 +413,7 @@ const fetchData = async ()=>{
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={() => handleViewDetails(student)}>
           <div className="d-flex align-items-center">
             <div className="min-w-0">
-              <div className="fw-bold text-truncate small">
+              <div className="fw-bold text-truncate small text-capitalize">
                 {student.category === 'internship' || student.category === 'academic internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
               </div>
               {student.category === 'project' && (
@@ -448,7 +436,7 @@ const fetchData = async ()=>{
           <div className="text-truncate text-uppercase" style={{maxWidth: '150px'}}>{student.institution}</div>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-          <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college || student.qualification}</div>
+          <div className="text-truncate text-capitalize" style={{maxWidth: '120px'}}>{student.college || student.qualification}</div>
         </td>
         {/* <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-md-table-cell">
           <span className="small">{student.dateOfJoining}</span>
@@ -457,7 +445,7 @@ const fetchData = async ()=>{
           <span className="small text-uppercase">{student.modeOfCourse}</span>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-          <div className="text-truncate small" style={{maxWidth: '120px'}}>
+          <div className="text-truncate small text-capitalize" style={{maxWidth: '120px'}}>
             {student.category === 'project' ? student.technology : student.course}
           </div>
         </td>
@@ -485,7 +473,7 @@ const fetchData = async ()=>{
 
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
         <div className="d-flex gap-1 flex-nowrap">
-          {/* <Button
+          <Button
             variant="outline-info"
             size="sm"
             onClick={() => handleViewDetails(student)}
@@ -494,31 +482,34 @@ const fetchData = async ()=>{
             style={{width: '32px', height: '32px'}}
           >
             <i className="bi bi-eye"></i>
-          </Button> */}
-          <Button
-            variant="outline-light"
-            size="sm"
-            onClick={() => handleEdit(student)}
-            title="Edit"
-            className="d-flex align-items-center justify-content-center"
-            style={{width: '32px', height: '32px'}}
-          >
-            <i className="bi bi-pencil"></i>
           </Button>
-          <Button
-            variant="outline-success"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleMakePayment(student);
-            }}
-            title="Make a Payment"
-            className="d-flex align-items-center justify-content-center"
-            style={{width: '32px', height: '32px'}}
-          >
-            <i className="bi bi-credit-card"></i>
-          </Button>
-
+          {userData?.role !== 'administrative' && (
+            <>
+              <Button
+                variant="outline-light"
+                size="sm"
+                onClick={() => handleEdit(student)}
+                title="Edit"
+                className="d-flex align-items-center justify-content-center"
+                style={{width: '32px', height: '32px'}}
+              >
+                <i className="bi bi-pencil"></i>
+              </Button>
+              <Button
+                variant="outline-success"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleMakePayment(student);
+                }}
+                title="Make a Payment"
+                className="d-flex align-items-center justify-content-center"
+                style={{width: '32px', height: '32px'}}
+              >
+                <i className="bi bi-credit-card"></i>
+              </Button>
+            </>
+          )}
         </div>
       </td>
     </tr>
@@ -676,22 +667,7 @@ const fetchData = async ()=>{
             </Card.Body>
           </Card>
         </Col>
-        {/* Others */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(251, 191, 36, 0.35)'}}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {students.filter(s => s.internshipOption && !['KTU','FYUG','Diploma'].includes(s.internshipOption)).length}
-                  </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Others</small>
-                </div>
-                <i className="bi bi-three-dots fs-4" style={{color: '#fbbf24'}}></i>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
+
       </Row>
 
 
@@ -822,21 +798,20 @@ const fetchData = async ()=>{
                 ) : (
                   <div className="table-responsive" style={{maxHeight: 'calc(100vh - 300px)', overflowY: 'auto'}}>
                     <Table hover variant="dark" className="mb-0" style={{border: 'none', fontSize: '0.875rem'}}>
-                      <thead style={{position: 'sticky', top: 0, zIndex: 1, background: '#212529'}}>
+                      <thead style={{position: 'sticky', top: 0, zIndex: 1}} className="table-dark">
                         <tr>
-                          <th className="border-secondary bg-dark py-2 small text-center" style={{width: '50px'}}>#</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Form ID</th>
-                          <th className="border-secondary bg-dark py-2 small">Name</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-xl-table-cell">Institute</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">College</th>
-                          {/* <th className="border-secondary bg-dark py-2 small d-none d-md-table-cell">Date</th> */}
-                          <th className="border-secondary bg-dark py-2 small d-none d-xl-table-cell">Mode</th>
-                          <th className="border-secondary bg-dark py-2 small">Technology</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Type</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Status</th>
-                          <th className="border-secondary bg-dark py-2 small">Progress</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Phone</th>
-                          <th className="border-secondary bg-dark py-2 small" style={{width: '100px'}}>Actions</th>
+                          <th className="border-secondary py-2 small text-center" style={{width: '50px'}}>#</th>
+                          <th className="border-secondary py-2 small d-none d-lg-table-cell">Form ID</th>
+                          <th className="border-secondary py-2 small">Name</th>
+                          <th className="border-secondary py-2 small d-none d-xl-table-cell">Institute</th>
+                          <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
+                          <th className="border-secondary py-2 small d-none d-xl-table-cell">Mode</th>
+                          <th className="border-secondary py-2 small">Technology</th>
+                          <th className="border-secondary py-2 small d-none d-sm-table-cell">Type</th>
+                          <th className="border-secondary py-2 small d-none d-sm-table-cell">Status</th>
+                          <th className="border-secondary py-2 small">Progress</th>
+                          <th className="border-secondary py-2 small d-none d-lg-table-cell">Phone</th>
+                          <th className="border-secondary py-2 small" style={{width: '100px'}}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -995,7 +970,7 @@ const fetchData = async ()=>{
           value={updateStatusData.projectStatus}
           onChange={(e) => setUpdateStatusData({...updateStatusData, projectStatus: e.target.value})}
         >
-          <option value="not started">Joined</option>
+          <option value="Joined">Joined</option>
           <option value="ongoing">Ongoing</option>
           <option value="completed">Completed</option>
           <option value="dropped">Dropped</option>

@@ -2041,7 +2041,7 @@ if (!member.phone) {
                   className="bg-dark text-white"
                   disabled={isLoading}
                 >
-                  <option value="not started">Joined</option>
+                  <option value="Joined">Joined</option>
                   <option value="ongoing">Ongoing</option>
                   <option value="completed">Completed</option>
                   <option value="dropped">Dropped</option>

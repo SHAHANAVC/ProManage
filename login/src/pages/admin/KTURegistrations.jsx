@@ -3,9 +3,11 @@ import { useKTU } from "../../context/KTUContext";
 import KTUStudentModal from "../../components/admin/KTUStudentModal";
 import KTUEditModal from "../../components/admin/KTUEditModal";
 import { updateStatus } from "../../api/ktuApi";
+import useSWR from "swr";
+import { fetcher } from "../../api";
 
 const KTURegistrations = () => {
-    const { registrations, totalCount, fetchRegistrations, loading } = useKTU();
+    const { fetchRegistrations } = useKTU();
 
     const [statusFilter, setStatusFilter] = useState("All");
     const [searchTerm, setSearchTerm] = useState("");
@@ -16,18 +18,23 @@ const KTURegistrations = () => {
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [selectedStudentId, setSelectedStudentId] = useState(null);
+    
+    // Construct URL with filters
+    const queryParams = new URLSearchParams({
+        status: statusFilter,
+        search: searchTerm,
+        page,
+        limit
+    }).toString();
+    
+    const { data, isLoading: loading, mutate } = useSWR(`/ktu-registrations?${queryParams}`, fetcher);
+    
+    const registrations = data?.registrations || [];
+    const totalCount = data?.totalCount || 0;
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            fetchRegistrations({
-                status: statusFilter,
-                search: searchTerm,
-                page,
-                limit
-            });
-        }, 300); // debounce search
-        return () => clearTimeout(timer);
-    }, [statusFilter, searchTerm, page, fetchRegistrations]);
+        // Refetch when filters change using SWR's reactive keys
+    }, [statusFilter, searchTerm, page]);
 
     const handleView = (id) => {
         setSelectedStudentId(id);
@@ -131,16 +138,16 @@ const KTURegistrations = () => {
                                             {student.formId}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
-                                            <div className="text-sm font-medium text-gray-900">{student.name}</div>
+                                            <div className="text-sm font-medium text-gray-900 capitalize">{student.name}</div>
                                             <div className="text-sm text-gray-500">{student.phone}</div>
                                             <div className="text-sm text-gray-500">{student.examRegistrationNumber}</div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
-                                            <div className="text-sm text-gray-900">{student.college}</div>
+                                            <div className="text-sm text-gray-900 capitalize">{student.college}</div>
                                             <div className="text-sm text-gray-500">{student.department} - {student.semester}</div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
-                                            <div className="text-sm text-gray-900">{student.technologyPreferred}</div>
+                                            <div className="text-sm text-gray-900 capitalize">{student.technologyPreferred}</div>
                                             <div className="text-sm text-gray-500">{new Date(student.preferredDate).toLocaleDateString()}</div>
                                             <div className="text-xs text-gray-400">Laptop: {student.laptopAvailable ? 'Yes' : 'No'}</div>
                                         </td>
@@ -195,7 +202,7 @@ const KTURegistrations = () => {
             {isViewModalOpen && (
                 <KTUStudentModal 
                     isOpen={isViewModalOpen} 
-                    onClose={() => { setIsViewModalOpen(false); setSelectedStudentId(null); fetchRegistrations({ status: statusFilter, search: searchTerm, page, limit }); }} 
+                    onClose={() => { setIsViewModalOpen(false); setSelectedStudentId(null); mutate(); }} 
                     studentId={selectedStudentId} 
                 />
             )}
@@ -203,7 +210,7 @@ const KTURegistrations = () => {
             {isEditModalOpen && (
                 <KTUEditModal 
                     isOpen={isEditModalOpen} 
-                    onClose={() => { setIsEditModalOpen(false); setSelectedStudentId(null); fetchRegistrations({ status: statusFilter, search: searchTerm, page, limit }); }} 
+                    onClose={() => { setIsEditModalOpen(false); setSelectedStudentId(null); mutate(); }} 
                     studentId={selectedStudentId} 
                 />
             )}

@@ -23,6 +23,7 @@ import StaffTasks from "./StaffTasks";
 import StaffViewTasks from "./StaffTasks";
 import StaffProjects from "./StaffProjects";
 import ThemeToggle from "../ThemeToggle";
+import AssignedClients from "./AssignedClients";
 
 
 function Staff() {
@@ -49,6 +50,8 @@ const navigate = useNavigate();
         return <StaffViewTasks userData={userData}/>;
       case "projects":
         return <StaffProjects userData={userData} />;
+      case "clients":
+        return <AssignedClients userData={userData} />;
       default:
         return <Staffdash staffData={userData} onNavigate={handleNavigation} />;
     }
@@ -71,6 +74,7 @@ const navigate = useNavigate();
     { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
     { key: "projects", label: "Projects", icon: "folder" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
+    { key: "clients", label: "Clients", icon: "building" },
     { key: "profile", label: "Profile", icon: "person" },
   ];
 

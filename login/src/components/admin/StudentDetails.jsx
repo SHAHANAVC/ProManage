@@ -146,26 +146,55 @@ const StudentDetails = () => {
                 </div>
               </div>
             </Col>
-            <Col sm={6}>
-              <div className="border-bottom border-secondary pb-2">
-                <small className="text-light opacity-75">Department</small>
-                <div className="fw-bold">{student.department}</div>
-              </div>
-            </Col>
-            <Col xs={6}>
-              <div className="border-bottom border-secondary pb-2">
-                <small className="text-light opacity-75">Mode of course</small>
-                <div className="fw-bold mt-1 text-uppercase">{student.modeOfCourse || 'No Mode Of Course provided'}</div>
-              </div>
-            </Col>
-            <Col xs={12}>
-              <div className="border-bottom border-secondary pb-2">
-                <small className="text-light opacity-75">Description</small>
-                <div className="fw-bold mt-1">{student.description || 'No description provided'}</div>
-              </div>
-            </Col>
 
-            
+            {student.department && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Department</small>
+                  <div className="fw-bold">{student.department}</div>
+                </div>
+              </Col>
+            )}
+            {student.modeOfCourse && (
+              <Col xs={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Mode of course</small>
+                  <div className="fw-bold mt-1 text-uppercase">{student.modeOfCourse}</div>
+                </div>
+              </Col>
+            )}
+            {student.description && (
+              <Col xs={12}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Description</small>
+                  <div className="fw-bold mt-1">{student.description}</div>
+                </div>
+              </Col>
+            )}
+            {student.pcategory && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Project Category</small>
+                  <div className="fw-bold mt-1 text-uppercase">{student.pcategory}</div>
+                </div>
+              </Col>
+            )}
+            {student.leaderName && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Leader Name</small>
+                  <div className="fw-bold mt-1 text-uppercase">{student.leaderName}</div>
+                </div>
+              </Col>
+            )}
+            {student.additionalModules && (
+              <Col xs={12}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Additional Modules</small>
+                  <div className="fw-bold mt-1">{student.additionalModules}</div>
+                </div>
+              </Col>
+            )}
           </Row>
         </>
       )}
@@ -179,30 +208,102 @@ const StudentDetails = () => {
             Internship Details
           </h6>
           <Row className="g-3">
-            <Col sm={6}>
-              <div className="border-bottom border-secondary pb-2">
-                <small className="text-light opacity-75">Course</small>
-                <div className="fw-bold">{student.course}</div>
-              </div>
-            </Col>
-            <Col sm={6}>
-              <div className="border-bottom border-secondary pb-2">
-                <small className="text-light opacity-75">Mode of Course</small>
-                <div className="fw-bold text-uppercase">{student.modeOfCourse}</div>
-              </div>
-            </Col>
-            <Col sm={6}>
-              <div className="border-bottom border-secondary pb-2">
-                <small className="text-light opacity-75">Qualification</small>
-                <div className="fw-bold">{student.qualification}</div>
-              </div>
-            </Col>
-            <Col sm={6}>
-              <div className="border-bottom border-secondary pb-2">
-                <small className="text-light opacity-75">Duration</small>
-                <div className="fw-bold">{student.preferredDuration}</div>
-              </div>
-            </Col>
+            {student.course && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Course</small>
+                  <div className="fw-bold">{student.course}</div>
+                </div>
+              </Col>
+            )}
+            {student.modeOfCourse && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Mode of Course</small>
+                  <div className="fw-bold text-uppercase">{student.modeOfCourse}</div>
+                </div>
+              </Col>
+            )}
+            {student.qualification && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Qualification</small>
+                  <div className="fw-bold">{student.qualification}</div>
+                </div>
+              </Col>
+            )}
+            {student.preferredDuration && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Duration</small>
+                  <div className="fw-bold">{student.preferredDuration}</div>
+                </div>
+              </Col>
+            )}
+            {student.semester && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Semester</small>
+                  <div className="fw-bold">{student.semester}</div>
+                </div>
+              </Col>
+            )}
+            {student.internshipOption && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Internship Option</small>
+                  <div className="fw-bold">{student.internshipOption}</div>
+                </div>
+              </Col>
+            )}
+            {student.technologyPreferred && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Technology Preferred</small>
+                  <div className="fw-bold">{student.technologyPreferred}</div>
+                </div>
+              </Col>
+            )}
+            {student.examRegistrationNumber && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Exam Reg Number</small>
+                  <div className="fw-bold">{student.examRegistrationNumber}</div>
+                </div>
+              </Col>
+            )}
+            {(student.laptopAvailable === true || student.laptopAvailable === false) && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Laptop Available</small>
+                  <div className="fw-bold">{student.laptopAvailable ? 'Yes' : 'No'}</div>
+                </div>
+              </Col>
+            )}
+            {student.preferredDate && (
+              <Col sm={6}>
+                <div className="border-bottom border-secondary pb-2">
+                  <small className="text-light opacity-75">Preferred Date</small>
+                  <div className="fw-bold">{new Date(student.preferredDate).toLocaleDateString()}</div>
+                </div>
+              </Col>
+            )}
+            {student.category === 'academic internship' && (
+              <>
+                <Col sm={6}>
+                  <div className="border-bottom border-secondary pb-2">
+                    <small className="text-light opacity-75">Student Count</small>
+                    <div className="fw-bold">{student.studentCount || 'N/A'}</div>
+                  </div>
+                </Col>
+                <Col sm={6}>
+                  <div className="border-bottom border-secondary pb-2">
+                    <small className="text-light opacity-75">Fees Per Head</small>
+                    <div className="fw-bold">₹{student.feesPerHead || 0}</div>
+                  </div>
+                </Col>
+              </>
+            )}
           </Row>
         </>
       )}

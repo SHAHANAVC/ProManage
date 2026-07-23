@@ -104,7 +104,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const constructWhatsAppMessage = (paymentDetails) => {
     const { paymentAmount, institution, category, name, projectName, balanceRemaining, paymentId, college } = paymentDetails;
     
-    let message = `🎉 *Payment Receipt* 🎉\n\n`;
+    let message = ` *Payment Receipt* \n\n`;
     message += `Dear ${name},\n\n`;
     message += `Your payment has been successfully processed!\n\n`;
     message += `*Payment Details:*\n`;

@@ -129,6 +129,9 @@ function Login() {
       else if (auth.user.role === "teamlead"){
         navigate("/teamlead")
       }
+      else if (auth.user.role === "administrative"){
+        navigate("/administrative")
+      }
     }
   }, [auth.user, auth.token, navigate]);
 

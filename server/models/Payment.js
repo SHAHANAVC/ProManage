@@ -13,6 +13,7 @@ const paymentSchema = new Schema({
   },
   formId: String,   // For internship
   groupNo: String,  // For  project
+  clientId: { type: Schema.Types.ObjectId, ref: 'Client' },
   memberEmail: String,
   memberName: String,
   paidAmount: { type: Number, required: true },

@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import api from '../../api';
+import api, { fetcher } from '../../api';
+import useSWR from 'swr';
 
 const KTUInternshipList = () => {
-  const [students, setStudents] = useState([]);
+  const { data, mutate } = useSWR('/ktu/registrations', fetcher);
+  const students = data?.registrations || [];
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [editData, setEditData] = useState({
@@ -16,28 +19,19 @@ const KTUInternshipList = () => {
   });
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchKTUStudents();
-  }, []);
-
-  const fetchKTUStudents = async () => {
-    try {
-      const response = await api.get('/ktu/registrations');
-      setStudents(response.data.registrations || []);
-    } catch (error) {
-      console.error('Error fetching KTU students:', error);
-    }
-  };
+  const fetchKTUStudents = () => mutate();
 
   const filteredStudents = students.filter(student => {
-    return (
-      student.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const searchMatch = student.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.college?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.examRegistrationNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.technologyPreferred?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.internshipOption?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.formId?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+      student.formId?.toLowerCase().includes(searchTerm.toLowerCase());
+      
+    const statusMatch = statusFilter === 'all' || student.registrationStatus?.toLowerCase() === statusFilter;
+    
+    return searchMatch && statusMatch;
   });
 
   const handleViewDetails = (student) => {
@@ -83,15 +77,15 @@ const KTUInternshipList = () => {
     >
       <Card.Body className="p-2 p-sm-3">
         <div className="d-flex justify-content-between align-items-start mb-2">
-          <div className="d-flex align-items-center flex-grow-1 me-2">
+          <div className="d-flex align-items-center flex-grow-1 me-2" style={{minWidth: 0}}>
             <div 
               className="rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0"
               style={{ width: '36px', height: '36px', background: 'rgba(255,255,255,0.1)', fontSize: '0.875rem' }}
             >
               <i className="bi bi-person-fill"></i>
             </div>
-            <div className="min-w-0 flex-grow-1">
-              <h6 className="mb-0 fw-bold text-truncate small">{student.name}</h6>
+            <div className="flex-grow-1" style={{minWidth: 0}}>
+              <h6 className="mb-0 fw-bold text-truncate small capitalize">{student.name}</h6>
               <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
                 {student.formId} | Reg No: {student.examRegistrationNumber}
               </small>
@@ -107,10 +101,10 @@ const KTUInternshipList = () => {
           <div className="fw-bold text-truncate" style={{fontSize: '0.8rem'}}>{student.technologyPreferred}</div>
         </div>
 
-        <div className="row g-1 mb-2">
+        <div className="row g-1 mb-2 mx-0">
           <Col xs={6}>
             <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>College</small>
-            <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.college}</div>
+            <div className="text-truncate capitalize" style={{fontSize: '0.75rem'}}>{student.college}</div>
           </Col>
           <Col xs={6}>
             <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Status</small>
@@ -133,7 +127,7 @@ const KTUInternshipList = () => {
             <i className="bi bi-person-fill"></i>
           </div>
           <div className="min-w-0">
-            <div className="fw-bold text-truncate small">{student.name}</div>
+            <div className="fw-bold text-truncate small capitalize">{student.name}</div>
             <small className="text-light opacity-75 d-none d-md-block" style={{fontSize: '0.7rem'}}>
               {student.examRegistrationNumber}
             </small>
@@ -141,7 +135,7 @@ const KTUInternshipList = () => {
         </div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-        <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college}</div>
+        <div className="text-truncate capitalize" style={{maxWidth: '120px'}}>{student.college}</div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
         <span className="badge bg-info small">{student.internshipOption}</span>
@@ -164,7 +158,7 @@ const KTUInternshipList = () => {
   );
 
   return (
-    <Container fluid className="px-1 px-sm-2 px-md-3 py-2">
+    <Container fluid className="py-2">
       <Row className="mb-2 mb-md-3">
         <Col>
           <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
@@ -239,12 +233,46 @@ const KTUInternshipList = () => {
               className="bg-dark text-white border-secondary"
               style={{fontSize: '0.875rem'}}
             />
+            {searchTerm && (
+              <Button variant="outline-secondary" size="sm" className="border-secondary" onClick={() => setSearchTerm('')}>
+                <i className="bi bi-x"></i>
+              </Button>
+            )}
             <Button variant="outline-secondary" className="border-secondary" size="sm">
               <i className="bi bi-search"></i>
             </Button>
           </InputGroup>
         </Col>
       </Row>
+      
+      {/* Filter Pills */}
+      <div className="d-flex flex-wrap gap-2 mb-2 mb-md-3">
+        {[
+          { key: 'all',        label: 'All',        icon: 'bi-grid' },
+          { key: 'pending',    label: 'Pending',    icon: 'bi-clock-history' },
+          { key: 'approved',   label: 'Approved',   icon: 'bi-check-circle' },
+          { key: 'rejected',   label: 'Rejected',   icon: 'bi-x-circle' },
+        ].map(({ key, label, icon }) => (
+          <button
+            key={key}
+            onClick={() => setStatusFilter(key)}
+            style={{
+              padding: '4px 12px',
+              borderRadius: '20px',
+              fontSize: '0.78rem',
+              fontWeight: '500',
+              cursor: 'pointer',
+              border: statusFilter === key ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.15)',
+              background: statusFilter === key ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
+              color: statusFilter === key ? '#a5b4fc' : '#94a3b8',
+              transition: 'all 0.15s'
+            }}
+          >
+            <i className={`bi ${icon} me-1`}></i>{label}
+          </button>
+        ))}
+      </div>
+
 
       <div className="d-block d-md-none">
         <Row>
@@ -278,14 +306,14 @@ const KTUInternshipList = () => {
                 ) : (
                   <div className="table-responsive" style={{maxHeight: 'calc(100vh - 300px)', overflowY: 'auto'}}>
                     <Table hover variant="dark" className="mb-0" style={{border: 'none', fontSize: '0.875rem'}}>
-                      <thead style={{position: 'sticky', top: 0, zIndex: 1, background: '#212529'}}>
+                      <thead style={{position: 'sticky', top: 0, zIndex: 1}} className="table-dark">
                         <tr>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Form ID</th>
-                          <th className="border-secondary bg-dark py-2 small">Name / Reg No</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">College</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Option</th>
-                          <th className="border-secondary bg-dark py-2 small">Technology</th>
-                          <th className="border-secondary bg-dark py-2 small">Status</th>
+                          <th className="border-secondary py-2 small d-none d-lg-table-cell">Form ID</th>
+                          <th className="border-secondary py-2 small">Name / Reg No</th>
+                          <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
+                          <th className="border-secondary py-2 small d-none d-sm-table-cell">Option</th>
+                          <th className="border-secondary py-2 small">Technology</th>
+                          <th className="border-secondary py-2 small">Status</th>
                         </tr>
                       </thead>
                       <tbody>

@@ -2247,19 +2247,19 @@ const Adminstudent = () => {
                 ) : (
                   <div className="table-responsive" style={{maxHeight: 'calc(100vh - 300px)', overflowY: 'auto'}}>
                     <Table hover variant="dark" className="mb-0" style={{border: 'none', fontSize: '0.875rem'}}>
-                      <thead style={{position: 'sticky', top: 0, zIndex: 1, background: '#212529'}}>
+                      <thead style={{position: 'sticky', top: 0, zIndex: 1}} className="table-dark">
                         <tr>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Form ID</th>
-                          <th className="border-secondary bg-dark py-2 small">Name</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-xl-table-cell">Institute</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">College</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-xl-table-cell">Mode</th>
-                          <th className="border-secondary bg-dark py-2 small">Technology</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-sm-table-cell">Type</th>
+                          <th className="border-secondary py-2 small d-none d-lg-table-cell">Form ID</th>
+                          <th className="border-secondary py-2 small">Name</th>
+                          <th className="border-secondary py-2 small d-none d-xl-table-cell">Institute</th>
+                          <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
+                          <th className="border-secondary py-2 small d-none d-xl-table-cell">Mode</th>
+                          <th className="border-secondary py-2 small">Technology</th>
+                          <th className="border-secondary py-2 small d-none d-sm-table-cell">Type</th>
 
-                          <th className="border-secondary bg-dark py-2 small">Progress</th>
-                          <th className="border-secondary bg-dark py-2 small d-none d-lg-table-cell">Latest Update</th>
-                          <th className="border-secondary bg-dark py-2 small" style={{width: '100px'}}>Actions</th>
+                          <th className="border-secondary py-2 small">Progress</th>
+                          <th className="border-secondary py-2 small d-none d-lg-table-cell">Latest Update</th>
+                          <th className="border-secondary py-2 small" style={{width: '100px'}}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>

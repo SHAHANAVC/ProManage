@@ -512,22 +512,7 @@ const SuperadminStudent = () => {
             </Card.Body>
           </Card>
         </Col>
-        {/* Others */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(251, 191, 36, 0.35)'}}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {students.filter(s => s.internshipOption && !['KTU','FYUG','B.Tech'].includes(s.internshipOption)).length}
-                  </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Others</small>
-                </div>
-                <i className="bi bi-three-dots fs-4" style={{color: '#fbbf24'}}></i>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
+
       </Row>
 
 
@@ -666,7 +651,7 @@ const SuperadminStudent = () => {
                 ) : (
                   <div className="table-responsive" style={{maxHeight: 'calc(100vh - 300px)'}}>
                     <Table hover variant="dark" className="mb-0" style={{border: 'none', fontSize: '0.875rem'}}>
-                      <thead style={{position: 'sticky', top: 0, zIndex: 1, background: '#212529'}}>
+                      <thead style={{position: 'sticky', top: 0, zIndex: 1}} className="table-dark">
                         <tr>
                           <th style={{borderColor: 'rgba(255,255,255,0.1)', width: '60px'}} className="text-center">#</th>
                           <th style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">Form ID</th>

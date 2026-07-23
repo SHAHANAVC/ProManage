@@ -21,7 +21,64 @@ export const recordPayment = async (req, res) => {
       return res.status(400).json({ message: "Discount reason is mandatory when discount is applied" });
     }
 
-    // Find registration by formId or groupNo
+    let fees = 0;
+    let balance = 0;
+    let memberEmail = null;
+    let memberName = null;
+    
+    // 🧩 CASE 1: Client Payments
+    if (req.body.category === 'client') {
+       const client = await import('../models/Client.js').then(m => m.default).catch(e => null);
+       if (!client) return res.status(500).json({ message: "Client model not found" });
+       
+       const clientRecord = await client.findById(id);
+       if (!clientRecord) return res.status(404).json({ message: "Client not found" });
+       
+       memberEmail = clientRecord.phoneNumber; // Or store email if client has it
+       memberName = clientRecord.clientName;
+       
+       const totalPaid = (clientRecord.paymentInfo?.totalPaid || 0) + paidAmount;
+       const totalDiscount = (clientRecord.paymentInfo?.totalDiscount || 0) + discountVal;
+       const clientBalance = clientRecord.status === "Dropped" ? 0 : Math.max(clientRecord.projectCost - totalPaid - totalDiscount, 0);
+
+       fees = clientRecord.projectCost;
+       balance = clientBalance;
+       
+       // Update Client Payment Info
+       clientRecord.paymentInfo = {
+          totalPaid,
+          totalDiscount,
+          balance: clientBalance,
+          lastPaymentDate: new Date()
+       };
+       await clientRecord.save();
+       
+       // Create Payment record
+       const payment = await Payment.create({
+          category: 'client',
+          institution: 'trycode', // or pass it
+          clientId: clientRecord._id,
+          memberEmail,
+          memberName,
+          paidAmount,
+          paymentMethod,
+          discount: discountVal,
+          discountReason,
+          remarks,
+          staffname,
+          staffemail,
+          fees,
+          balance
+       });
+       
+       return res.status(201).json({
+          message: "Payment recorded successfully",
+          payment,
+          paymentInfo: clientRecord.paymentInfo
+       });
+    }
+
+    // Find registration by formId or groupNo (for non-client payments)
     const registration = await Student.findOne({
       $or: [{ formId: id }, { groupNo: id }]
     });
@@ -30,11 +87,6 @@ export const recordPayment = async (req, res) => {
     if (!registration) {
       return res.status(404).json({ message: "Registration not found" });
     }
-
-    let memberEmail = null;
-    let memberName = null;
-    let fees = 0;
-    let balance = 0;
 
     // If project payment and groupMember ID is provided
     if (registration.category === "project" && groupMember) {
@@ -176,26 +228,67 @@ export const getAllPayments = async (req, res) => {
       allRelatedPayments = await Payment.find({ $or: orConditions }).sort({ paymentDate: 1 });
     }
 
-    // Group all payments by student key (formId/groupNo)
+    // Group all payments by student key (formId/groupNo) or clientId
     const paymentsByStudent = {};
     allRelatedPayments.forEach(p => {
-      const key = (p.formId || p.groupNo || "").toLowerCase();
+      const key = p.clientId ? p.clientId.toString() : (p.formId || p.groupNo || "").toLowerCase();
       if (!paymentsByStudent[key]) {
         paymentsByStudent[key] = [];
       }
       paymentsByStudent[key].push(p);
     });
 
+    // Also fetch clients for these payments
+    const clientIds = payments.filter(p => p.clientId).map(p => p.clientId);
+    let clients = [];
+    if (clientIds.length > 0) {
+      const Client = await import('../models/Client.js').then(m => m.default).catch(e => null);
+      if (Client) {
+        clients = await Client.find({ _id: { $in: clientIds } });
+      }
+    }
+    const clientMap = {};
+    clients.forEach(c => clientMap[c._id.toString()] = c);
+
+    // Fetch all related client payments
+    if (clientIds.length > 0) {
+      const allClientPayments = await Payment.find({ clientId: { $in: clientIds } }).sort({ paymentDate: 1 });
+      allClientPayments.forEach(p => {
+        const key = p.clientId.toString();
+        if (!paymentsByStudent[key]) paymentsByStudent[key] = [];
+        // Only push if not already in array (just in case)
+        if (!paymentsByStudent[key].find(existing => existing._id.toString() === p._id.toString())) {
+          paymentsByStudent[key].push(p);
+        }
+      });
+      // Re-sort just in case
+      Object.keys(paymentsByStudent).forEach(k => {
+        paymentsByStudent[k].sort((a, b) => new Date(a.paymentDate) - new Date(b.paymentDate));
+      });
+    }
+
     // Calculate chronological running balance for each payment
     const computedBalances = {};
     const computedFees = {};
     Object.keys(paymentsByStudent).forEach(key => {
       const student = studentMap[key];
-      const totalFees = student ? student.fees : 25000; // fallback if student not found
+      const client = clientMap[key];
       
-      let remaining = student?.projectStatus === "dropped" ? 0 : totalFees;
+      let totalFees = 25000;
+      let remaining = 25000;
+
+      if (student) {
+        totalFees = student.fees;
+        remaining = student.projectStatus === "dropped" ? 0 : totalFees;
+      } else if (client) {
+        totalFees = client.projectCost || 0;
+        remaining = client.status === "Dropped" ? 0 : totalFees;
+      }
+      
       paymentsByStudent[key].forEach(p => {
-        remaining = student?.projectStatus === "dropped" ? 0 : Math.max(remaining - p.paidAmount - (p.discount || 0), 0);
+        if (student) remaining = student.projectStatus === "dropped" ? 0 : Math.max(remaining - p.paidAmount - (p.discount || 0), 0);
+        else if (client) remaining = client.status === "Dropped" ? 0 : Math.max(remaining - p.paidAmount - (p.discount || 0), 0);
+        
         computedBalances[p._id.toString()] = remaining;
         computedFees[p._id.toString()] = totalFees;
       });
@@ -204,10 +297,11 @@ export const getAllPayments = async (req, res) => {
     const enhancedPayments = payments.map(p => {
       const paymentObj = p.toObject();
       const pIdStr = paymentObj._id.toString();
-      const key = (paymentObj.formId || paymentObj.groupNo || "").toLowerCase();
+      const key = paymentObj.clientId ? paymentObj.clientId.toString() : (paymentObj.formId || paymentObj.groupNo || "").toLowerCase();
       const student = studentMap[key];
+      const client = clientMap[key];
       
-      paymentObj.fees = computedFees[pIdStr] !== undefined ? computedFees[pIdStr] : (paymentObj.fees || 25000);
+      paymentObj.fees = computedFees[pIdStr] !== undefined ? computedFees[pIdStr] : (paymentObj.fees || 0);
       paymentObj.balance = computedBalances[pIdStr] !== undefined ? computedBalances[pIdStr] : (paymentObj.balance || 0);
       
       if (!paymentObj.memberName || paymentObj.memberName === "N/A") {
@@ -215,7 +309,17 @@ export const getAllPayments = async (req, res) => {
           paymentObj.memberName = student.category === "project"
             ? (student.groupMembers?.[0]?.name || "N/A")
             : (student.name || "N/A");
+        } else if (client) {
+          paymentObj.memberName = client.clientName || "N/A";
         }
+      }
+      
+      if (student) {
+        paymentObj.projectStatus = student.projectStatus || "N/A";
+      } else if (client) {
+        paymentObj.projectStatus = client.status || "N/A";
+      } else {
+        paymentObj.projectStatus = "N/A";
       }
 
       return paymentObj;

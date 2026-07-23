@@ -17,7 +17,8 @@ import {
   Dropdown
 } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import api from '../../api';
+import api, { fetcher } from '../../api';
+import useSWR from 'swr';
 import Payment from './Payment';
 import { Modal } from 'react-bootstrap';
 import * as XLSX from 'xlsx';
@@ -54,49 +55,41 @@ const PaymentView = ({ staffData }) => {
   const [globalStats, setGlobalStats] = useState({ totalFees: 0, totalPending: 0, pendingStudentsCount: 0 });
 
   const handleViewPaymentDetails = (payment) => {
-    const studentId = payment.formId || payment.groupNo;
-    if (!studentId) return;
+    const identifier = payment.clientId || payment.formId || payment.groupNo;
+    if (!identifier) return;
     
-    // Find all payments with the same formId or groupNo in rawPayments
+    // Find all payments with the same identifier in rawPayments
     const studentPayments = rawPayments
-      .filter(p => p.formId === studentId || p.groupNo === studentId)
+      .filter(p => p.clientId === identifier || p.formId === identifier || p.groupNo === identifier)
       .sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate)); // Sort newest first
        
     setSelectedPaymentGroup(studentPayments);
     setSelectedStudentName(payment.memberName || 'N/A');
-    setSelectedFormId(studentId);
+    setSelectedFormId(identifier);
     setShowDetailModal(true);
   };
 
+  const { data: globalData } = useSWR('/registrations', fetcher);
+  
   useEffect(() => {
-    fetchPayments();
-    fetchGlobalStats();
-  }, []);
-
-  const fetchGlobalStats = async () => {
-    try {
-      const res = await api.get('/registrations');
-      if (res.data && res.data.success) {
-        const students = res.data.data;
-        let fees = 0;
-        let pending = 0;
-        let pendingCount = 0;
-        students.forEach(s => {
-          if (s.projectStatus === "dropped") return;
-          const studentFees = s.fees || 0;
-          const studentBalance = s.paymentInfo?.balance ?? studentFees;
-          fees += studentFees;
-          pending += studentBalance;
-          if (studentBalance > 0) {
-            pendingCount++;
-          }
-        });
-        setGlobalStats({ totalFees: fees, totalPending: pending, pendingStudentsCount: pendingCount });
-      }
-    } catch (error) {
-      console.error("Failed to fetch global stats:", error);
+    if (globalData && globalData.success) {
+      const students = globalData.data;
+      let fees = 0;
+      let pending = 0;
+      let pendingCount = 0;
+      students.forEach(s => {
+        if (s.projectStatus === "dropped") return;
+        const studentFees = s.fees || 0;
+        const studentBalance = s.paymentInfo?.balance ?? studentFees;
+        fees += studentFees;
+        pending += studentBalance;
+        if (studentBalance > 0) {
+          pendingCount++;
+        }
+      });
+      setGlobalStats({ totalFees: fees, totalPending: pending, pendingStudentsCount: pendingCount });
     }
-  };
+  }, [globalData]);
 
   const applyLocalFilters = (data, currentFilters) => {
     let filteredData = [...data];
@@ -126,32 +119,38 @@ const PaymentView = ({ staffData }) => {
     setPayments(filteredData);
   };
 
-  const fetchPayments = async (overrideFilters = null) => {
-    setLoading(true);
-    setError('');
-    const activeFilters = overrideFilters || filters;
+  const getPaymentsUrl = () => {
+    const params = new URLSearchParams();
+    if (filters.startDate) params.append('startDate', filters.startDate);
+    if (filters.endDate) params.append('endDate', filters.endDate);
+    return `/payment?${params.toString()}`;
+  };
 
-    try {
-      const params = new URLSearchParams();
+  const { data: paymentsData, error: paymentsError, isLoading: paymentsLoading, mutate: mutatePayments } = useSWR(getPaymentsUrl, fetcher);
 
-      if (activeFilters.startDate) params.append('startDate', activeFilters.startDate);
-      if (activeFilters.endDate) params.append('endDate', activeFilters.endDate);
-
-      const response = await api.get(`/payment?${params.toString()}`);
-
-      if (response.data.success) {
-        const raw = response.data.data || [];
-        setRawPayments(raw);
-        applyLocalFilters(raw, activeFilters);
-      } else {
-        setError('Failed to fetch payments');
-      }
-    } catch (err) {
-      console.error('Error fetching payments:', err);
-      setError('Failed to load payment data. Please try again.');
-    } finally {
+  useEffect(() => {
+    if (paymentsData && paymentsData.success) {
+      const raw = paymentsData.data || [];
+      setRawPayments(raw);
+      applyLocalFilters(raw, filters);
       setLoading(false);
     }
+  }, [paymentsData, filters]);
+
+  useEffect(() => {
+    if (paymentsError) {
+      setError('Failed to fetch payments');
+      setLoading(false);
+    }
+  }, [paymentsError]);
+
+  const fetchPayments = async (overrideFilters = null) => {
+    // This is kept for backward compatibility if child components call it
+    // SWR handles data fetching, so we just mutate to re-fetch
+    if (overrideFilters) {
+      setFilters(overrideFilters);
+    }
+    mutatePayments();
   };
 
   const handleFilterChange = (key, value) => {
@@ -415,7 +414,7 @@ const PaymentView = ({ staffData }) => {
         </div>
 
         <div className="mb-2">
-          <div className="fw-bold text-truncate small">{payment.memberName || 'N/A'}</div>
+          <div className="fw-bold text-truncate text-capitalize small">{payment.memberName || 'N/A'}</div>
           <code className="text-info small" style={{ fontSize: '0.75rem' }}>
             {payment.formId || payment.groupNo || 'N/A'}
           </code>
@@ -432,7 +431,7 @@ const PaymentView = ({ staffData }) => {
           <Col xs={4}>
             <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Pending</small>
             <span className="fw-bold" style={{ color: payment.balance > 0 ? '#ff6b6b' : '#51cf66' }}>
-              {payment.balance ? `₹${payment.balance?.toLocaleString()}` : 'N/A'}
+              {payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A'}
             </span>
           </Col>
         </div>
@@ -450,6 +449,12 @@ const PaymentView = ({ staffData }) => {
               {payment.paymentMethod}
             </Badge>
           </Col>
+          <Col xs={6}>
+            <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Status</small>
+            <span className="text-capitalize small">
+              {payment.projectStatus || 'N/A'}
+            </span>
+          </Col>
         </div>
 
         {/* Institution */}
@@ -466,7 +471,7 @@ const PaymentView = ({ staffData }) => {
           <Col xs={6}>
             <div className="mb-2">
               <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Added by</small>
-              <div className="text-truncate small" style={{ fontSize: '0.8rem' }}>
+              <div className="text-truncate text-capitalize small" style={{ fontSize: '0.8rem' }}>
                 {payment.staffname}
               </div>
             </div>
@@ -519,7 +524,7 @@ const PaymentView = ({ staffData }) => {
           fontSize: '0.8rem'
         }}
       >
-        <div className="fw-bold text-truncate small" style={{ maxWidth: '120px' }}>
+        <div className="fw-bold text-truncate text-capitalize small" style={{ maxWidth: '120px' }}>
           {payment.memberName || 'N/A'}
         </div>
         {payment.memberEmail && (
@@ -573,7 +578,7 @@ const PaymentView = ({ staffData }) => {
             fontSize: '0.8rem',
             color: payment.balance > 0 ? '#ff6b6b' : '#51cf66'
           }}>
-            {payment.balance ? `₹${payment.balance?.toLocaleString()}` : 'N/A'}
+            {payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A'}
           </td>
       <td
         style={{
@@ -599,6 +604,17 @@ const PaymentView = ({ staffData }) => {
           fontSize: '0.8rem'
         }}
       >
+        <span className="text-capitalize small fw-medium">
+          {payment.projectStatus || 'N/A'}
+        </span>
+      </td>
+      <td
+        style={{
+          borderColor: 'rgba(255,255,255,0.1)',
+          padding: '8px 6px',
+          fontSize: '0.8rem'
+        }}
+      >
         <span className="text-capitalize fw-bold text-truncate d-block small" style={{ maxWidth: '150px' }}>
           {payment.institution}
         </span>
@@ -611,7 +627,7 @@ const PaymentView = ({ staffData }) => {
           fontSize: '0.8rem'
         }}
       >
-        <div className="fw-bold text-truncate small" style={{ maxWidth: '120px' }}>
+        <div className="fw-bold text-truncate text-capitalize small" style={{ maxWidth: '120px' }}>
           {payment.staffname || 'N/A'}
         </div>
         {payment.staffemail && (
@@ -627,7 +643,7 @@ const PaymentView = ({ staffData }) => {
     new Map(
       [...payments]
         .sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate))
-        .map(p => [p.formId || p.groupNo, p])
+        .map(p => [p.clientId ? p.clientId : (p.formId || p.groupNo), p])
     ).values()
   );
 
@@ -921,6 +937,8 @@ const PaymentView = ({ staffData }) => {
                   <option value="all">All </option>
                   <option value="project">Project</option>
                   <option value="internship">Internship</option>
+                  <option value="academic internship">Academic Internship</option>
+                  <option value="client">Client</option>
                 </Form.Select>
               </Form.Group>
             </Col>
@@ -1087,18 +1105,19 @@ const PaymentView = ({ staffData }) => {
                     fontSize: '0.875rem'
                   }}
                 >
-                  <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                  <thead style={{ position: 'sticky', top: 0, zIndex: 1 }} className="table-dark">
                     <tr>
-                      <th className="border-secondary bg-dark py-2 small">Date & Time</th>
-                      <th className="border-secondary bg-dark py-2 small">Name</th>
-                      <th className="border-secondary bg-dark py-2 small">Category</th>
-                      <th className="border-secondary bg-dark py-2 small">Form ID</th>
-                      <th className="border-secondary bg-dark py-2 small">Amount</th>
-                      <th className="border-secondary bg-dark py-2 small">Total Fees</th>
-                      <th className="border-secondary bg-dark py-2 small">Pending</th>
-                      <th className="border-secondary bg-dark py-2 small">Method</th>
-                      <th className="border-secondary bg-dark py-2 small">Institution</th>
-                      <th className="border-secondary bg-dark py-2 small">Added by</th>
+                      <th className="border-secondary py-2 small">Date & Time</th>
+                      <th className="border-secondary py-2 small">Name</th>
+                      <th className="border-secondary py-2 small">Category</th>
+                      <th className="border-secondary py-2 small">Form ID</th>
+                      <th className="border-secondary py-2 small">Amount</th>
+                      <th className="border-secondary py-2 small">Total Fees</th>
+                      <th className="border-secondary py-2 small">Pending</th>
+                      <th className="border-secondary py-2 small">Method</th>
+                      <th className="border-secondary py-2 small">Status</th>
+                      <th className="border-secondary py-2 small">Institution</th>
+                      <th className="border-secondary py-2 small">Added by</th>
                     </tr>
                   </thead>
                   <tbody>

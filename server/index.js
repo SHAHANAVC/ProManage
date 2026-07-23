@@ -173,6 +173,7 @@ import staffRoutes from "./routes/staffRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import ktuRoutes from "./routes/ktuRoutes.js";
+import clientRoutes from "./routes/clientRoutes.js";
 
 dotenv.config();
 
@@ -204,6 +205,7 @@ app.use("/api/staff", staffRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/ktu", ktuRoutes);
+app.use("/api/clients", clientRoutes);
 // Server
 const PORT = process.env.PORT || 5000;
 if (process.env.NODE_ENV !== "test") {

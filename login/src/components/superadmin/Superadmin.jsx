@@ -12,6 +12,7 @@ import {
   Form,
   InputGroup,
   Dropdown,
+  Offcanvas,
 } from "react-bootstrap";
 import Dashboard from "./Dashboard";
 import AdminStaff from "../admin/AdminStaff";
@@ -26,6 +27,8 @@ import SuperAdminProfile from "./SuperAdminProfile";
 import KTUInternshipList from "../admin/KTUInternshipList";
 import ThemeToggle from "../ThemeToggle";
 import SuperadminEditLogs from "./SuperadminEditLogs";
+import ClientList from "../admin/ClientList";
+
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activePage, setActivePage] = useState(() => {
@@ -42,6 +45,7 @@ const { auth, logout } = useAuth()
       case "ktuinternship": return <KTUInternshipList/>
       case "payment": return <PaymentView staffData={userData}/>
       case "edit-logs": return <SuperadminEditLogs/>
+      case "clients": return <ClientList/>
         // case "settings":
       case "tasks":
         return <SuperadminTasks userData={userData}/>
@@ -94,6 +98,7 @@ const handleLogout = async () => {
     { key: "staffs", label: "Staffs", icon: "people" },
     { key: "students", label: "Students", icon: "people" },
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
+    { key: "clients", label: "Clients", icon: "building" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "payment", label: "Payment", icon: "credit-card" },
     { key: "edit-logs", label: "Edit Logs", icon: "journal-text" },
@@ -107,29 +112,31 @@ const handleLogout = async () => {
       className="d-flex"
       style={{
         minHeight: "100vh",
+        width: "100%",
+        overflowX: "hidden",
         fontFamily: "'Inter', sans-serif",
         background: "var(--bg-gradient)",
         color: "var(--text-primary)"
       }}
     >
       {/* Sidebar */}
-      <div
-        className={`d-lg-block ${sidebarOpen ? "d-block" : "d-none"}`}
+      <Offcanvas
+        show={sidebarOpen}
+        onHide={() => setSidebarOpen(false)}
+        responsive="lg"
         style={{
           width: "300px",
-          position: sidebarOpen ? "fixed" : "static",
-          height: sidebarOpen ? "100vh" : "auto",
           background: "var(--sidebar-bg)",
           backdropFilter: "blur(20px)",
           WebkitBackdropFilter: "blur(20px)",
           borderRight: "1px solid var(--sidebar-border)",
-          zIndex: 1000,
+          zIndex: 1045,
         }}
       >
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
           <h3 className="mb-0 fw-bolder">Super Admin Panel</h3>
           <button
-            className="buttons d-lg-none p-2"
+            className="buttons d-lg-none p-2 text-white"
             style={{ background: "none", border: "none" }}
             onClick={() => setSidebarOpen(false)}
           >
@@ -168,12 +175,12 @@ const handleLogout = async () => {
             </div>
           </div>
         </Nav>
-      </div>
+      </Offcanvas>
 
       {/* Main Content */}
       <div
         className="flex-grow-1 d-flex flex-column"
-        style={{ marginLeft: sidebarOpen ? "300px" : "0" }}
+        style={{ width: "100%", overflowX: "hidden" }}
       >
         {/* Navbar */}
         <Navbar

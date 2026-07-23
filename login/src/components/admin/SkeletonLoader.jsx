@@ -10,7 +10,7 @@ const shimmerStyle = `
 .skeleton-box {
   display: inline-block;
   border-radius: 4px;
-  background: linear-gradient(90deg, #2a2a2a 25%, #3a3a3a 50%, #2a2a2a 75%);
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-highlight) 50%, var(--skeleton-base) 75%);
   background-size: 600px 100%;
   animation: shimmer 1.4s infinite linear;
 }

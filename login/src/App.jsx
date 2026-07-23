@@ -22,7 +22,8 @@ import { KTUProvider } from "./context/KTUContext";
 import KTURegister from "./pages/KTURegister";
 import KTURegistrations from "./pages/admin/KTURegistrations";
 import { ThemeProvider } from "./context/ThemeContext";
-
+import Administrative from "./components/administrative/Administrative";
+import ClientDetails from "./components/admin/ClientDetails";
 
 function App() {
   return (
@@ -80,8 +81,10 @@ function App() {
             <Route path={"/admin/staff/staffreg"} element={<StaffRegistration/>}></Route>
 
               <Route path={'/teamlead'} element={<PrivateRoute roles={["teamlead"]}><TLhomePage/></PrivateRoute>}></Route>
+              <Route path={'/administrative'} element={<PrivateRoute roles={["administrative"]}><Administrative/></PrivateRoute>}></Route>
               <Route path="/certificate" element={<CertificateGeneration/>}/>
               <Route path="/admin/ktu-registrations" element={<PrivateRoute roles={["admin", "superAdmin"]}><KTURegistrations/></PrivateRoute>}/>
+              <Route path="/client-details" element={<PrivateRoute roles={["admin", "superAdmin"]}><ClientDetails/></PrivateRoute>}/>
           </Routes>
         </KTUProvider>
       </AuthProvider>

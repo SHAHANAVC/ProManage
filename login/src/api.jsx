@@ -76,7 +76,7 @@ console.log('✅ API Base URL:', API_BASE);
 const api = axios.create({
   baseURL: API_BASE,
   withCredentials: true, // Send cookies
-  timeout: 10000,
+  timeout: 30000, // Increased to 30s to allow email sending
 });
 
 // -------------------------------
@@ -172,5 +172,7 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export const fetcher = (url) => api.get(url).then(res => res.data);
 
 export default api;

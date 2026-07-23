@@ -90,8 +90,8 @@ export const updateStaffRole = async (req, res) => {
     const { role } = req.body;
 
     // Validate role
-    if (!role || !["staff", "admin","teamlead"].includes(role)) {
-      return res.status(400).json({ message: "Invalid role. Allowed: 'staff' or 'admin'" });
+    if (!role || !["staff", "admin", "teamlead", "administrative"].includes(role)) {
+      return res.status(400).json({ message: "Invalid role. Allowed: 'staff', 'admin', 'teamlead', or 'administrative'" });
     }
 
     // Prevent changing superAdmin role

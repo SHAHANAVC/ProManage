@@ -9,6 +9,7 @@ import {
   Form,
   InputGroup,
   Dropdown,
+  Offcanvas,
 } from "react-bootstrap";
 
 import { useAuth } from "../../context/AuthContext";
@@ -129,18 +130,21 @@ function TeamLead() {
       color: "var(--text-primary)"
     }}>
       {/* Sidebar */}
-      <div className={`d-lg-block ${sidebarOpen ? "d-block" : "d-none"}`} style={{
-        width: "300px",
-        position: sidebarOpen ? "fixed" : "static",
-        height: sidebarOpen ? "100vh" : "auto",
-        background: "var(--sidebar-bg)",
-        backdropFilter: "blur(20px)",
-        borderRight: "1px solid var(--sidebar-border)",
-        zIndex: 1000,
-      }}>
+      <Offcanvas 
+        show={sidebarOpen}
+        onHide={() => setSidebarOpen(false)}
+        responsive="lg"
+        style={{
+          width: "300px",
+          background: "var(--sidebar-bg)",
+          backdropFilter: "blur(20px)",
+          borderRight: "1px solid var(--sidebar-border)",
+          zIndex: 1045,
+        }}
+      >
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
           <h3 className="mb-0 fw-bolder">Team Lead Panel</h3>
-          <button className="buttons d-lg-none p-2" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
+          <button className="buttons d-lg-none p-2 text-white" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
             <i className="bi bi-x-lg"></i>
           </button>
         </div>
@@ -163,10 +167,10 @@ function TeamLead() {
             </div>
           </div>
         </Nav>
-      </div>
+      </Offcanvas>
 
       {/* Main Content */}
-      <div className="flex-grow-1 d-flex flex-column" style={{ marginLeft: sidebarOpen ? "300px" : "0" }}>
+      <div className="flex-grow-1 d-flex flex-column" style={{ width: "100%", overflowX: "hidden" }}>
         <Navbar style={{
           background: "var(--nav-bg)",
           backdropFilter: "blur(20px)",
