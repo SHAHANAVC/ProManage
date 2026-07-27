@@ -39,7 +39,7 @@ export const recordPayment = async (req, res) => {
        
        const totalPaid = (clientRecord.paymentInfo?.totalPaid || 0) + paidAmount;
        const totalDiscount = (clientRecord.paymentInfo?.totalDiscount || 0) + discountVal;
-       const clientBalance = clientRecord.status === "Dropped" ? 0 : Math.max(clientRecord.projectCost - totalPaid - totalDiscount, 0);
+       const clientBalance = Math.max(clientRecord.projectCost - totalPaid - totalDiscount, 0);
 
        fees = clientRecord.projectCost;
        balance = clientBalance;
@@ -100,7 +100,7 @@ export const recordPayment = async (req, res) => {
       fees = registration.fees;
       const totalPaidSoFar = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
       const totalDiscountSoFar = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
-      balance = registration.projectStatus === "dropped" ? 0 : Math.max(registration.fees - totalPaidSoFar - totalDiscountSoFar, 0);
+      balance = Math.max(registration.fees - totalPaidSoFar - totalDiscountSoFar, 0);
     }
    // 🧩 CASE 2: Non-project categories (Internship, Academic Internship, KTU, etc.)
     else if (registration.category !== "project") {
@@ -109,7 +109,7 @@ export const recordPayment = async (req, res) => {
 
       const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
       const totalDiscount = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
-      const internshipBalance = registration.projectStatus === "dropped" ? 0 : Math.max(registration.fees - totalPaid - totalDiscount, 0);
+      const internshipBalance = Math.max(registration.fees - totalPaid - totalDiscount, 0);
 
       fees = registration.fees;
       balance = internshipBalance;
@@ -136,7 +136,7 @@ export const recordPayment = async (req, res) => {
     // Update overall registration payment info
     const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
     const totalDiscount = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
-    const regBalance = registration.projectStatus === "dropped" ? 0 : Math.max(registration.fees - totalPaid - totalDiscount, 0);
+    const regBalance = Math.max(registration.fees - totalPaid - totalDiscount, 0);
 
     registration.paymentInfo = {
       totalPaid,
@@ -279,15 +279,14 @@ export const getAllPayments = async (req, res) => {
 
       if (student) {
         totalFees = student.fees;
-        remaining = student.projectStatus === "dropped" ? 0 : totalFees;
+        remaining = totalFees;
       } else if (client) {
         totalFees = client.projectCost || 0;
-        remaining = client.status === "Dropped" ? 0 : totalFees;
+        remaining = totalFees;
       }
       
       paymentsByStudent[key].forEach(p => {
-        if (student) remaining = student.projectStatus === "dropped" ? 0 : Math.max(remaining - p.paidAmount - (p.discount || 0), 0);
-        else if (client) remaining = client.status === "Dropped" ? 0 : Math.max(remaining - p.paidAmount - (p.discount || 0), 0);
+        if (student || client) remaining = Math.max(remaining - p.paidAmount - (p.discount || 0), 0);
         
         computedBalances[p._id.toString()] = remaining;
         computedFees[p._id.toString()] = totalFees;

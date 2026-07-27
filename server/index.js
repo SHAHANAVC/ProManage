@@ -170,10 +170,12 @@ import connectDB from "./config/db.js";
 import registrationRoutes from "./routes/registrationRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
+import calendarRoutes from "./routes/calendarRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import ktuRoutes from "./routes/ktuRoutes.js";
 import clientRoutes from "./routes/clientRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 
 dotenv.config();
 
@@ -206,6 +208,8 @@ app.use("/api/payment", paymentRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/ktu", ktuRoutes);
 app.use("/api/clients", clientRoutes);
+app.use("/api/calendar", calendarRoutes);
+app.use("/api/notifications", notificationRoutes);
 // Server
 const PORT = process.env.PORT || 5000;
 if (process.env.NODE_ENV !== "test") {

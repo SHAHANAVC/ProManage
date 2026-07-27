@@ -37,7 +37,13 @@ function StaffViewTasks({ userData }) {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      const response = await api.get(`/tasks/staff/${userData.id}`);
+      const staffId = userData?._id || userData?.id;
+      if (!staffId) {
+        setTasks([]);
+        setLoading(false);
+        return;
+      }
+      const response = await api.get(`/tasks/staff/${staffId}`);
       console.log("Staff tasks:", response.data);
       setTasks(response.data);
     } catch (error) {

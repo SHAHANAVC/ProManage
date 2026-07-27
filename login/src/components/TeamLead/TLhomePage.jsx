@@ -20,6 +20,10 @@ import Profile from "../admin/Profile";
 import TLStudent from "./TLviewStudent";
 import StaffProjects from "../staffs/StaffProjects";
 import ThemeToggle from "../ThemeToggle";
+import NotificationDropdown from "../NotificationDropdown";
+import CalendarView from "../CalendarView";
+import BirthdayGreeting from "../BirthdayGreeting";
+import ClientList from "../admin/ClientList";
 
 
 function TeamLead() {
@@ -83,18 +87,15 @@ function TeamLead() {
         return <AdminTasks userData={userData}/>
       case "mytasks":
         return <ViewTasks userData={userData}/>
+      case "projects":
       case "assignedstudents":
-        return <StaffProjects userData={userData}/>
-        // return (
-        //   <Container fluid>
-        //     <Row className="mb-4">
-        //       <Col>
-        //         <h2 className="text-white text-capitalize">{activePage} Page</h2>
-        //         <p className="text-light">This page is under construction</p>
-        //       </Col>
-        //     </Row>
-        //   </Container>
-        // );
+        return <StaffProjects userData={userData} categoryFilter="project" />;
+      case "internship":
+        return <StaffProjects userData={userData} categoryFilter="internship" />;
+      case "clients":
+        return <ClientList />;
+      case "calendar":
+        return <CalendarView role={userData?.role} />
       default:
         return <Adminstudent />;
     }
@@ -115,10 +116,11 @@ function TeamLead() {
   const menuItems = [
     { key: "mytasks", label: "My Tasks", icon: "speedometer2" },
     { key: "adminstudent", label: "Student", icon: "people" },
-    { key: "assignedstudents", label: "Assigned Project", icon: "folder2-open" },
-    // { key: "staffs", label: "Staffs", icon: "people" },
-    // { key: "payment", label: "Payment", icon: "credit-card" }, 
+    { key: "projects", label: "Projects", icon: "folder2-open" },
+    { key: "internship", label: "Internship", icon: "mortarboard" },
+    { key: "clients", label: "Clients", icon: "briefcase" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
+    { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "settings", label: "Profile", icon: "person" },
   ];
 
@@ -129,6 +131,7 @@ function TeamLead() {
       background: "var(--bg-gradient)",
       color: "var(--text-primary)"
     }}>
+      <BirthdayGreeting userData={userData} />
       {/* Sidebar */}
       <Offcanvas 
         show={sidebarOpen}
@@ -189,19 +192,14 @@ function TeamLead() {
                   <h5 className="mb-0 text-capitalize">{activePage}</h5>
                 </Navbar.Brand>
               </div>
-              <ThemeToggle />
+              <div className="d-flex align-items-center gap-2">
+                <NotificationDropdown onNavigate={handleNavigation} />
+                <ThemeToggle />
+              </div>
             </div>
 
-            <Form className="d-none d-lg-flex me-auto">
-              <InputGroup style={{ width: "300px" }}>
-                <Form.Control type="search" placeholder="Search..." className="search-input" />
-                <Button variant="outline-secondary" style={{ border: "1px solid var(--card-border)" }}>
-                  <i className="bi bi-search"></i>
-                </Button>
-              </InputGroup>
-            </Form>
-
-            <div className="d-none d-lg-flex align-items-center">
+            <div className="d-none d-lg-flex align-items-center ms-auto">
+              <NotificationDropdown onNavigate={handleNavigation} className="me-2" />
               <ThemeToggle className="me-3" />
               <Dropdown align="end">
                 <Dropdown.Toggle variant="outline-light" id="dropdown-user" className="d-flex align-items-center ms-2">

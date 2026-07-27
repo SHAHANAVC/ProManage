@@ -78,7 +78,6 @@ const PaymentView = ({ staffData }) => {
       let pending = 0;
       let pendingCount = 0;
       students.forEach(s => {
-        if (s.projectStatus === "dropped") return;
         const studentFees = s.fees || 0;
         const studentBalance = s.paymentInfo?.balance ?? studentFees;
         fees += studentFees;

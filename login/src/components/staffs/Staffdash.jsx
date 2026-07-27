@@ -17,27 +17,49 @@ function Staffdash({ staffData, onNavigate }) {
     pendingTasks: 0,
   });
   const [recentProjects, setRecentProjects] = useState([]);
+  const [assignedClients, setAssignedClients] = useState([]);
   const [recentTasks, setRecentTasks] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const [projectsRes, tasksRes] = await Promise.all([
+        const [projectsRes, tasksRes, clientsRes] = await Promise.allSettled([
           api.get("/staff/projects"),
           api.get("/tasks/dashboard"),
+          api.get("/clients"),
         ]);
 
-        const projects = projectsRes.data.data || [];
-        const tasks = tasksRes.data || [];
+        const projects = (projectsRes.status === "fulfilled" && projectsRes.value?.data?.data) || [];
+        const tasks = (tasksRes.status === "fulfilled" && tasksRes.value?.data) || [];
+        const clients = (clientsRes.status === "fulfilled" && Array.isArray(clientsRes.value?.data)) ? clientsRes.value.data : [];
+
+        const currentUserId = staffData?._id || staffData?.id;
+
+        // Filter clients assigned to current user
+        const myClients = clients.filter(c => {
+          if (!c.assignedTo) return false;
+          if (Array.isArray(c.assignedTo)) {
+            return c.assignedTo.some(s => {
+              const assignedId = typeof s === 'object' ? s._id : s;
+              return !currentUserId || String(assignedId) === String(currentUserId);
+            });
+          }
+          const assignedId = typeof c.assignedTo === 'object' ? c.assignedTo._id : c.assignedTo;
+          return !currentUserId || String(assignedId) === String(currentUserId);
+        });
+
+        const activeStudentProjects = projects.filter(p => ["ongoing", "assigned"].includes(p.projectStatus?.toLowerCase())).length;
+        const activeClients = myClients.filter(c => ["ongoing", "active"].includes(c.status?.toLowerCase())).length;
 
         setStats({
-          totalProjects: projects.length,
-          activeProjects: projects.filter(p => ["ongoing", "assigned"].includes(p.projectStatus)).length,
-          pendingTasks: tasks.filter(t => t.status === "pending").length,
+          totalProjects: projects.length + myClients.length,
+          activeProjects: activeStudentProjects + activeClients,
+          pendingTasks: tasks.filter(t => t.status?.toLowerCase() === "pending").length,
         });
 
         setRecentProjects(projects.slice(0, 5));
+        setAssignedClients(myClients);
         setRecentTasks(tasks.slice(0, 10)); // fetch slightly more to filter ongoing
       } catch (err) {
         console.error("Error fetching dashboard data:", err);
@@ -47,7 +69,7 @@ function Staffdash({ staffData, onNavigate }) {
     };
 
     fetchDashboardData();
-  }, []);
+  }, [staffData]);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -243,18 +265,70 @@ function Staffdash({ staffData, onNavigate }) {
               )}
             </div>
 
-            {/* 2. Recent Projects section (Below ongoing tasks) */}
+            {/* 2. Live Client Projects Section (Assigned Clients) */}
+            {assignedClients.length > 0 && (
+              <div className="mt-4 mb-4">
+                <h5 className="fw-bold mb-3 d-flex align-items-center" style={{ color: "var(--text-primary)", fontSize: '1.05rem' }}>
+                  <i className="bi bi-building-fill text-info me-2"></i>
+                  Live Client Projects
+                  <span className="ms-2 badge rounded-pill bg-info text-dark" style={{ fontSize: '0.7rem' }}>
+                    {assignedClients.length} Live
+                  </span>
+                </h5>
+
+                <Row className="g-3">
+                  {assignedClients.map((client, index) => (
+                    <Col xl={3} lg={4} md={6} xs={12} key={client._id || index}>
+                      <Card 
+                        className="custom-card bg-dark border-secondary text-start hover-card-lift h-100"
+                        onClick={() => onNavigate && onNavigate("clients")}
+                        style={{ borderLeft: "4px solid #0ea5e9" }}
+                      >
+                        <Card.Body className="p-3.5 d-flex flex-column h-100">
+                          <div className="d-flex justify-content-between align-items-start mb-1.5">
+                            <h6 className="fw-bold mb-0 text-white text-truncate" style={{ maxWidth: '75%', fontSize: '0.875rem' }}>
+                              {client.projectName}
+                            </h6>
+                            <Badge bg={client.status === "Ongoing" ? "primary" : client.status === "Completed" ? "success" : "warning"} className="text-dark py-0.5 px-1.5 text-capitalize" style={{ fontSize: '0.6rem' }}>
+                              {client.status || "Live"}
+                            </Badge>
+                          </div>
+                          <p className="text-info small mb-1.5 fw-bold text-truncate" style={{ fontSize: '0.8rem' }}>
+                            <i className="bi bi-building me-1"></i>Client: {client.clientName}
+                          </p>
+                          <p className="text-light small mb-2.5 opacity-75 text-truncate" style={{ fontSize: '0.75rem' }}>
+                            Type: {client.type || "N/A"} {client.companyAddress ? `• ${client.companyAddress}` : ""}
+                          </p>
+                          <div className="d-flex justify-content-between align-items-center mt-auto pt-2 border-top border-secondary-opacity" style={{ fontSize: '0.7rem' }}>
+                            <span className="text-success fw-semibold">
+                              <i className="bi bi-person-check-fill me-1"></i>Assigned to You
+                            </span>
+                            {client.phoneNumber && (
+                              <span className="text-light opacity-75">
+                                <i className="bi bi-telephone me-1"></i>{client.phoneNumber}
+                              </span>
+                            )}
+                          </div>
+                        </Card.Body>
+                      </Card>
+                    </Col>
+                  ))}
+                </Row>
+              </div>
+            )}
+
+            {/* 3. Recent Student Projects section */}
             <div className="mt-4">
               <h5 className="fw-bold mb-3 d-flex align-items-center" style={{ color: "var(--text-primary)", fontSize: '1.05rem' }}>
                 <i className="bi bi-folder-fill text-primary me-2"></i>
-                Latest Assigned Projects
+                Latest Assigned Student Projects
               </h5>
 
-              {recentProjects.length === 0 ? (
+              {recentProjects.length === 0 && assignedClients.length === 0 ? (
                 <Card className="custom-card bg-dark border-secondary p-4 text-center">
-                  <p className="text-light mb-0 opacity-75 small">No projects assigned yet.</p>
+                  <p className="text-light mb-0 opacity-75 small">No projects or clients assigned yet.</p>
                 </Card>
-              ) : (
+              ) : recentProjects.length === 0 ? null : (
                 <Row className="g-3">
                   {recentProjects.map((project, index) => (
                     <Col xl={3} lg={4} md={6} xs={12} key={index}>

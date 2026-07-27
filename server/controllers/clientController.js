@@ -1,4 +1,5 @@
 import Client from "../models/Client.js";
+import { createNotificationInternal } from "./notificationController.js";
 
 // @desc    Create a new client
 // @route   POST /api/clients
@@ -7,6 +8,8 @@ export const createClient = async (req, res) => {
   try {
     const { clientName, projectName, type, joiningDate, expectedCompletionDate, phoneNumber, companyAddress, assignedTo, projectCost } = req.body;
     
+    const assignedStaffIds = Array.isArray(assignedTo) ? assignedTo.filter(Boolean) : (assignedTo ? [assignedTo] : []);
+
     const client = new Client({
       clientName,
       projectName,
@@ -15,7 +18,7 @@ export const createClient = async (req, res) => {
       expectedCompletionDate,
       phoneNumber,
       companyAddress,
-      assignedTo: assignedTo || null,
+      assignedTo: assignedStaffIds,
       projectCost: projectCost ? Number(projectCost) : 0,
       paymentInfo: {
         totalPaid: 0,
@@ -25,6 +28,18 @@ export const createClient = async (req, res) => {
     });
 
     const createdClient = await client.save();
+
+    // Trigger Notification for each assigned staff member
+    for (const staffId of assignedStaffIds) {
+      await createNotificationInternal({
+        recipient: staffId,
+        title: "New Live Project Assigned 🏢",
+        message: `You have been assigned to client project: "${projectName}" (${clientName})`,
+        type: 'client',
+        link: 'clients'
+      });
+    }
+
     res.status(201).json(createdClient);
   } catch (error) {
     res.status(400).json({ message: "Invalid client data", error: error.message });
@@ -37,11 +52,15 @@ export const createClient = async (req, res) => {
 export const getClients = async (req, res) => {
   try {
     let query = {};
-    if (req.user && (req.user.role === 'staff' || req.user.role === 'administrative')) {
+    if (req.query.assignedTo) {
+      query.assignedTo = req.query.assignedTo;
+    } else if (req.user && req.user.role !== 'admin' && req.user.role !== 'superAdmin' && req.user.role !== 'teamlead') {
       query.assignedTo = req.user._id;
     }
 
-    const clients = await Client.find(query).populate('assignedTo', 'name email role');
+    const clients = await Client.find(query)
+      .populate('assignedTo', 'name email role')
+      .populate('notes.addedBy', 'name email role');
     res.json(clients);
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
@@ -59,8 +78,11 @@ export const updateClient = async (req, res) => {
       return res.status(404).json({ message: "Client not found" });
     }
 
-    const isAdmin = req.user && (req.user.role === 'admin' || req.user.role === 'superAdmin');
-    const isAssignedStaff = req.user && (client.assignedTo && client.assignedTo.toString() === req.user._id.toString());
+    const isAdmin = req.user && (req.user.role === 'admin' || req.user.role === 'superAdmin' || req.user.role === 'teamlead');
+    const isAssignedStaff = req.user && client.assignedTo && client.assignedTo.some(id => {
+      const staffIdStr = typeof id === 'object' && id._id ? id._id.toString() : id.toString();
+      return staffIdStr === req.user._id.toString();
+    });
 
     if (!isAdmin && !isAssignedStaff) {
        return res.status(403).json({ message: "Not authorized to update this client" });
@@ -74,18 +96,35 @@ export const updateClient = async (req, res) => {
       client.expectedCompletionDate = req.body.expectedCompletionDate !== undefined ? req.body.expectedCompletionDate : client.expectedCompletionDate;
       client.phoneNumber = req.body.phoneNumber || client.phoneNumber;
       client.companyAddress = req.body.companyAddress !== undefined ? req.body.companyAddress : client.companyAddress;
-      client.assignedTo = req.body.assignedTo !== undefined ? req.body.assignedTo : client.assignedTo;
+      
+      if (req.body.assignedTo !== undefined) {
+        const oldStaffIds = (client.assignedTo || []).map(id => typeof id === 'object' && id._id ? id._id.toString() : id.toString());
+        const newStaffIds = Array.isArray(req.body.assignedTo) ? req.body.assignedTo.filter(Boolean) : (req.body.assignedTo ? [req.body.assignedTo] : []);
+        
+        client.assignedTo = newStaffIds;
+
+        // Notify newly assigned staff
+        const newlyAssigned = newStaffIds.filter(id => !oldStaffIds.includes(id.toString()));
+        for (const staffId of newlyAssigned) {
+          await createNotificationInternal({
+            recipient: staffId,
+            title: "New Live Project Assigned 🏢",
+            message: `You have been assigned to client project: "${client.projectName}" (${client.clientName})`,
+            type: 'client',
+            link: 'clients'
+          });
+        }
+      }
       
       if (req.body.projectCost !== undefined) {
-        const oldCost = client.projectCost;
         client.projectCost = Number(req.body.projectCost);
         // Adjust balance if cost changes
         client.paymentInfo.balance = Math.max(client.projectCost - (client.paymentInfo.totalPaid || 0) - (client.paymentInfo.totalDiscount || 0), 0);
       }
     }
     
-    // Both can update status
-    if (req.body.status) {
+    // Only Admin / SuperAdmin can update project status
+    if (req.body.status && ['admin', 'superAdmin'].includes(req.user?.role)) {
        client.status = req.body.status;
     }
 

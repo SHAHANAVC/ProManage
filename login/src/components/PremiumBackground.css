@@ -120,7 +120,7 @@
   animation: slideInRight 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
-/* Premium Form Elements */
+/* Premium Form Elements & High-Contrast Light Form Theme */
 .premium-header {
   background: linear-gradient(135deg, #2BA1EC 0%, #006798 100%) !important;
   color: white;
@@ -130,19 +130,76 @@
   color: #ffffff !important;
 }
 
-.premium-input {
-  border: 1.5px solid rgba(43, 161, 236, 0.2) !important;
+/* Glass Card Premium Form Elements Fix */
+.glass-card-premium,
+.glass-card-premium .card-body {
+  background: #ffffff !important;
+  color: #1e293b !important;
+}
+
+.glass-card-premium .form-label,
+.glass-card-premium label,
+.glass-card-premium h5,
+.glass-card-premium h6 {
+  color: #1e293b !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
+}
+
+.glass-card-premium .text-muted {
+  color: #475569 !important;
+}
+
+.glass-card-premium .premium-input,
+.glass-card-premium input[type="text"],
+.glass-card-premium input[type="date"],
+.glass-card-premium input[type="email"],
+.glass-card-premium input[type="number"],
+.glass-card-premium input.form-control,
+.glass-card-premium select.form-select,
+.glass-card-premium .form-control,
+.glass-card-premium .form-select {
+  border: 1.5px solid rgba(43, 161, 236, 0.35) !important;
   border-radius: 12px !important;
   padding: 0.75rem 1rem !important;
   transition: all 0.3s ease !important;
-  background: rgba(255, 255, 255, 0.7) !important;
-  backdrop-filter: blur(5px);
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
 }
 
-.premium-input:focus {
-  border-color: #5CE1E6 !important;
-  box-shadow: 0 0 0 4px rgba(92, 225, 230, 0.15) !important;
-  background: #ffffff !important;
+.glass-card-premium .premium-input::placeholder,
+.glass-card-premium input::placeholder,
+.glass-card-premium .form-control::placeholder {
+  color: #64748b !important;
+  opacity: 0.85 !important;
+}
+
+.glass-card-premium .premium-input:focus,
+.glass-card-premium input.form-control:focus,
+.glass-card-premium select.form-select:focus,
+.glass-card-premium .form-control:focus {
+  border-color: #2BA1EC !important;
+  box-shadow: 0 0 0 4px rgba(43, 161, 236, 0.2) !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.glass-card-premium .form-check-label {
+  color: #1e293b !important;
+  font-weight: 600 !important;
+}
+
+.glass-card-premium .form-check-input {
+  border: 1.5px solid rgba(43, 161, 236, 0.5) !important;
+  background-color: #ffffff !important;
+  width: 1.2em !important;
+  height: 1.2em !important;
+}
+
+.glass-card-premium .form-check-input:checked {
+  background-color: #2BA1EC !important;
+  border-color: #2BA1EC !important;
 }
 
 .premium-option-btn {

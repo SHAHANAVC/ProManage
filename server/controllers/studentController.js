@@ -209,14 +209,10 @@ export const updateProjectProgress = async (req, res) => {
         if (percentage !== undefined) student.completionPercentage = percentage;
         if (status) {
             student.projectStatus = status;
-            if (status.toLowerCase() === "dropped") {
-                if (student.paymentInfo) {
-                    student.paymentInfo.balance = 0;
-                }
-            } else {
-                if (student.paymentInfo) {
-                    student.paymentInfo.balance = Math.max(0, (student.fees || 0) - (student.paymentInfo.totalPaid || 0));
-                }
+            if (student.paymentInfo) {
+                const totalPaid = student.paymentInfo.totalPaid || 0;
+                const totalDiscount = student.paymentInfo.totalDiscount || 0;
+                student.paymentInfo.balance = Math.max(0, (student.fees || 0) - totalPaid - totalDiscount);
             }
         }
         if (message || percentage !== undefined) {
@@ -548,7 +544,7 @@ export const updateProjectStatus = async (req, res) => {
         }
 
         // ✅ Validate allowed status values (optional but recommended)
-        const allowedStatuses = ["not started", "ongoing", "completed", "dropped"];
+        const allowedStatuses = ["joined", "not started", "ongoing", "completed", "dropped", "assigned"];
         if (!allowedStatuses.includes(status.toLowerCase())) {
             return res.status(400).json({
                 success: false,
@@ -566,14 +562,13 @@ export const updateProjectStatus = async (req, res) => {
             });
         }
 
-        const updateObj = { projectStatus: status };
-        if (status.toLowerCase() === "dropped") {
-            updateObj["paymentInfo.balance"] = 0;
-        } else {
-            const fees = studentObj.fees || 0;
-            const totalPaid = studentObj.paymentInfo?.totalPaid || 0;
-            updateObj["paymentInfo.balance"] = Math.max(0, fees - totalPaid);
-        }
+        const fees = studentObj.fees || 0;
+        const totalPaid = studentObj.paymentInfo?.totalPaid || 0;
+        const totalDiscount = studentObj.paymentInfo?.totalDiscount || 0;
+        const updateObj = { 
+          projectStatus: status,
+          "paymentInfo.balance": Math.max(0, fees - totalPaid - totalDiscount)
+        };
 
         // ✅ Find and update project status
         const updated = await Student.findOneAndUpdate(

@@ -11,15 +11,20 @@ import useSWR from 'swr';
 import Payment from './Payment';
 
 const getStatusBadge = (status) => {
-  const statusLower = (status || 'not started').toLowerCase();
+  const statusLower = (status || 'joined').toLowerCase();
   let bg = 'rgba(108, 117, 125, 0.15)'; // default secondary
   let color = '#6c757d';
   let border = '1px solid #6c757d';
 
-  if (statusLower === 'not started') {
-    bg = 'rgba(244, 63, 94, 0.15)'; // rose/red
-    color = '#f43f5e';
-    border = '1px solid #f43f5e';
+  if (statusLower === 'not started' || statusLower === 'joined') {
+    bg = 'rgba(108, 117, 125, 0.15)';
+    color = '#6c757d';
+    border = '1px solid #6c757d';
+    return (
+      <span className="badge text-capitalize" style={{ backgroundColor: bg, color, border, borderRadius: '20px', padding: '0.35em 0.75em' }}>
+        Joined
+      </span>
+    );
   } else if (statusLower === 'ongoing') {
     bg = 'rgba(59, 130, 246, 0.15)'; // blue
     color = '#3b82f6';
@@ -78,7 +83,7 @@ const Adminstudent = ({ userData }) => {
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [updateStatusData, setUpdateStatusData] = useState({
-    projectStatus: 'not started',
+    projectStatus: 'Joined',
     totalPaid: 0,
     course: '',
     modeOfCourse: ''
@@ -156,7 +161,7 @@ const Adminstudent = ({ userData }) => {
 const handleCurrentStatus = (student) => {
   setSelectedStudent(student);
   setUpdateStatusData({
-    projectStatus: student.projectStatus || 'not started',
+    projectStatus: student.projectStatus || 'Joined',
     totalPaid: student.paymentInfo?.totalPaid || 0,
     course: student.category === 'project' ? (student.technology || '') : (student.course || ''),
     modeOfCourse: student.modeOfCourse || ''
@@ -352,40 +357,28 @@ const fetchData = async ()=>{
             <span className="d-none d-xs-inline">View</span>
           </Button>
           {userData?.role !== 'administrative' && (
-            <>
-              <Button
-                variant="outline-light"
-                size="sm"
-                onClick={() => handleEdit(student)}
-                className="flex-fill d-flex align-items-center justify-content-center gap-1"
-                style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
-              >
-                <i className="bi bi-pencil"></i>
-                <span className="d-none d-xs-inline">Edit</span>
-              </Button>
-              <Button
-                variant="outline-success"
-                size="sm"
-                onClick={() => handleMakePayment(student)}
-                className="flex-fill d-flex align-items-center justify-content-center gap-1"
-                style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
-                title="Make a Payment"
-              >
-                <i className="bi bi-credit-card"></i>
-                <span className="d-none d-xs-inline">Pay</span>
-              </Button>
-            </>
+            <Button
+              variant="outline-light"
+              size="sm"
+              onClick={() => handleEdit(student)}
+              className="flex-fill d-flex align-items-center justify-content-center gap-1"
+              style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
+            >
+              <i className="bi bi-pencil"></i>
+              <span className="d-none d-xs-inline">Edit</span>
+            </Button>
           )}
-          {/* <Button
-            variant="outline-danger"
+          <Button
+            variant="outline-success"
             size="sm"
-            onClick={() => handleDelete(student.id)}
+            onClick={() => handleMakePayment(student)}
             className="flex-fill d-flex align-items-center justify-content-center gap-1"
             style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
+            title="Make a Payment"
           >
-            <i className="bi bi-trash"></i>
-            <span className="d-none d-xs-inline">Delete</span>
-          </Button> */}
+            <i className="bi bi-credit-card"></i>
+            <span className="d-none d-xs-inline">Pay</span>
+          </Button>
         </div>
       </Card.Body>
     </Card>
@@ -438,9 +431,6 @@ const fetchData = async ()=>{
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
           <div className="text-truncate text-capitalize" style={{maxWidth: '120px'}}>{student.college || student.qualification}</div>
         </td>
-        {/* <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-md-table-cell">
-          <span className="small">{student.dateOfJoining}</span>
-        </td> */}
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
           <span className="small text-uppercase">{student.modeOfCourse}</span>
         </td>
@@ -484,32 +474,30 @@ const fetchData = async ()=>{
             <i className="bi bi-eye"></i>
           </Button>
           {userData?.role !== 'administrative' && (
-            <>
-              <Button
-                variant="outline-light"
-                size="sm"
-                onClick={() => handleEdit(student)}
-                title="Edit"
-                className="d-flex align-items-center justify-content-center"
-                style={{width: '32px', height: '32px'}}
-              >
-                <i className="bi bi-pencil"></i>
-              </Button>
-              <Button
-                variant="outline-success"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleMakePayment(student);
-                }}
-                title="Make a Payment"
-                className="d-flex align-items-center justify-content-center"
-                style={{width: '32px', height: '32px'}}
-              >
-                <i className="bi bi-credit-card"></i>
-              </Button>
-            </>
+            <Button
+              variant="outline-light"
+              size="sm"
+              onClick={() => handleEdit(student)}
+              title="Edit"
+              className="d-flex align-items-center justify-content-center"
+              style={{width: '32px', height: '32px'}}
+            >
+              <i className="bi bi-pencil"></i>
+            </Button>
           )}
+          <Button
+            variant="outline-success"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleMakePayment(student);
+            }}
+            title="Make a Payment"
+            className="d-flex align-items-center justify-content-center"
+            style={{width: '32px', height: '32px'}}
+          >
+            <i className="bi bi-credit-card"></i>
+          </Button>
         </div>
       </td>
     </tr>
@@ -1087,7 +1075,7 @@ const fetchData = async ()=>{
         </Modal.Header>
         <Modal.Body className="bg-dark text-white p-0">
           <Payment 
-            staffData={{ role: 'admin' }}
+            staffData={userData || { role: 'admin' }}
             initialStudentId={paymentStudentId}
             onSuccess={() => {
               setShowPaymentModal(false);

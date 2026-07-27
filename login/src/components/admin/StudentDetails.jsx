@@ -121,6 +121,22 @@ const StudentDetails = () => {
             <div className="fw-bold text-success">₹{student.fees}</div>
           </div>
         </Col>
+        <Col sm={12}>
+          <div className="border-bottom border-secondary pb-2">
+            <small className="text-light opacity-75">Assigned Staff / Team Lead</small>
+            <div className="fw-bold mt-1">
+              {student.assignedStaff && student.assignedStaff.length > 0 ? (
+                student.assignedStaff.map((s, idx) => (
+                  <Badge key={idx} bg="info" className="me-1 text-dark">
+                    {s.staffName}
+                  </Badge>
+                ))
+              ) : (
+                <span className="text-muted fst-italic">Unassigned</span>
+              )}
+            </div>
+          </div>
+        </Col>
       </Row>
 
       {/* Project Specific Details */}

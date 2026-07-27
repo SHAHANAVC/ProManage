@@ -23,7 +23,10 @@ import StaffTasks from "./StaffTasks";
 import StaffViewTasks from "./StaffTasks";
 import StaffProjects from "./StaffProjects";
 import ThemeToggle from "../ThemeToggle";
+import NotificationDropdown from "../NotificationDropdown";
 import AssignedClients from "./AssignedClients";
+import CalendarView from "../CalendarView";
+import BirthdayGreeting from "../BirthdayGreeting";
 
 
 function Staff() {
@@ -49,9 +52,13 @@ const navigate = useNavigate();
       case "tasks": 
         return <StaffViewTasks userData={userData}/>;
       case "projects":
-        return <StaffProjects userData={userData} />;
+        return <StaffProjects userData={userData} categoryFilter="project" />;
+      case "internship":
+        return <StaffProjects userData={userData} categoryFilter="internship" />;
       case "clients":
         return <AssignedClients userData={userData} />;
+      case "calendar":
+        return <CalendarView role={userData?.role} />;
       default:
         return <Staffdash staffData={userData} onNavigate={handleNavigation} />;
     }
@@ -73,8 +80,10 @@ const navigate = useNavigate();
   const menuItems = [
     { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
     { key: "projects", label: "Projects", icon: "folder" },
+    { key: "internship", label: "Internship", icon: "mortarboard" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "clients", label: "Clients", icon: "building" },
+    { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "profile", label: "Profile", icon: "person" },
   ];
 
@@ -89,6 +98,7 @@ const navigate = useNavigate();
         overflowX: "hidden"
       }}
     >
+      <BirthdayGreeting userData={userData} />
       <style>{`
         .nav-tab-link {
           cursor: pointer;
@@ -126,8 +136,9 @@ const navigate = useNavigate();
             <h5 className="mb-0 fw-bolder d-sm-none">Staff</h5>
           </Navbar.Brand>
 
-          {/* Mobile Header elements (ThemeToggle + Burger menu) */}
-          <div className="d-flex align-items-center ms-auto d-lg-none">
+          {/* Mobile Header elements (NotificationDropdown + ThemeToggle + Burger menu) */}
+          <div className="d-flex align-items-center ms-auto d-lg-none gap-1">
+            <NotificationDropdown onNavigate={handleNavigation} />
             <ThemeToggle className="me-2" />
             <Navbar.Toggle 
               aria-controls="staff-navbar"
@@ -162,6 +173,7 @@ const navigate = useNavigate();
 
             {/* Right: User and Theme Options */}
             <Nav className="ms-auto d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 gap-lg-3">
+              <NotificationDropdown onNavigate={handleNavigation} className="d-none d-lg-flex" />
               <ThemeToggle className="d-none d-lg-flex" />
 
               {/* User Dropdown */}

@@ -385,10 +385,12 @@ export const loginStaff = async (req, res) => {
       accessToken,
       refreshToken,
       staff: {
+        _id: staff._id,
         id: staff._id,
         name: staff.name,
         email: staff.email,
         role: staff.role,
+        dob: staff.dob,
         employeeId: staff.employeeId
       }
     });
@@ -451,10 +453,12 @@ export const refreshToken = async (req, res) => {
       accessToken,
       refreshToken,
       staff: {
+        _id: staff._id,
         id: staff._id,
         name: staff.name,
         email: staff.email,
         role: staff.role,
+        dob: staff.dob,
         employeeId: staff.employeeId
       }
     });

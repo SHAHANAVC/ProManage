@@ -1,5 +1,6 @@
 import Task from "../models/Task.js";
 import Staff from "../models/staff.js";
+import { createNotificationInternal } from "./notificationController.js";
 
 // ✅ Create Task (by Super Admin)
 export const createTask = async (req, res) => {
@@ -25,6 +26,15 @@ export const createTask = async (req, res) => {
 
     await newTask.save();
 
+    // Trigger Notification for assigned staff
+    await createNotificationInternal({
+      recipient: assignedTo,
+      title: "New Task Assigned 📋",
+      message: `You have been assigned a new task: "${title}"`,
+      type: 'task',
+      link: 'tasks'
+    });
+
     res.status(201).json({
       message: "Task created successfully",
       task: newTask,
@@ -41,7 +51,7 @@ export const getDashboardTasks = async (req, res) => {
     const { _id, role } = req.user;
     let query = {};
 
-    if (role === "staff") {
+    if (role === "staff" || role === "administrative") {
       query = { assignedTo: _id };
     } else if (role === "teamlead") {
       query = { $or: [{ assignedTo: _id }, { assignedBy: _id }] };

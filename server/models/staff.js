@@ -34,9 +34,7 @@ const staffSchema = new Schema({
     // required: true,
     unique: true,
   },
-  dob: {
-    type: Date,
-  },
+
   qualification: {
     type: String,
     // required: true,

@@ -153,6 +153,13 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.log('Logout error:', error);
     } finally {
+      // Clear birthday greeting keys so greeting shows on every login
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('birthdayGreetingShown_')) {
+          localStorage.removeItem(key);
+        }
+      });
+
       setAuth({ user: null, token: null, loading: false });
       localStorage.removeItem('userData');
       localStorage.removeItem('accessToken');
@@ -162,52 +169,60 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // ✅ SIMPLE AUTO-LOGIN - ONE ATTEMPT ONLY
+  // ✅ INSTANT AUTO-LOGIN & ZERO-BLOCKING AUTH CHECK
   useEffect(() => {
     const autoLogin = async () => {
-      try {
-        console.log('🔄 Checking auto-login...');
-        const localRefreshToken = localStorage.getItem('refreshToken');
-        
-        const response = await api.post("/auth/refresh-token", { refreshToken: localRefreshToken });
-        const { accessToken, staff, refreshToken: newRefreshToken } = response.data;
-        
-        console.log('✅ Auto-login successful');
-        
-        localStorage.setItem('accessToken', accessToken);
-        if (newRefreshToken) {
-          localStorage.setItem('refreshToken', newRefreshToken);
-        }
-        
-        api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
-        setAuth({ 
-          user: staff, 
-          token: accessToken, 
-          loading: false 
-        });
-        
-      } catch (error) {
-        console.log('❌ Auto-login failed - using localStorage fallback');
-        
-        // Try localStorage fallback
-        const storedUser = localStorage.getItem('userData');
-        const storedToken = localStorage.getItem('accessToken');
-        
-        if (storedUser && storedToken) {
-          console.log('🔄 Using stored credentials');
+      const localRefreshToken = localStorage.getItem('refreshToken');
+      const storedUser = localStorage.getItem('userData');
+      const storedToken = localStorage.getItem('accessToken');
+
+      // If user is not logged in, finish loading instantly without making API call!
+      if (!localRefreshToken && !storedToken) {
+        setAuth({ user: null, token: null, loading: false });
+        return;
+      }
+
+      // Instant UI hydration from local credentials
+      if (storedUser && storedToken) {
+        try {
+          const parsedUser = JSON.parse(storedUser);
+          api.defaults.headers.common["Authorization"] = `Bearer ${storedToken}`;
           setAuth({ 
-            user: JSON.parse(storedUser), 
+            user: parsedUser, 
             token: storedToken, 
             loading: false 
           });
-          api.defaults.headers.common["Authorization"] = `Bearer ${storedToken}`;
-        } else {
+        } catch (e) {
+          console.error("Failed to parse stored user data", e);
+        }
+      }
+
+      // Quietly validate/refresh session in background if refresh token exists
+      if (localRefreshToken) {
+        try {
+          const response = await api.post("/auth/refresh-token", { refreshToken: localRefreshToken });
+          const { accessToken, staff, refreshToken: newRefreshToken } = response.data;
+          
+          localStorage.setItem('accessToken', accessToken);
+          localStorage.setItem('userData', JSON.stringify(staff));
+          if (newRefreshToken) {
+            localStorage.setItem('refreshToken', newRefreshToken);
+          }
+          
+          api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
           setAuth({ 
-            user: null, 
-            token: null, 
+            user: staff, 
+            token: accessToken, 
             loading: false 
           });
+        } catch (error) {
+          console.log('Background token refresh check completed');
+          if (!storedUser || !storedToken) {
+            setAuth({ user: null, token: null, loading: false });
+          }
         }
+      } else {
+        setAuth(prev => ({ ...prev, loading: false }));
       }
     };
 

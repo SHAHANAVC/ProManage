@@ -27,6 +27,62 @@ function SuperAdminProfile({ userData }) {
   });
   const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
+  // Edit Profile States
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [editData, setEditData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    address: '',
+    qualification: ''
+  });
+  const [editLoading, setEditLoading] = useState(false);
+
+  const handleOpenEditProfile = () => {
+    setEditData({
+      name: details.name || '',
+      email: details.email || '',
+      phone: details.phone || '',
+      address: details.address || '',
+      qualification: details.qualification || ''
+    });
+    setAlert({ show: false, message: '', type: '' });
+    setShowEditProfile(true);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!editData.name || !editData.email) {
+      setAlert({ show: true, message: 'Name and Email are required', type: 'danger' });
+      return;
+    }
+    setEditLoading(true);
+    try {
+      const res = await api.put(`/staff/${staffID}`, editData);
+      setAlert({ show: true, message: 'Profile updated successfully!', type: 'success' });
+      
+      // Update local details
+      setDetails(prev => ({ ...prev, ...editData }));
+
+      // Update localStorage user data so headers update seamlessly
+      try {
+        const storedUser = JSON.parse(localStorage.getItem('userData') || '{}');
+        if (storedUser && typeof storedUser === 'object') {
+          const updatedUser = { ...storedUser, ...editData };
+          localStorage.setItem('userData', JSON.stringify(updatedUser));
+        }
+      } catch (err) {
+        console.error("Error updating local storage userData", err);
+      }
+
+      setShowEditProfile(false);
+    } catch (e) {
+      console.error(e);
+      setAlert({ show: true, message: e.response?.data?.message || 'Error updating profile', type: 'danger' });
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
   const handleChangePassword = async () => {
     if (!passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword) {
       setAlert({ show: true, message: 'Please fill all fields', type: 'danger' });
@@ -75,6 +131,13 @@ function SuperAdminProfile({ userData }) {
 
   return (
     <Container fluid>
+      {/* Alert banner for general feedback */}
+      {alert.show && !showEditProfile && !showChangePassword && (
+        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })} className="mb-4">
+          {alert.message}
+        </Alert>
+      )}
+
       {/* Header */}
       <Row className="mb-4">
         <Col>
@@ -83,9 +146,14 @@ function SuperAdminProfile({ userData }) {
               <h2 className="mb-1 text-white" style={{ fontWeight: '600' }}>My Profile</h2>
               <p className="text-light mb-0">View and manage your personal information</p>
             </div>
-            <Button className="d-flex p-2 button align-items-center gap-2" onClick={() => setShowChangePassword(true)}>
-              <i className="bi bi-key" /> Change Password
-            </Button>
+            <div className="d-flex gap-2">
+              <Button className="d-flex p-2 button align-items-center gap-2" onClick={handleOpenEditProfile}>
+                <i className="bi bi-pencil-square" /> Edit Profile
+              </Button>
+              <Button className="d-flex p-2 button align-items-center gap-2" onClick={() => setShowChangePassword(true)}>
+                <i className="bi bi-key" /> Change Password
+              </Button>
+            </div>
           </div>
         </Col>
       </Row>
@@ -114,53 +182,137 @@ function SuperAdminProfile({ userData }) {
                   <div><small className="text-white">Email</small><p className="text-white mb-0 fw-semibold">{details.email}</p></div>
                 </Col>
                 <Col sm={6}>
-                  <div><small className="text-white">Phone</small><p className="text-white mb-0 fw-semibold">{details.phone}</p></div>
+                  <div><small className="text-white">Phone</small><p className="text-white mb-0 fw-semibold">{details.phone || 'N/A'}</p></div>
                 </Col>
                 <Col sm={6}>
                   <div><small className="text-white">Role</small><p className="text-white mb-0 fw-semibold text-capitalize">{details.role}</p></div>
                 </Col>
                 <Col sm={6}>
-                  <div><small className="text-white">Status</small><p className="text-white mb-0 fw-semibold">{details.status}</p></div>
+                  <div><small className="text-white">Status</small><p className="text-white mb-0 fw-semibold text-capitalize">{details.status}</p></div>
                 </Col>
                 <Col sm={12}>
-                  <div><small className="text-white">Address</small><p className="text-white mb-0 fw-semibold">{details.address}</p></div>
+                  <div><small className="text-white">Address</small><p className="text-white mb-0 fw-semibold">{details.address || 'N/A'}</p></div>
                 </Col>
                 <Col sm={12}>
-                  <div><small className="text-white">Qualification</small><p className="text-white mb-0 fw-semibold">{details.qualification}</p></div>
+                  <div><small className="text-white">Qualification</small><p className="text-white mb-0 fw-semibold">{details.qualification || 'N/A'}</p></div>
                 </Col>
               </Row>
             </Card.Body>
           </Card>
         </Col>
-
-        {/* Optional: other sections could be added here */}
       </Row>
+
+      {/* Edit Profile Modal */}
+      <Modal show={showEditProfile} onHide={() => setShowEditProfile(false)} centered size="lg">
+        <Modal.Header closeButton className="bg-dark text-white border-secondary">
+          <Modal.Title className="d-flex align-items-center gap-2">
+            <i className="bi bi-pencil-square text-primary" />
+            <span>Edit Profile Information</span>
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="bg-dark text-white">
+          {alert.show && showEditProfile && (
+            <Alert variant={alert.type} className="mb-3">{alert.message}</Alert>
+          )}
+          <Form>
+            <Row className="g-3">
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="text-white">Full Name *</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    value={editData.name} 
+                    onChange={(e) => setEditData({ ...editData, name: e.target.value })} 
+                    className="bg-dark text-white border-secondary"
+                    placeholder="Enter full name"
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="text-white">Email Address *</Form.Label>
+                  <Form.Control 
+                    type="email" 
+                    value={editData.email} 
+                    onChange={(e) => setEditData({ ...editData, email: e.target.value })} 
+                    className="bg-dark text-white border-secondary"
+                    placeholder="Enter email address"
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="text-white">Phone Number</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    value={editData.phone} 
+                    onChange={(e) => setEditData({ ...editData, phone: e.target.value })} 
+                    className="bg-dark text-white border-secondary"
+                    placeholder="Enter phone number"
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="text-white">Qualification</Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    value={editData.qualification} 
+                    onChange={(e) => setEditData({ ...editData, qualification: e.target.value })} 
+                    className="bg-dark text-white border-secondary"
+                    placeholder="Enter qualification"
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={12}>
+                <Form.Group>
+                  <Form.Label className="text-white">Address</Form.Label>
+                  <Form.Control 
+                    as="textarea" 
+                    rows={3} 
+                    value={editData.address} 
+                    onChange={(e) => setEditData({ ...editData, address: e.target.value })} 
+                    className="bg-dark text-white border-secondary"
+                    placeholder="Enter address"
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer className="bg-dark border-secondary">
+          <Button variant="secondary" onClick={() => setShowEditProfile(false)}>Cancel</Button>
+          <Button className="button" onClick={handleSaveProfile} disabled={editLoading}>
+            {editLoading ? 'Saving...' : 'Save Profile Changes'}
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       {/* Change Password Modal */}
       <Modal show={showChangePassword} onHide={() => setShowChangePassword(false)} centered>
-        <Modal.Header closeButton className="bg-dark text-white">
+        <Modal.Header closeButton className="bg-dark text-white border-secondary">
           <Modal.Title>Change Password</Modal.Title>
         </Modal.Header>
-        <Modal.Body className="bg-dark">
-          {alert.show && (
+        <Modal.Body className="bg-dark text-white">
+          {alert.show && showChangePassword && (
             <Alert variant={alert.type} className="mb-3">{alert.message}</Alert>
           )}
           <Form>
             <Form.Group className="mb-3">
               <Form.Label className="text-white">Current Password</Form.Label>
-              <Form.Control type="password" value={passwordData.currentPassword} onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })} className="custom-input" placeholder="Enter current password" />
+              <Form.Control type="password" value={passwordData.currentPassword} onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })} className="bg-dark text-white border-secondary" placeholder="Enter current password" />
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label className="text-white">New Password</Form.Label>
-              <Form.Control type="password" value={passwordData.newPassword} onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })} className="custom-input" placeholder="Enter new password" />
+              <Form.Control type="password" value={passwordData.newPassword} onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })} className="bg-dark text-white border-secondary" placeholder="Enter new password" />
             </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label className="text-white">Confirm New Password</Form.Label>
-              <Form.Control type="password" value={passwordData.confirmPassword} onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })} className="custom-input" placeholder="Confirm new password" />
+              <Form.Control type="password" value={passwordData.confirmPassword} onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })} className="bg-dark text-white border-secondary" placeholder="Confirm new password" />
             </Form.Group>
           </Form>
         </Modal.Body>
-        <Modal.Footer className="bg-dark">
+        <Modal.Footer className="bg-dark border-secondary">
           <Button variant="secondary" onClick={() => setShowChangePassword(false)}>Cancel</Button>
           <Button className="button" onClick={handleChangePassword}>Change Password</Button>
         </Modal.Footer>

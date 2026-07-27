@@ -42,10 +42,10 @@ const clientSchema = new mongoose.Schema({
     balance: { type: Number, default: 0 }, 
     lastPaymentDate: { type: Date } 
   },
-  assignedTo: { 
+  assignedTo: [{ 
     type: mongoose.Schema.Types.ObjectId, 
     ref: 'Staff' 
-  },
+  }],
   notes: [{
     text: String,
     addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Staff' },

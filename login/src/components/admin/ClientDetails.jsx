@@ -2,10 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Button, Badge, Form, Modal, Table } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../../api';
+import { useAuth } from '../../context/AuthContext';
 
 const ClientDetails = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { auth } = useAuth();
+  const isTeamLead = auth.user?.role === 'teamlead';
+  
   const [client, setClient] = useState(location.state?.client || null);
   const [noteText, setNoteText] = useState('');
   
@@ -155,7 +159,13 @@ const ClientDetails = () => {
               <Row className="mb-3">
                 <Col sm={4}><span className="text-muted">Assigned To:</span></Col>
                 <Col sm={8}>
-                  {client.assignedTo ? (
+                  {Array.isArray(client.assignedTo) && client.assignedTo.length > 0 ? (
+                    client.assignedTo.map((staff, idx) => (
+                      <Badge key={idx} bg="info" className="me-1 mb-1 text-capitalize">
+                        {typeof staff === 'object' ? staff.name : staff}
+                      </Badge>
+                    ))
+                  ) : client.assignedTo?.name ? (
                     <Badge bg="info" className="text-capitalize">{client.assignedTo.name}</Badge>
                   ) : (
                     <span className="text-muted fst-italic">Unassigned</span>
@@ -169,9 +179,11 @@ const ClientDetails = () => {
           <Card className="bg-dark text-white border-secondary mb-4">
             <Card.Header className="border-secondary py-3 d-flex justify-content-between align-items-center">
                <h5 className="mb-0 fw-bold">Financial Details</h5>
-               <Button variant="success" size="sm" onClick={() => setShowPaymentModal(true)}>
-                  <i className="bi bi-cash-coin me-2"></i>Record Payment
-               </Button>
+               {!isTeamLead && (
+                 <Button variant="success" size="sm" onClick={() => setShowPaymentModal(true)}>
+                    <i className="bi bi-cash-coin me-2"></i>Record Payment
+                 </Button>
+               )}
             </Card.Header>
             <Card.Body>
                <Row className="mb-4 text-center">
@@ -219,29 +231,31 @@ const ClientDetails = () => {
                               </tr>
                            ))}
                         </tbody>
-                     </Table>
+                      </Table>
                   </div>
                )}
             </Card.Body>
           </Card>
 
-          <Card className="bg-dark text-white border-secondary">
-            <Card.Header className="border-secondary">
-              <h6 className="mb-0">Update Status</h6>
-            </Card.Header>
-            <Card.Body className="d-flex gap-2">
-              {['Ongoing', 'Paused', 'Dropped', 'Rejoined', 'Completed'].map(s => (
-                <Button 
-                  key={s} 
-                  variant={client.status === s ? 'primary' : 'outline-secondary'}
-                  size="sm"
-                  onClick={() => handleUpdateStatus(s)}
-                >
-                  {s}
-                </Button>
-              ))}
-            </Card.Body>
-          </Card>
+          {!isTeamLead && (
+            <Card className="bg-dark text-white border-secondary">
+              <Card.Header className="border-secondary">
+                <h6 className="mb-0">Update Status</h6>
+              </Card.Header>
+              <Card.Body className="d-flex gap-2">
+                {['Ongoing', 'Paused', 'Dropped', 'Rejoined', 'Completed'].map(s => (
+                  <Button 
+                    key={s} 
+                    variant={client.status === s ? 'primary' : 'outline-secondary'}
+                    size="sm"
+                    onClick={() => handleUpdateStatus(s)}
+                  >
+                    {s}
+                  </Button>
+                ))}
+              </Card.Body>
+            </Card>
+          )}
         </Col>
 
         <Col md={4}>

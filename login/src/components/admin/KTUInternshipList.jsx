@@ -29,9 +29,7 @@ const KTUInternshipList = () => {
       student.internshipOption?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.formId?.toLowerCase().includes(searchTerm.toLowerCase());
       
-    const statusMatch = statusFilter === 'all' || student.registrationStatus?.toLowerCase() === statusFilter;
-    
-    return searchMatch && statusMatch;
+    return searchMatch;
   });
 
   const handleViewDetails = (student) => {
@@ -87,31 +85,30 @@ const KTUInternshipList = () => {
             <div className="flex-grow-1" style={{minWidth: 0}}>
               <h6 className="mb-0 fw-bold text-truncate small capitalize">{student.name}</h6>
               <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
-                {student.formId} | Reg No: {student.examRegistrationNumber}
+                {student.formId} | Reg No: {student.examRegistrationNumber || 'N/A'}
               </small>
             </div>
           </div>
           <span className="badge bg-info flex-shrink-0" style={{fontSize: '0.65rem'}}>
-            {student.internshipOption}
+            {student.internshipOption || 'N/A'}
           </span>
         </div>
 
         <div className="mb-2">
           <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Technology:</small>
-          <div className="fw-bold text-truncate" style={{fontSize: '0.8rem'}}>{student.technologyPreferred}</div>
+          <div className="fw-bold text-truncate" style={{fontSize: '0.8rem'}}>{student.technologyPreferred || student.course || 'N/A'}</div>
         </div>
 
         <div className="row g-1 mb-2 mx-0">
           <Col xs={6}>
             <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>College</small>
-            <div className="text-truncate capitalize" style={{fontSize: '0.75rem'}}>{student.college}</div>
+            <div className="text-truncate capitalize" style={{fontSize: '0.75rem'}}>{student.college || 'N/A'}</div>
           </Col>
           <Col xs={6}>
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Status</small>
-            <div className="text-uppercase" style={{fontSize: '0.75rem'}}>{student.registrationStatus}</div>
+            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Contact</small>
+            <div className="text-truncate" style={{fontSize: '0.75rem'}}>{student.phone || student.phoneNumber || 'N/A'}</div>
           </Col>
         </div>
-
       </Card.Body>
     </Card>
   );
@@ -129,30 +126,26 @@ const KTUInternshipList = () => {
           <div className="min-w-0">
             <div className="fw-bold text-truncate small capitalize">{student.name}</div>
             <small className="text-light opacity-75 d-none d-md-block" style={{fontSize: '0.7rem'}}>
-              {student.examRegistrationNumber}
+              {student.examRegistrationNumber || student.regNumber || 'N/A'}
             </small>
           </div>
         </div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-        <div className="text-truncate capitalize" style={{maxWidth: '120px'}}>{student.college}</div>
+        <div className="text-truncate capitalize" style={{maxWidth: '140px'}}>{student.college || 'N/A'}</div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
-        <span className="badge bg-info small">{student.internshipOption}</span>
+        <span className="badge bg-info small">{student.internshipOption || 'N/A'}</span>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-        <div className="text-truncate small" style={{maxWidth: '120px'}}>{student.technologyPreferred}</div>
+        <div className="text-truncate small" style={{maxWidth: '140px'}}>{student.technologyPreferred || student.course || 'N/A'}</div>
       </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-        <span 
-          className={`badge small text-uppercase ${
-            student.registrationStatus === 'approved' ? 'bg-success' :
-            student.registrationStatus === 'rejected' ? 'bg-danger' :
-            'bg-secondary'
-          }`}
-        >
-          {student.registrationStatus}
-        </span>
+      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-md-table-cell">
+        <div className="small text-truncate" style={{maxWidth: '140px'}}>{student.phone || student.phoneNumber || 'N/A'}</div>
+        {student.email && <small className="text-light opacity-75 d-block text-truncate" style={{fontSize: '0.7rem', maxWidth: '140px'}}>{student.email}</small>}
+      </td>
+      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
+        <div className="text-truncate small capitalize" style={{maxWidth: '120px'}}>{student.department || 'N/A'}</div>
       </td>
     </tr>
   );
@@ -196,11 +189,11 @@ const KTUInternshipList = () => {
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {students.filter(s => s.registrationStatus === 'pending').length}
+                    {new Set(students.map(s => s.college).filter(Boolean)).size}
                   </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Pending Registrations</small>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>Unique Colleges</small>
                 </div>
-                <i className="bi bi-clock-history text-warning fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-building text-success fs-6 fs-sm-5 fs-md-4"></i>
               </div>
             </Card.Body>
           </Card>
@@ -211,11 +204,11 @@ const KTUInternshipList = () => {
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {new Set(students.map(s => s.college)).size}
+                    {new Set(students.map(s => s.technologyPreferred).filter(Boolean)).size}
                   </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Unique Colleges</small>
+                  <small className="text-light" style={{fontSize: '0.75rem'}}>Technologies</small>
                 </div>
-                <i className="bi bi-building text-success fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-cpu text-info fs-6 fs-sm-5 fs-md-4"></i>
               </div>
             </Card.Body>
           </Card>
@@ -244,35 +237,6 @@ const KTUInternshipList = () => {
           </InputGroup>
         </Col>
       </Row>
-      
-      {/* Filter Pills */}
-      <div className="d-flex flex-wrap gap-2 mb-2 mb-md-3">
-        {[
-          { key: 'all',        label: 'All',        icon: 'bi-grid' },
-          { key: 'pending',    label: 'Pending',    icon: 'bi-clock-history' },
-          { key: 'approved',   label: 'Approved',   icon: 'bi-check-circle' },
-          { key: 'rejected',   label: 'Rejected',   icon: 'bi-x-circle' },
-        ].map(({ key, label, icon }) => (
-          <button
-            key={key}
-            onClick={() => setStatusFilter(key)}
-            style={{
-              padding: '4px 12px',
-              borderRadius: '20px',
-              fontSize: '0.78rem',
-              fontWeight: '500',
-              cursor: 'pointer',
-              border: statusFilter === key ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.15)',
-              background: statusFilter === key ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
-              color: statusFilter === key ? '#a5b4fc' : '#94a3b8',
-              transition: 'all 0.15s'
-            }}
-          >
-            <i className={`bi ${icon} me-1`}></i>{label}
-          </button>
-        ))}
-      </div>
-
 
       <div className="d-block d-md-none">
         <Row>
@@ -313,7 +277,8 @@ const KTUInternshipList = () => {
                           <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
                           <th className="border-secondary py-2 small d-none d-sm-table-cell">Option</th>
                           <th className="border-secondary py-2 small">Technology</th>
-                          <th className="border-secondary py-2 small">Status</th>
+                          <th className="border-secondary py-2 small d-none d-md-table-cell">Contact</th>
+                          <th className="border-secondary py-2 small d-none d-xl-table-cell">Department</th>
                         </tr>
                       </thead>
                       <tbody>

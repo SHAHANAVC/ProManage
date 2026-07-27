@@ -31,7 +31,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
     category: student?.category || category,
     name: student?.name || '',
     preferredDuration: student?.preferredDuration || '',
-    projectStatus: student?.projectStatus || 'not started',
+    projectStatus: student?.projectStatus || 'Joined',
     // Academic Internship fields
     studentCount: student?.studentCount || 1,
     feesPerHead: student?.feesPerHead || 0,
@@ -62,6 +62,49 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
       c.toLowerCase().includes(courseSearch.toLowerCase())
     );
   }, [courseSearch, courseList]);
+
+  // Duration dropdown state
+  const [showDurationDropdown, setShowDurationDropdown] = useState(false);
+  const [durationSearch, setDurationSearch] = useState('');
+
+  const durationList = useMemo(() => [
+    "1 Week",
+    "2 Weeks",
+    "3 Weeks",
+    "1 Month",
+    "15 Days",
+    "2 Months",
+    "3 Months",
+    "6 Months"
+  ], []);
+
+  const filteredDurations = useMemo(() => {
+    if (!durationSearch) return durationList;
+    return durationList.filter(d => d.toLowerCase().includes(durationSearch.toLowerCase()));
+  }, [durationSearch, durationList]);
+
+  // Department dropdown state
+  const [showDepartmentDropdown, setShowDepartmentDropdown] = useState(false);
+  const [departmentSearch, setDepartmentSearch] = useState('');
+
+  const departmentList = useMemo(() => [
+    "Computer Science & Engineering",
+    "Information Technology",
+    "Electronics & Communication",
+    "Electrical & Electronics",
+    "Mechanical Engineering",
+    "Civil Engineering",
+    "Artificial Intelligence & Data Science",
+    "Master of Computer Applications (MCA)",
+    "BSc Computer Science",
+    "BCA",
+    "B.com"
+  ], []);
+
+  const filteredDepartments = useMemo(() => {
+    if (!departmentSearch) return departmentList;
+    return departmentList.filter(d => d.toLowerCase().includes(departmentSearch.toLowerCase()));
+  }, [departmentSearch, departmentList]);
 
   // College dropdown state
   const [showCollegeDropdown, setShowCollegeDropdown] = useState(false);
@@ -202,6 +245,32 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
     setCollegeSearch(value);
     setFormData(prev => ({ ...prev, college: value }));
     setShowCollegeDropdown(true);
+  };
+
+  const handleDurationSelect = (dur) => {
+    setFormData(prev => ({ ...prev, preferredDuration: dur }));
+    setDurationSearch('');
+    setShowDurationDropdown(false);
+  };
+
+  const handleDurationInputChange = (e) => {
+    const value = e.target.value;
+    setDurationSearch(value);
+    setFormData(prev => ({ ...prev, preferredDuration: value }));
+    setShowDurationDropdown(true);
+  };
+
+  const handleDepartmentSelect = (dept) => {
+    setFormData(prev => ({ ...prev, department: dept }));
+    setDepartmentSearch('');
+    setShowDepartmentDropdown(false);
+  };
+
+  const handleDepartmentInputChange = (e) => {
+    const value = e.target.value;
+    setDepartmentSearch(value);
+    setFormData(prev => ({ ...prev, department: value }));
+    setShowDepartmentDropdown(true);
   };
 
 
@@ -494,17 +563,54 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
 
 
               <Col md={6}>
-                <Form.Group>
+                <Form.Group style={{ position: 'relative' }}>
                   <Form.Label>Department *</Form.Label>
                   <Form.Control
                     type="text"
                     name="department"
-                    value={formData.department}
-                    onChange={handleChange}
+                    value={showDepartmentDropdown ? departmentSearch : formData.department}
+                    onChange={handleDepartmentInputChange}
+                    onFocus={() => { setDepartmentSearch(''); setShowDepartmentDropdown(true); }}
+                    onBlur={() => setTimeout(() => setShowDepartmentDropdown(false), 200)}
+                    placeholder="Search or type department name..."
                     isInvalid={!!errors.department}
                     className="bg-dark text-white border-secondary"
                     disabled={isLoading}
+                    autoComplete="off"
                   />
+                  {showDepartmentDropdown && filteredDepartments.length > 0 && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      zIndex: 1050,
+                      background: '#1e293b',
+                      border: '1px solid #475569',
+                      borderRadius: '6px',
+                      maxHeight: '200px',
+                      overflowY: 'auto',
+                      boxShadow: '0 8px 24px rgba(0,0,0,0.4)'
+                    }}>
+                      {filteredDepartments.map((dept, idx) => (
+                        <div
+                          key={idx}
+                          onMouseDown={() => handleDepartmentSelect(dept)}
+                          style={{
+                            padding: '8px 12px',
+                            cursor: 'pointer',
+                            color: '#e2e8f0',
+                            fontSize: '0.875rem',
+                            borderBottom: idx < filteredDepartments.length - 1 ? '1px solid #334155' : 'none'
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = '#334155'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                        >
+                          {dept}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <Form.Control.Feedback type="invalid">
                     {errors.department}
                   </Form.Control.Feedback>
@@ -530,18 +636,54 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
               </Col>
 
               <Col md={6}>
-                <Form.Group>
+                <Form.Group style={{ position: 'relative' }}>
                   <Form.Label>Duration *</Form.Label>
                   <Form.Control
                     type="text"
                     name="preferredDuration"
-                    value={formData.preferredDuration}
-                    onChange={handleChange}
+                    value={showDurationDropdown ? durationSearch : formData.preferredDuration}
+                    onChange={handleDurationInputChange}
+                    onFocus={() => { setDurationSearch(''); setShowDurationDropdown(true); }}
+                    onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
+                    placeholder="Search or type duration e.g. 1 Week, 1 Month..."
                     isInvalid={!!errors.preferredDuration}
                     className="bg-dark text-white border-secondary"
-                    placeholder="e.g. 1 Month, 15 Days"
                     disabled={isLoading}
+                    autoComplete="off"
                   />
+                  {showDurationDropdown && filteredDurations.length > 0 && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      zIndex: 1050,
+                      background: '#1e293b',
+                      border: '1px solid #475569',
+                      borderRadius: '6px',
+                      maxHeight: '200px',
+                      overflowY: 'auto',
+                      boxShadow: '0 8px 24px rgba(0,0,0,0.4)'
+                    }}>
+                      {filteredDurations.map((dur, idx) => (
+                        <div
+                          key={idx}
+                          onMouseDown={() => handleDurationSelect(dur)}
+                          style={{
+                            padding: '8px 12px',
+                            cursor: 'pointer',
+                            color: '#e2e8f0',
+                            fontSize: '0.875rem',
+                            borderBottom: idx < filteredDurations.length - 1 ? '1px solid #334155' : 'none'
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = '#334155'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                        >
+                          {dur}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <Form.Control.Feedback type="invalid">
                     {errors.preferredDuration}
                   </Form.Control.Feedback>
@@ -575,18 +717,54 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
               </Col>
 
               <Col md={6}>
-                <Form.Group>
+                <Form.Group style={{ position: 'relative' }}>
                   <Form.Label>Technology / Course *</Form.Label>
                   <Form.Control
                     type="text"
                     name="course"
-                    value={formData.course}
-                    onChange={handleChange}
+                    value={showCourseDropdown ? courseSearch : formData.course}
+                    onChange={handleCourseInputChange}
+                    onFocus={handleCourseInputFocus}
+                    onBlur={handleCourseInputBlur}
                     isInvalid={!!errors.course}
                     className="bg-dark text-white border-secondary"
                     disabled={isLoading}
-                    placeholder="e.g. MERN Stack, Python"
+                    placeholder="Search or type e.g. MERN STACK, Python..."
+                    autoComplete="off"
                   />
+                  {showCourseDropdown && filteredCourses.length > 0 && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      zIndex: 1050,
+                      background: '#1e293b',
+                      border: '1px solid #475569',
+                      borderRadius: '6px',
+                      maxHeight: '200px',
+                      overflowY: 'auto',
+                      boxShadow: '0 8px 24px rgba(0,0,0,0.4)'
+                    }}>
+                      {filteredCourses.map((c, idx) => (
+                        <div
+                          key={idx}
+                          onMouseDown={() => handleCourseSelect(c)}
+                          style={{
+                            padding: '8px 12px',
+                            cursor: 'pointer',
+                            color: '#e2e8f0',
+                            fontSize: '0.875rem',
+                            borderBottom: idx < filteredCourses.length - 1 ? '1px solid #334155' : 'none'
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = '#334155'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                        >
+                          {c}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <Form.Control.Feedback type="invalid">
                     {errors.course}
                   </Form.Control.Feedback>

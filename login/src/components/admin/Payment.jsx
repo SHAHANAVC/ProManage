@@ -928,9 +928,9 @@ function Payment({staffData, onSuccess, initialStudentId}) {
           {/* WhatsApp Notification Info */}
           <Row className="mb-4">
             <Col xs={12}>
-              <Alert variant="info" className="py-2 mb-0 d-flex align-items-center gap-2">
+              <Alert variant="info" className="py-2 mb-0 d-flex align-items-center gap-2 bg-dark bg-opacity-50 border border-info">
                 <i className="bi bi-whatsapp text-success fs-5"></i>
-                <small className="text-dark">
+                <small className="text-light">
                   After successful payment, WhatsApp will open with the payment receipt. You need to click send to deliver.
                 </small>
               </Alert>

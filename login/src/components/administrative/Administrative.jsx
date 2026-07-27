@@ -19,7 +19,10 @@ import Staffdash from "../staffs/Staffdash";
 import StaffTasks from "../staffs/StaffTasks";
 import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from '../ThemeToggle';
+import NotificationDropdown from "../NotificationDropdown";
 import AssignedClients from "../staffs/AssignedClients";
+import CalendarView from "../CalendarView";
+import BirthdayGreeting from "../BirthdayGreeting";
 
 function Administrative() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -83,6 +86,8 @@ function Administrative() {
         return <StaffTasks userData={userData} />;
       case "clients":
         return <AssignedClients userData={userData} />;
+      case "calendar":
+        return <CalendarView role={userData?.role} />;
       case "settings":
         return <Profile staffData={userData} />;
       default:
@@ -111,6 +116,7 @@ function Administrative() {
     { key: "ktuinternship", label: "Internships", icon: "mortarboard" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "clients", label: "Clients", icon: "building" },
+    { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "settings", label: "Profile", icon: "person" },
   ];
 
@@ -121,6 +127,7 @@ function Administrative() {
       background: "var(--bg-gradient)",
       color: "var(--text-primary)"
     }}>
+      <BirthdayGreeting userData={userData} />
       {/* Sidebar */}
       <Offcanvas 
         show={sidebarOpen}
@@ -181,19 +188,14 @@ function Administrative() {
                   <h5 className="mb-0 text-capitalize">{activePage}</h5>
                 </Navbar.Brand>
               </div>
-              <ThemeToggle />
+              <div className="d-flex align-items-center gap-2">
+                <NotificationDropdown onNavigate={handleNavigation} />
+                <ThemeToggle />
+              </div>
             </div>
 
-            <Form className="d-none d-lg-flex me-auto">
-              <InputGroup style={{ width: "300px" }}>
-                <Form.Control type="search" placeholder="Search..." className="search-input" />
-                <Button variant="outline-secondary" style={{ border: "1px solid var(--card-border)" }}>
-                  <i className="bi bi-search"></i>
-                </Button>
-              </InputGroup>
-            </Form>
-
-            <div className="d-none d-lg-flex align-items-center">
+            <div className="d-none d-lg-flex align-items-center ms-auto">
+              <NotificationDropdown onNavigate={handleNavigation} className="me-2" />
               <ThemeToggle className="me-3" />
               <Dropdown align="end">
                 <Dropdown.Toggle variant="outline-light" id="dropdown-user" className="d-flex align-items-center ms-2">

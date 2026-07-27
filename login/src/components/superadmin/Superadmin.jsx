@@ -27,7 +27,10 @@ import SuperAdminProfile from "./SuperAdminProfile";
 import KTUInternshipList from "../admin/KTUInternshipList";
 import ThemeToggle from "../ThemeToggle";
 import SuperadminEditLogs from "./SuperadminEditLogs";
+import NotificationDropdown from "../NotificationDropdown";
 import ClientList from "../admin/ClientList";
+import CalendarView from "../CalendarView";
+import BirthdayGreeting from "../BirthdayGreeting";
 
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -46,6 +49,7 @@ const { auth, logout } = useAuth()
       case "payment": return <PaymentView staffData={userData}/>
       case "edit-logs": return <SuperadminEditLogs/>
       case "clients": return <ClientList/>
+      case "calendar": return <CalendarView role={userData?.role} />
         // case "settings":
       case "tasks":
         return <SuperadminTasks userData={userData}/>
@@ -101,6 +105,7 @@ const handleLogout = async () => {
     { key: "clients", label: "Clients", icon: "building" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "payment", label: "Payment", icon: "credit-card" },
+    { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "edit-logs", label: "Edit Logs", icon: "journal-text" },
     { key: "profile", label: "Profile", icon: "person" },
     // { key: "reports", label: "Reports", icon: "graph-up" },
@@ -119,6 +124,7 @@ const handleLogout = async () => {
         color: "var(--text-primary)"
       }}
     >
+      <BirthdayGreeting userData={auth?.user} />
       {/* Sidebar */}
       <Offcanvas
         show={sidebarOpen}
@@ -208,11 +214,15 @@ const handleLogout = async () => {
                   <h5 className="mb-0 text-capitalize">{activePage}</h5>
                 </Navbar.Brand>
               </div>
-              <ThemeToggle />
+              <div className="d-flex align-items-center gap-2">
+                <NotificationDropdown onNavigate={handleNavigation} />
+                <ThemeToggle />
+              </div>
             </div>
 
             {/* Desktop Navigation Items */}
             <div className="d-none d-lg-flex align-items-center ms-auto">
+              <NotificationDropdown onNavigate={handleNavigation} className="me-2" />
               <ThemeToggle className="me-3" />
               <Dropdown align="end">
                 <Dropdown.Toggle

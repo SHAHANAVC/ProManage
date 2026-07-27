@@ -1723,7 +1723,7 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, ProgressBar } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, ProgressBar, Badge } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api';
 
@@ -1764,9 +1764,11 @@ const Adminstudent = () => {
     }
   };
 
-  // Filter staff based on search term
+  // Filter staff: Technical staff (role === 'staff') and Team Leads (role === 'teamlead')
   const filteredStaff = staffList.filter(staff => 
-    staff.name?.toLowerCase().includes(staffSearchTerm.toLowerCase())
+    (staff.role === 'staff' || staff.role === 'teamlead') &&
+    (staff.name?.toLowerCase().includes(staffSearchTerm.toLowerCase()) ||
+     staff.email?.toLowerCase().includes(staffSearchTerm.toLowerCase()))
   );
 
   // Staff assignment functions
@@ -2219,8 +2221,8 @@ const Adminstudent = () => {
               </div>
             ) : (
               <div>
-                {filteredStudents.map((student) => (
-                  <MobileStudentCard key={student.id} student={student} />
+                {filteredStudents.map((student, index) => (
+                  <MobileStudentCard key={student._id || student.formId || index} student={student} />
                 ))}
               </div>
             )}
@@ -2263,8 +2265,8 @@ const Adminstudent = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredStudents.map((student) => (
-                          <DesktopTableRow key={student.id} student={student} />
+                        {filteredStudents.map((student, index) => (
+                          <DesktopTableRow key={student._id || student.formId || index} student={student} />
                         ))}
                       </tbody>
                     </Table>
@@ -2320,44 +2322,70 @@ const Adminstudent = () => {
             </InputGroup>
           </div>
           
-          <div className="staff-list" style={{maxHeight: '400px', overflowY: 'auto'}}>
+          <div className="staff-list pe-1" style={{ maxHeight: '380px', overflowY: 'auto', overflowX: 'hidden' }}>
             {filteredStaff.length === 0 ? (
               <div className="text-center py-4">
                 <i className="bi bi-people fs-1 text-light opacity-50"></i>
                 <p className="text-light mt-2">
-                  {staffSearchTerm ? 'No staff members match your search' : 'No staff members found'}
+                  {staffSearchTerm ? 'No technical staff members match your search' : 'No technical staff members available'}
                 </p>
               </div>
             ) : (
-              <Row>
-                {filteredStaff.map((staff) => (
-                  <Col xs={12} sm={6} key={staff._id} className="mb-2">
-                    <div 
-                      className={`p-3 border rounded cursor-pointer ${
-                        selectedStaff.includes(staff._id) 
-                          ? 'border-primary bg-primary bg-opacity-10' 
-                          : 'border-secondary bg-dark'
-                      }`}
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => handleStaffSelection(staff._id)}
-                    >
-                      <div className="d-flex align-items-center">
-                        <Form.Check
-                          type="checkbox"
-                          checked={selectedStaff.includes(staff._id)}
-                          onChange={() => handleStaffSelection(staff._id)}
-                          className="me-3"
-                        />
-                        <div>
-                          <h6 className="mb-1">{staff.name}</h6>
-                          <small className="text-light opacity-75">
-                            {staff.employeeId} • {staff.email}
-                          </small>
+              <Row className="g-2 m-0">
+                {filteredStaff.map((staff) => {
+                  const isSelected = selectedStaff.includes(staff._id);
+                  return (
+                    <Col xs={12} sm={6} key={staff._id} className="p-1">
+                      <div 
+                        className="p-3 rounded d-flex align-items-center justify-content-between"
+                        style={{ 
+                          cursor: 'pointer', 
+                          transition: 'all 0.2s ease',
+                          border: isSelected ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                          backgroundColor: isSelected ? 'rgba(37, 99, 235, 0.15)' : 'rgba(255, 255, 255, 0.05)',
+                          boxShadow: isSelected ? '0 0 10px rgba(37, 99, 235, 0.3)' : 'none'
+                        }}
+                        onClick={() => handleStaffSelection(staff._id)}
+                      >
+                        <div className="d-flex align-items-center gap-2 overflow-hidden me-2">
+                          <div 
+                            className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" 
+                            style={{ 
+                              width: '38px', 
+                              height: '38px', 
+                              background: isSelected ? '#2563eb' : '#64748b', 
+                              color: 'white', 
+                              fontWeight: 'bold' 
+                            }}
+                          >
+                            {isSelected ? <i className="bi bi-check-lg fs-5"></i> : (staff.name ? staff.name.charAt(0).toUpperCase() : 'S')}
+                          </div>
+                          <div className="overflow-hidden">
+                            <div className="fw-bold text-truncate small d-flex align-items-center gap-1" style={{ lineHeight: 1.2 }}>
+                              <span>{staff.name}</span>
+                              {staff.role === 'teamlead' && (
+                                <Badge bg="warning" text="dark" style={{ fontSize: '0.6rem' }}>TL</Badge>
+                              )}
+                            </div>
+                            <small className="text-muted text-truncate d-block" style={{ fontSize: '0.725rem' }}>
+                              {staff.role === 'teamlead' ? 'Team Lead' : 'Staff'} • {staff.email}
+                            </small>
+                          </div>
+                        </div>
+
+                        <div className="d-flex align-items-center">
+                          {isSelected ? (
+                            <span className="badge bg-primary d-flex align-items-center gap-1 px-2 py-1" style={{ fontSize: '0.75rem' }}>
+                              <i className="bi bi-check-circle-fill"></i> Selected
+                            </span>
+                          ) : (
+                            <i className="bi bi-circle text-muted fs-5"></i>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  </Col>
-                ))}
+                    </Col>
+                  );
+                })}
               </Row>
             )}
           </div>

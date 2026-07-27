@@ -24,6 +24,9 @@ import CertificateGeneration from './CertificateGeneration'
 import KTUInternshipList from './KTUInternshipList';
 import ThemeToggle from '../ThemeToggle';
 import ClientList from './ClientList';
+import CalendarView from '../CalendarView';
+import NotificationDropdown from "../NotificationDropdown";
+import BirthdayGreeting from '../BirthdayGreeting';
 
 function Admin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -95,6 +98,8 @@ function Admin() {
         return <KTUInternshipList />;
       case "clients":
         return <ClientList />;
+      case "calendar":
+        return <CalendarView role={userData?.role} />;
       default:
         return <Admindash />;
     }
@@ -123,6 +128,7 @@ function Admin() {
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
     { key: "clients", label: "Clients", icon: "building" },
+    { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "settings", label: "Profile", icon: "person" },
     { key: "certificate", label: "Certificate", icon: "person" },
 
@@ -135,6 +141,7 @@ function Admin() {
       background: "var(--bg-gradient)",
       color: "var(--text-primary)"
     }}>
+      <BirthdayGreeting userData={userData} />
       {/* Sidebar */}
       <Offcanvas 
         show={sidebarOpen}
@@ -195,12 +202,16 @@ function Admin() {
                   <h5 className="mb-0 text-capitalize">{activePage}</h5>
                 </Navbar.Brand>
               </div>
-              <ThemeToggle />
+              <div className="d-flex align-items-center gap-2">
+                <NotificationDropdown onNavigate={handleNavigation} />
+                <ThemeToggle />
+              </div>
             </div>
 
 
 
             <div className="d-none d-lg-flex align-items-center ms-auto">
+              <NotificationDropdown onNavigate={handleNavigation} className="me-2" />
               <ThemeToggle className="me-3" />
               <Dropdown align="end">
                 <Dropdown.Toggle variant="outline-light" id="dropdown-user" className="d-flex align-items-center ms-2">

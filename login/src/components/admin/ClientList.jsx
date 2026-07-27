@@ -3,9 +3,13 @@ import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badg
 import { useNavigate } from 'react-router-dom';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
+import { useAuth } from '../../context/AuthContext';
 
 const ClientList = () => {
   const navigate = useNavigate();
+  const { auth } = useAuth();
+  const isTeamLead = auth.user?.role === 'teamlead';
+  
   const { data: clients, mutate: mutateClients } = useSWR('/clients', fetcher, { fallbackData: [] });
   const { data: staffData } = useSWR('/staff/all', fetcher);
   const staffList = staffData?.staff || staffData || [];
@@ -28,7 +32,8 @@ const ClientList = () => {
     phoneNumber: '',
     companyAddress: '',
     status: 'Ongoing',
-    assignedTo: ''
+    assignedTo: [],
+    projectCost: 0
   });
 
   // Payment State
@@ -42,6 +47,53 @@ const ClientList = () => {
     remarks: ''
   });
 
+  // View Details Modal State
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [viewClient, setViewClient] = useState(null);
+
+  const handleShowViewModal = (client) => {
+    setViewClient(client);
+    setShowViewModal(true);
+  };
+
+  // Assign Staff Modal State
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [assignClient, setAssignClient] = useState(null);
+  const [selectedStaffIds, setSelectedStaffIds] = useState([]);
+  const [staffSearchTerm, setStaffSearchTerm] = useState('');
+
+  const handleShowAssignModal = (client) => {
+    setAssignClient(client);
+    let assignedArray = [];
+    if (client.assignedTo) {
+      if (Array.isArray(client.assignedTo)) {
+        assignedArray = client.assignedTo.map(s => typeof s === 'object' ? s._id : s);
+      } else if (typeof client.assignedTo === 'object') {
+        assignedArray = [client.assignedTo._id];
+      } else {
+        assignedArray = [client.assignedTo];
+      }
+    }
+    setSelectedStaffIds(assignedArray);
+    setStaffSearchTerm('');
+    setShowAssignModal(true);
+  };
+
+  const handleSaveAssignment = async () => {
+    if (!assignClient) return;
+    try {
+      await api.put(`/clients/${assignClient._id}`, {
+        assignedTo: selectedStaffIds
+      });
+      alert('Staff assignments saved successfully!');
+      setShowAssignModal(false);
+      fetchClients();
+    } catch (error) {
+      console.error('Error updating staff assignments:', error);
+      alert('Failed to update staff assignments');
+    }
+  };
+
   const fetchClients = () => mutateClients();
 
   const handleShowModal = (client = null) => {
@@ -49,6 +101,17 @@ const ClientList = () => {
       setIsEditing(true);
       const isStandardType = ['Digital Marketing Service', 'Software', 'SEO', 'App Development'].includes(client.type);
       
+      let assignedArray = [];
+      if (client.assignedTo) {
+        if (Array.isArray(client.assignedTo)) {
+          assignedArray = client.assignedTo.map(s => typeof s === 'object' ? s._id : s);
+        } else if (typeof client.assignedTo === 'object') {
+          assignedArray = [client.assignedTo._id];
+        } else {
+          assignedArray = [client.assignedTo];
+        }
+      }
+
       setFormData({
         _id: client._id,
         clientName: client.clientName,
@@ -60,7 +123,7 @@ const ClientList = () => {
         phoneNumber: client.phoneNumber,
         companyAddress: client.companyAddress || '',
         status: client.status,
-        assignedTo: client.assignedTo?._id || '',
+        assignedTo: assignedArray,
         projectCost: client.projectCost || 0
       });
     } else {
@@ -76,7 +139,7 @@ const ClientList = () => {
         phoneNumber: '',
         companyAddress: '',
         status: 'Ongoing',
-        assignedTo: '',
+        assignedTo: [],
         projectCost: 0
       });
     }
@@ -191,9 +254,11 @@ const ClientList = () => {
     <Container fluid className="py-3">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h2 className="text-white">Client Management</h2>
-        <Button variant="primary" onClick={() => handleShowModal()}>
-          <i className="bi bi-plus-circle me-2"></i>Register Client
-        </Button>
+        {!isTeamLead && (
+          <Button variant="primary" onClick={() => handleShowModal()}>
+            <i className="bi bi-plus-circle me-2"></i>Register Client
+          </Button>
+        )}
       </div>
 
       <Card className="bg-dark text-white border-secondary mb-3">
@@ -242,8 +307,9 @@ const ClientList = () => {
       </Card>
 
       <Card className="bg-dark text-white border-secondary">
-        <Card.Body>
-          <div className="table-responsive">
+        <Card.Body className="p-2 p-md-3">
+          {/* Desktop Table View */}
+          <div className="table-responsive d-none d-md-block">
             <Table hover variant="dark" className="align-middle">
               <thead>
                 <tr>
@@ -267,22 +333,41 @@ const ClientList = () => {
                     <td className="text-capitalize">{client.projectName}</td>
                     <td className="text-capitalize">{client.type}</td>
                     <td>{new Date(client.joiningDate).toLocaleDateString()}</td>
-                    <td className="text-capitalize">{client.assignedTo ? client.assignedTo.name : <span className="text-muted">Unassigned</span>}</td>
+                    <td className="text-capitalize">
+                      {Array.isArray(client.assignedTo) && client.assignedTo.length > 0 ? (
+                        client.assignedTo.map((staff, idx) => (
+                          <Badge key={idx} bg="info" className="me-1 mb-1 text-capitalize">
+                            {typeof staff === 'object' ? staff.name : staff}
+                          </Badge>
+                        ))
+                      ) : client.assignedTo?.name ? (
+                        <Badge bg="info" className="text-capitalize">{client.assignedTo.name}</Badge>
+                      ) : (
+                        <span className="text-muted">Unassigned</span>
+                      )}
+                    </td>
                     <td>₹{client.projectCost || 0}</td>
                     <td>{getStatusBadge(client.status)}</td>
                     <td>
-                      <Button variant="outline-success" size="sm" className="me-2" onClick={() => handleShowPaymentModal(client)}>
-                        <i className="bi bi-cash-coin"></i>
+                      <Button variant="outline-warning" size="sm" className="me-2" title="Assign Staff Members" onClick={() => handleShowAssignModal(client)}>
+                        <i className="bi bi-person-plus-fill"></i>
                       </Button>
-                      <Button variant="outline-primary" size="sm" className="me-2" onClick={() => navigate('/client-details', { state: { client } })}>
+                      <Button variant="outline-primary" size="sm" className="me-2" title="View Details" onClick={() => handleShowViewModal(client)}>
                         <i className="bi bi-eye"></i>
                       </Button>
-                      <Button variant="outline-info" size="sm" className="me-2" onClick={() => handleShowModal(client)}>
-                        <i className="bi bi-pencil"></i>
-                      </Button>
-                      <Button variant="outline-danger" size="sm" onClick={() => handleDelete(client._id)}>
-                        <i className="bi bi-trash"></i>
-                      </Button>
+                      {!isTeamLead && (
+                        <>
+                          <Button variant="outline-success" size="sm" className="me-2" title="Record Payment" onClick={() => handleShowPaymentModal(client)}>
+                            <i className="bi bi-cash-coin"></i>
+                          </Button>
+                          <Button variant="outline-info" size="sm" className="me-2" title="Edit Client" onClick={() => handleShowModal(client)}>
+                            <i className="bi bi-pencil"></i>
+                          </Button>
+                          <Button variant="outline-danger" size="sm" title="Delete Client" onClick={() => handleDelete(client._id)}>
+                            <i className="bi bi-trash"></i>
+                          </Button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -295,6 +380,97 @@ const ClientList = () => {
                 )}
               </tbody>
             </Table>
+          </div>
+
+          {/* Mobile Card Grid View */}
+          <div className="d-block d-md-none">
+            {filteredClients.map(client => (
+              <Card key={client._id} className="bg-dark text-white border-secondary mb-3 shadow-sm">
+                <Card.Body className="p-3">
+                  {/* Card Header: Client Name + Status */}
+                  <div className="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                      <h6 className="fw-bold mb-0 text-capitalize text-white fs-6">{client.clientName}</h6>
+                      <small className="text-muted"><i className="bi bi-telephone me-1"></i>{client.phoneNumber}</small>
+                    </div>
+                    <div>
+                      {getStatusBadge(client.status)}
+                    </div>
+                  </div>
+
+                  {/* Project Name + Type */}
+                  <div className="p-2 mb-3 rounded bg-secondary bg-opacity-25 border border-secondary border-opacity-50">
+                    <div className="d-flex justify-content-between align-items-center">
+                      <span className="fw-semibold text-info text-capitalize small">{client.projectName}</span>
+                      <Badge bg="outline-light" className="border border-info text-info small" style={{ fontSize: '0.7rem' }}>
+                        {client.type}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {/* Details Grid */}
+                  <Row className="g-2 mb-3 small">
+                    <Col xs={6}>
+                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>Joining Date</div>
+                      <div className="fw-medium text-light">{new Date(client.joiningDate).toLocaleDateString()}</div>
+                    </Col>
+                    <Col xs={6}>
+                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>Project Cost</div>
+                      <div className="fw-semibold text-success">₹{client.projectCost || 0}</div>
+                    </Col>
+                    <Col xs={12}>
+                      <div className="text-muted mb-1" style={{ fontSize: '0.75rem' }}>Assigned To</div>
+                      <div>
+                        {Array.isArray(client.assignedTo) && client.assignedTo.length > 0 ? (
+                          client.assignedTo.map((staff, idx) => (
+                            <Badge key={idx} bg="info" className="me-1 mb-1 text-capitalize">
+                              {typeof staff === 'object' ? staff.name : staff}
+                            </Badge>
+                          ))
+                        ) : client.assignedTo?.name ? (
+                          <Badge bg="info" className="text-capitalize">{client.assignedTo.name}</Badge>
+                        ) : (
+                          <span className="text-muted small fst-italic">Unassigned</span>
+                        )}
+                      </div>
+                    </Col>
+                  </Row>
+
+                  {/* Action Buttons */}
+                  <div className="pt-2 border-top border-secondary">
+                    <div className="d-flex flex-wrap align-items-center gap-1">
+                      <Button variant="outline-warning" size="sm" className="flex-grow-1 py-1 px-2 text-nowrap" style={{ fontSize: '0.78rem' }} title="Assign Staff" onClick={() => handleShowAssignModal(client)}>
+                        <i className="bi bi-person-plus-fill me-1"></i>Assign
+                      </Button>
+                      <Button variant="outline-primary" size="sm" className="flex-grow-1 py-1 px-2 text-nowrap" style={{ fontSize: '0.78rem' }} title="View Details" onClick={() => handleShowViewModal(client)}>
+                        <i className="bi bi-eye me-1"></i>View
+                      </Button>
+                      {!isTeamLead && (
+                        <>
+                          <Button variant="outline-success" size="sm" className="flex-grow-1 py-1 px-2 text-nowrap" style={{ fontSize: '0.78rem' }} title="Payment" onClick={() => handleShowPaymentModal(client)}>
+                            <i className="bi bi-cash-coin me-1"></i>Pay
+                          </Button>
+                          <Button variant="outline-info" size="sm" className="py-1 px-2" title="Edit Client" onClick={() => handleShowModal(client)}>
+                            <i className="bi bi-pencil"></i>
+                          </Button>
+                          <Button variant="outline-danger" size="sm" className="py-1 px-2" title="Delete Client" onClick={() => handleDelete(client._id)}>
+                            <i className="bi bi-trash"></i>
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </Card.Body>
+              </Card>
+            ))}
+
+            {filteredClients.length === 0 && (
+              <Card className="bg-dark text-white border-secondary text-center py-4">
+                <Card.Body className="text-muted">
+                  No clients found.
+                </Card.Body>
+              </Card>
+            )}
           </div>
         </Card.Body>
       </Card>
@@ -390,7 +566,7 @@ const ClientList = () => {
             </Row>
 
             <Row>
-              <Col md={4}>
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Phone Number</Form.Label>
                   <Form.Control
@@ -401,24 +577,7 @@ const ClientList = () => {
                   />
                 </Form.Group>
               </Col>
-              <Col md={4}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Assign To Staff / Admin</Form.Label>
-                  <Form.Select
-                    className="bg-dark text-white border-secondary"
-                    value={formData.assignedTo}
-                    onChange={(e) => setFormData({...formData, assignedTo: e.target.value})}
-                  >
-                    <option value="">-- Unassigned --</option>
-                    {staffList.map(staff => (
-                      <option key={staff._id} value={staff._id}>
-                        {staff.name} ({staff.role})
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-              <Col md={4}>
+              <Col md={6}>
                 <Form.Group className="mb-3">
                   <Form.Label>Agreed Amount / Cost (₹)</Form.Label>
                   <Form.Control
@@ -479,6 +638,105 @@ const ClientList = () => {
         </Modal.Footer>
       </Modal>
 
+      {/* Dedicated Assign Staff Modal */}
+      <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="lg" contentClassName="bg-dark text-white border-secondary">
+        <Modal.Header closeButton closeVariant="white" className="border-secondary">
+          <Modal.Title className="d-flex align-items-center gap-2">
+            <i className="bi bi-person-plus-fill text-warning fs-4"></i>
+            <span>Assign Team Members to Client Project</span>
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="p-4">
+          {assignClient && (
+            <div className="p-3 mb-4 rounded border border-secondary" style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}>
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <h5 className="mb-0 text-capitalize fw-bold text-info">{assignClient.projectName}</h5>
+                <Badge bg="primary">{assignClient.type}</Badge>
+              </div>
+              <div className="small text-light opacity-75">
+                <i className="bi bi-person me-1"></i>Client Name: <strong>{assignClient.clientName}</strong> ({assignClient.phoneNumber})
+              </div>
+            </div>
+          )}
+
+          <Form.Group className="mb-3">
+            <InputGroup>
+              <InputGroup.Text className="bg-dark text-light border-secondary">
+                <i className="bi bi-search"></i>
+              </InputGroup.Text>
+              <Form.Control
+                type="text"
+                placeholder="Search staff member by name or role..."
+                className="bg-dark text-white border-secondary"
+                value={staffSearchTerm}
+                onChange={(e) => setStaffSearchTerm(e.target.value)}
+              />
+            </InputGroup>
+          </Form.Group>
+
+          <div className="mb-2 d-flex justify-content-between align-items-center">
+            <span className="small text-light opacity-75 fw-semibold">Select Staff Members:</span>
+            <span className="badge bg-primary">{selectedStaffIds.length} Selected</span>
+          </div>
+
+          <div style={{ maxHeight: '320px', overflowY: 'auto' }} className="pe-1">
+            <Row className="g-2">
+              {staffList
+                .filter(staff => 
+                  staff.name?.toLowerCase().includes(staffSearchTerm.toLowerCase()) || 
+                  staff.role?.toLowerCase().includes(staffSearchTerm.toLowerCase()) ||
+                  staff.email?.toLowerCase().includes(staffSearchTerm.toLowerCase())
+                )
+                .map(staff => {
+                  const isSelected = selectedStaffIds.includes(staff._id);
+                  return (
+                    <Col xs={12} sm={6} key={staff._id}>
+                      <div
+                        className={`p-3 rounded border d-flex align-items-center justify-content-between cursor-pointer transition-all ${
+                          isSelected ? 'border-warning bg-warning bg-opacity-10' : 'border-secondary bg-dark'
+                        }`}
+                        style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                        onClick={() => {
+                          setSelectedStaffIds(prev => 
+                            prev.includes(staff._id) 
+                              ? prev.filter(id => id !== staff._id) 
+                              : [...prev, staff._id]
+                          );
+                        }}
+                      >
+                        <div className="d-flex align-items-center gap-2 overflow-hidden">
+                          <div className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '36px', height: '36px', background: isSelected ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', color: 'white', fontWeight: 'bold' }}>
+                            {staff.name ? staff.name.charAt(0).toUpperCase() : 'S'}
+                          </div>
+                          <div className="overflow-hidden">
+                            <div className="fw-semibold text-truncate text-white small" style={{ lineHeight: 1.2 }}>{staff.name}</div>
+                            <small className="text-muted text-truncate d-block" style={{ fontSize: '0.725rem' }}>{staff.role} • {staff.email}</small>
+                          </div>
+                        </div>
+                        <Form.Check
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => {}} 
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ transform: 'scale(1.2)' }}
+                        />
+                      </div>
+                    </Col>
+                  );
+                })}
+            </Row>
+          </div>
+        </Modal.Body>
+        <Modal.Footer className="border-secondary">
+          <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+            Cancel
+          </Button>
+          <Button variant="warning" className="fw-bold px-4" onClick={handleSaveAssignment}>
+            <i className="bi bi-check-circle me-1"></i> Save Staff Assignments
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
       {/* Payment Modal */}
       <Modal show={showPaymentModal} onHide={() => setShowPaymentModal(false)} contentClassName="bg-dark text-white border-secondary">
          <Modal.Header closeButton closeVariant="white" className="border-secondary">
@@ -522,6 +780,115 @@ const ClientList = () => {
             <Button variant="secondary" onClick={() => setShowPaymentModal(false)}>Cancel</Button>
             <Button variant="success" onClick={handleRecordPayment}>Record Payment</Button>
          </Modal.Footer>
+      </Modal>
+
+      {/* View Details Modal */}
+      <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered contentClassName="bg-dark text-white border-secondary">
+        <Modal.Header closeButton closeVariant="white" className="border-secondary">
+          <Modal.Title className="d-flex align-items-center gap-2 fs-5">
+            <i className="bi bi-info-circle text-info"></i>
+            <span>Client Details & Updates</span>
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="bg-dark">
+          {viewClient && (
+            <div>
+              {/* Client Header Info */}
+              <div className="p-3 mb-4 rounded bg-secondary bg-opacity-15 border border-secondary">
+                <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                  <div>
+                    <h5 className="fw-bold text-white mb-1 text-capitalize">{viewClient.clientName}</h5>
+                    <div className="text-info fw-semibold small text-capitalize"><i className="bi bi-folder2 me-1"></i>{viewClient.projectName}</div>
+                  </div>
+                  <div>
+                    {getStatusBadge(viewClient.status)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Personal & Project Details Grid */}
+              <Row className="g-3 mb-4">
+                <Col md={6}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Project Type</small>
+                    <span className="fw-semibold text-light text-capitalize">{viewClient.type}</span>
+                  </div>
+                </Col>
+                <Col md={6}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Phone Number</small>
+                    <span className="fw-semibold text-light">{viewClient.phoneNumber || 'N/A'}</span>
+                  </div>
+                </Col>
+                <Col md={6}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Joining Date</small>
+                    <span className="fw-semibold text-light">{viewClient.joiningDate ? new Date(viewClient.joiningDate).toLocaleDateString() : 'N/A'}</span>
+                  </div>
+                </Col>
+                <Col md={6}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Expected Completion</small>
+                    <span className="fw-semibold text-light">{viewClient.expectedCompletionDate ? new Date(viewClient.expectedCompletionDate).toLocaleDateString() : 'N/A'}</span>
+                  </div>
+                </Col>
+                <Col md={12}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Company Address</small>
+                    <span className="fw-semibold text-light">{viewClient.companyAddress || 'N/A'}</span>
+                  </div>
+                </Col>
+                <Col md={12}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block mb-1" style={{ fontSize: '0.75rem' }}>Assigned To</small>
+                    <div>
+                      {Array.isArray(viewClient.assignedTo) && viewClient.assignedTo.length > 0 ? (
+                        viewClient.assignedTo.map((staff, idx) => (
+                          <Badge key={idx} bg="info" className="me-1 mb-1 text-capitalize">
+                            {typeof staff === 'object' ? staff.name : staff}
+                          </Badge>
+                        ))
+                      ) : viewClient.assignedTo?.name ? (
+                        <Badge bg="info" className="text-capitalize">{viewClient.assignedTo.name}</Badge>
+                      ) : (
+                        <span className="text-muted small fst-italic">Unassigned</span>
+                      )}
+                    </div>
+                  </div>
+                </Col>
+              </Row>
+
+              {/* Progress Notes & Staff Updates History */}
+              <div>
+                <h6 className="border-bottom border-secondary pb-2 mb-3 text-info fw-bold">
+                  <i className="bi bi-clock-history me-1"></i> Staff Progress Updates & Notes
+                </h6>
+                {viewClient.notes && viewClient.notes.length > 0 ? (
+                  <div style={{ maxHeight: '250px', overflowY: 'auto' }} className="pe-1">
+                    {viewClient.notes.slice().reverse().map((n, index) => (
+                      <div key={index} className="p-3 mb-2 rounded bg-secondary bg-opacity-25 border border-secondary">
+                        <div className="d-flex justify-content-between align-items-center mb-1">
+                          <strong className="small text-info">
+                            {n.addedBy?.name || 'Staff'}
+                          </strong>
+                          <small className="text-muted" style={{ fontSize: '0.725rem' }}>
+                            {n.date ? new Date(n.date).toLocaleString() : ''}
+                          </small>
+                        </div>
+                        <p className="mb-0 small text-light">{n.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-muted fst-italic py-2">No progress updates recorded yet.</div>
+                )}
+              </div>
+            </div>
+          )}
+        </Modal.Body>
+        <Modal.Footer className="border-secondary">
+          <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
+        </Modal.Footer>
       </Modal>
     </Container>
   );

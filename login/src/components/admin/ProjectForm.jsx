@@ -1246,7 +1246,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
     department: student?.department || '',
     modeOfCourse: student?.modeOfCourse || '',
     description: student?.description || '',
-    projectStatus: student?.projectStatus || 'not started',
+    projectStatus: student?.projectStatus || 'Joined',
     groupMembers: student?.groupMembers || [
       { name: '', email: '', phone: '', regNumber: '' }
     ]
@@ -1260,6 +1260,23 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [apiError, setApiError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  const [showTechnologyDropdown, setShowTechnologyDropdown] = useState(false);
+  const [technologySearch, setTechnologySearch] = useState('');
+
+  const technologyList = [
+    "MERN STACK",
+    "PYTHON FULL STACK",
+    "JAVA FULL STACK",
+    "FLUTTER",
+    "DATA SCIENCE & AI",
+    "CYBER SECURITY",
+    "UI/UX DESIGN",
+    "EMBEDDED SYSTEMS & IOT",
+    "PHP / LARAVEL",
+    "REACT NATIVE",
+    "DOT NET FULL STACK"
+  ];
 
   // Department list data
   const departmentList = [
@@ -1927,21 +1944,81 @@ if (!member.phone) {
           </Col>
 
           <Col md={6}>
-            <Form.Group>
+            <Form.Group className="position-relative">
               <Form.Label>Technology *</Form.Label>
               <Form.Control
                 type="text"
                 name="technology"
                 value={formData.technology}
-                onChange={handleChange}
-                // isInvalid={!!errors.technology}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setFormData(prev => ({
+                    ...prev,
+                    technology: value
+                  }));
+                  setTechnologySearch(value);
+                  setShowTechnologyDropdown(true);
+                }}
+                onFocus={() => setShowTechnologyDropdown(true)}
+                onBlur={() => setTimeout(() => setShowTechnologyDropdown(false), 200)}
                 className="bg-dark text-white"
-                placeholder="Enter technology stack"
+                placeholder="Search or type technology stack..."
+                autoComplete="off"
                 disabled={isLoading}
               />
               <Form.Control.Feedback type="invalid">
                 {errors.technology}
               </Form.Control.Feedback>
+
+              {/* Technology Dropdown */}
+              {showTechnologyDropdown && (
+                <div 
+                  className="position-absolute w-100 bg-dark border border-secondary mt-1 rounded shadow-lg z-3"
+                  style={{ 
+                    maxHeight: '200px',
+                    overflowY: 'auto',
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none',
+                  }}
+                >
+                  {technologyList.filter(tech => 
+                    tech.toLowerCase().includes((technologySearch || '').toLowerCase())
+                  ).length > 0 ? (
+                    technologyList
+                      .filter(tech => 
+                        tech.toLowerCase().includes((technologySearch || '').toLowerCase())
+                      )
+                      .map((tech, index) => (
+                        <div
+                          key={index}
+                          className="dropdown-item text-white p-2"
+                          style={{ 
+                            cursor: 'pointer',
+                            borderBottom: '1px solid #444',
+                            fontFamily: 'Inter, sans-serif'
+                          }}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setFormData(prev => ({
+                              ...prev,
+                              technology: tech
+                            }));
+                            setTechnologySearch('');
+                            setShowTechnologyDropdown(false);
+                          }}
+                          onMouseEnter={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+                          onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                        >
+                          {tech}
+                        </div>
+                      ))
+                  ) : (
+                    <div className="dropdown-item text-white p-2 text-center">
+                      Type custom technology
+                    </div>
+                  )}
+                </div>
+              )}
             </Form.Group>
           </Col>
 

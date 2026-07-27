@@ -155,12 +155,6 @@ function StaffProfile({ staffData }) {
               <Row className="g-3">
                 <Col sm={6}>
                   <div>
-                    <small className="text-white">Employee ID</small>
-                    <p className="text-white mb-0 fw-semibold">{allstaffDetails.employeeId}</p>
-                  </div>
-                </Col>
-                <Col sm={6}>
-                  <div>
                     <small className="text-white">Email</small>
                     <p className="text-white mb-0 fw-semibold">{allstaffDetails.email}</p>
                   </div>
