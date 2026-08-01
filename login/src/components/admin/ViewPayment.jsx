@@ -22,6 +22,7 @@ import useSWR from 'swr';
 import Payment from './Payment';
 import { Modal } from 'react-bootstrap';
 import * as XLSX from 'xlsx';
+import { useAuth } from '../../context/AuthContext';
 
 // Import jsPDF and autoTable correctly
 import { jsPDF } from 'jspdf';
@@ -32,12 +33,15 @@ import autoTable from 'jspdf-autotable';
 const PaymentView = ({ staffData }) => {
   // console.log(staffData,'staffdata in payment pageeeeeeeeeeeeeeeeeeeeeeeee');
 
+  const { auth } = useAuth();
+  const isSuperAdmin = (auth?.user?.role?.toLowerCase() === 'superadmin') || (staffData?.role?.toLowerCase() === 'superadmin');
 
   const navigate = useNavigate();
   const [payments, setPayments] = useState([]);
   const [rawPayments, setRawPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
   const [filters, setFilters] = useState({
     category: 'all',
     paymentMethod: 'all',
@@ -54,7 +58,130 @@ const PaymentView = ({ staffData }) => {
   const [selectedFormId, setSelectedFormId] = useState('');
   const [globalStats, setGlobalStats] = useState({ totalFees: 0, totalPending: 0, pendingStudentsCount: 0 });
 
+  // Edit Payment State (Super Admin)
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingPayment, setEditingPayment] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    paidAmount: '',
+    paymentMethod: 'cash',
+    discount: 0,
+    discountReason: '',
+    remarks: '',
+    memberName: '',
+    memberEmail: '',
+    formId: '',
+    groupNo: '',
+    clientId: '',
+    category: 'project',
+    institution: 'nexus',
+    paymentDate: ''
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const handleOpenEditModal = (payment, e) => {
+    if (e) e.stopPropagation();
+    setEditingPayment(payment);
+    setEditFormData({
+      paidAmount: payment.paidAmount || '',
+      paymentMethod: payment.paymentMethod || 'cash',
+      discount: payment.discount || 0,
+      discountReason: payment.discountReason || '',
+      remarks: payment.remarks || '',
+      memberName: payment.memberName || '',
+      memberEmail: payment.memberEmail || '',
+      formId: payment.formId || '',
+      groupNo: payment.groupNo || '',
+      clientId: payment.clientId || '',
+      category: payment.category || 'project',
+      institution: payment.institution || 'nexus',
+      paymentDate: payment.paymentDate ? new Date(payment.paymentDate).toISOString().split('T')[0] : ''
+    });
+    setShowEditModal(true);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingPayment) return;
+
+    if (!editFormData.paidAmount || editFormData.paidAmount <= 0) {
+      alert("Please enter a valid payment amount.");
+      return;
+    }
+
+    if (Number(editFormData.discount) > 0 && !editFormData.discountReason.trim()) {
+      alert("Discount reason is mandatory when discount is applied.");
+      return;
+    }
+
+    // Validate that new amount doesn't exceed total fees
+    const relatedPayments = payments.filter(p => {
+      if (editFormData.category === 'client' && p.clientId) return p.clientId === editFormData.clientId;
+      if (editFormData.category === 'project' && p.groupNo) return p.groupNo === editFormData.groupNo;
+      if (p.formId) return p.formId === editFormData.formId;
+      return false;
+    });
+
+    const otherPaymentsTotal = relatedPayments
+      .filter(p => p._id !== editingPayment._id)
+      .reduce((sum, p) => sum + (Number(p.paidAmount) || 0) + (Number(p.discount) || 0), 0);
+
+    const newAmount = Number(editFormData.paidAmount) + (Number(editFormData.discount) || 0);
+    const newTotal = otherPaymentsTotal + newAmount;
+    const totalFees = editingPayment.fees || 0;
+
+    if (totalFees > 0 && newTotal > totalFees) {
+      alert(`Error: The entered amount exceeds the total fees.\n\nTotal Fees: ₹${totalFees}\nAlready Paid (other installments): ₹${otherPaymentsTotal}\nMaximum allowed now: ₹${totalFees - otherPaymentsTotal}`);
+      return;
+    }
+
+    const confirmMsg = "Are you sure you want to update this payment record? The student's balance and payment status will be recalculated.";
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      setSavingEdit(true);
+      setError('');
+      const res = await api.put(`/payment/${editingPayment._id}`, editFormData);
+      if (res.data.success || res.status === 200) {
+        setActionSuccess('Payment updated successfully!');
+        setTimeout(() => setActionSuccess(''), 4000);
+        setShowEditModal(false);
+        setEditingPayment(null);
+        setShowDetailModal(false);
+        mutatePayments();
+      }
+    } catch (err) {
+      console.error("Error updating payment:", err);
+      setError(err.response?.data?.message || "Failed to update payment.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleDeletePayment = async (paymentId, e) => {
+    if (e) e.stopPropagation();
+    const confirmMsg = "Are you sure you want to permanently delete this payment record? This action will restore the student's pending balance.";
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      setLoading(true);
+      setError('');
+      const res = await api.delete(`/payment/${paymentId}`);
+      if (res.data.success || res.status === 200) {
+        setActionSuccess('Payment deleted successfully!');
+        setTimeout(() => setActionSuccess(''), 4000);
+        setShowDetailModal(false);
+        mutatePayments();
+      }
+    } catch (err) {
+      console.error("Error deleting payment:", err);
+      setError(err.response?.data?.message || "Failed to delete payment.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleViewPaymentDetails = (payment) => {
+
     const identifier = payment.clientId || payment.formId || payment.groupNo;
     if (!identifier) return;
     
@@ -487,6 +614,27 @@ const PaymentView = ({ staffData }) => {
             </Col>
           </div>
         )}
+
+        {isSuperAdmin && (
+          <div className="d-flex justify-content-end gap-2 mt-2 pt-2 border-top border-secondary" onClick={(e) => e.stopPropagation()}>
+            <Button
+              variant="outline-warning"
+              size="sm"
+              onClick={(e) => handleOpenEditModal(payment, e)}
+              style={{ fontSize: '0.75rem', padding: '2px 8px' }}
+            >
+              <i className="bi bi-pencil-square me-1"></i> Edit
+            </Button>
+            <Button
+              variant="outline-danger"
+              size="sm"
+              onClick={(e) => handleDeletePayment(payment._id, e)}
+              style={{ fontSize: '0.75rem', padding: '2px 8px' }}
+            >
+              <i className="bi bi-trash me-1"></i> Delete
+            </Button>
+          </div>
+        )}
       </Card.Body>
     </Card>
   );
@@ -635,8 +783,41 @@ const PaymentView = ({ staffData }) => {
           </small>
         )}
       </td>
+
+      {isSuperAdmin && (
+        <td
+          style={{
+            borderColor: 'rgba(255,255,255,0.1)',
+            padding: '8px 6px',
+            fontSize: '0.8rem'
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="d-flex gap-1">
+            <Button
+              variant="outline-warning"
+              size="sm"
+              title="Edit Payment"
+              onClick={(e) => handleOpenEditModal(payment, e)}
+              style={{ padding: '2px 6px', fontSize: '0.75rem' }}
+            >
+              <i className="bi bi-pencil-square"></i>
+            </Button>
+            <Button
+              variant="outline-danger"
+              size="sm"
+              title="Delete Payment"
+              onClick={(e) => handleDeletePayment(payment._id, e)}
+              style={{ padding: '2px 6px', fontSize: '0.75rem' }}
+            >
+              <i className="bi bi-trash"></i>
+            </Button>
+          </div>
+        </td>
+      )}
     </tr>
   );
+
 
   const uniqueStudents = Array.from(
     new Map(
@@ -1028,6 +1209,14 @@ const PaymentView = ({ staffData }) => {
         </Card.Body>
       </Card>
 
+      {/* Success Alert */}
+      {actionSuccess && (
+        <Alert variant="success" className="mb-2 mb-md-3 small py-2">
+          <i className="bi bi-check-circle-fill me-2"></i>
+          {actionSuccess}
+        </Alert>
+      )}
+
       {/* Error Alert */}
       {error && (
         <Alert variant="danger" className="mb-2 mb-md-3 small py-2">
@@ -1117,6 +1306,7 @@ const PaymentView = ({ staffData }) => {
                       <th className="border-secondary py-2 small">Status</th>
                       <th className="border-secondary py-2 small">Institution</th>
                       <th className="border-secondary py-2 small">Added by</th>
+                      {isSuperAdmin && <th className="border-secondary py-2 small text-center">Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -1191,6 +1381,7 @@ const PaymentView = ({ staffData }) => {
                       <th className="border-secondary bg-dark py-2 small">Method</th>
                       <th className="border-secondary bg-dark py-2 small">Balance Left</th>
                       <th className="border-secondary bg-dark py-2 small">Added By</th>
+                      {isSuperAdmin && <th className="border-secondary bg-dark py-2 small">Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -1236,6 +1427,30 @@ const PaymentView = ({ staffData }) => {
                             )}
                           </div>
                         </td>
+                        {isSuperAdmin && (
+                          <td className="py-2" onClick={(e) => e.stopPropagation()}>
+                            <div className="d-flex justify-content-center gap-1">
+                              <Button
+                                variant="outline-warning"
+                                size="sm"
+                                title="Edit Payment"
+                                onClick={(e) => handleOpenEditModal(pay, e)}
+                                style={{ padding: '1px 5px', fontSize: '0.7rem' }}
+                              >
+                                <i className="bi bi-pencil-square"></i>
+                              </Button>
+                              <Button
+                                variant="outline-danger"
+                                size="sm"
+                                title="Delete Payment"
+                                onClick={(e) => handleDeletePayment(pay._id, e)}
+                                style={{ padding: '1px 5px', fontSize: '0.7rem' }}
+                              >
+                                <i className="bi bi-trash"></i>
+                              </Button>
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -1316,8 +1531,208 @@ const PaymentView = ({ staffData }) => {
           </Button>
         </Modal.Footer>
       </Modal>
+
+      {/* Edit Payment Modal (Super Admin Only) */}
+      <Modal
+        show={showEditModal}
+        onHide={() => { setShowEditModal(false); setEditingPayment(null); }}
+        centered
+        backdrop="static"
+        keyboard={false}
+        size="lg"
+        contentClassName="bg-dark text-white"
+      >
+        <Modal.Header closeButton closeVariant="white" className="border-secondary">
+          <Modal.Title className="fs-6 fw-bold">
+            <i className="bi bi-pencil-square text-warning me-2"></i>
+            Edit Payment Details (Super Admin)
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={handleSaveEdit}>
+          <Modal.Body className="p-3" style={{ fontSize: '0.875rem' }}>
+            <Row className="g-3">
+              <Col xs={12} md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Member Name</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={editFormData.memberName}
+                    onChange={(e) => setEditFormData({ ...editFormData, memberName: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  />
+                </Form.Group>
+              </Col>
+              <Col xs={12} md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Member Email / Phone</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={editFormData.memberEmail}
+                    onChange={(e) => setEditFormData({ ...editFormData, memberEmail: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  />
+                </Form.Group>
+              </Col>
+              <Col xs={12} md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Form ID / Group No / Client ID</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={editFormData.formId || editFormData.groupNo || editFormData.clientId || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editFormData.category === 'client') {
+                        setEditFormData({ ...editFormData, clientId: val });
+                      } else if (editFormData.category === 'project') {
+                        setEditFormData({ ...editFormData, groupNo: val });
+                      } else {
+                        setEditFormData({ ...editFormData, formId: val });
+                      }
+                    }}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  />
+                  <Form.Text className="text-light opacity-50" style={{ fontSize: '0.75rem' }}>
+                    Change if payment was credited under the wrong person's ID
+                  </Form.Text>
+                </Form.Group>
+              </Col>
+              <Col xs={6} md={3}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Category</Form.Label>
+                  <Form.Select
+                    value={editFormData.category}
+                    onChange={(e) => setEditFormData({ ...editFormData, category: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  >
+                    <option value="project">Project</option>
+                    <option value="internship">Internship</option>
+                    <option value="academic internship">Academic Internship</option>
+                    <option value="client">Client</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col xs={6} md={3}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Institution</Form.Label>
+                  <Form.Select
+                    value={editFormData.institution}
+                    onChange={(e) => setEditFormData({ ...editFormData, institution: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  >
+                    <option value="trycode">Trycode</option>
+                    <option value="nexus">Nexus</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Paid Amount (₹) <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="number"
+                    required
+                    min="1"
+                    value={editFormData.paidAmount}
+                    onChange={(e) => setEditFormData({ ...editFormData, paidAmount: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Payment Method <span className="text-danger">*</span></Form.Label>
+                  <Form.Select
+                    value={editFormData.paymentMethod}
+                    onChange={(e) => setEditFormData({ ...editFormData, paymentMethod: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="gpay">GPay</option>
+                    <option value="bank">Bank Transfer</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              <Col xs={6} md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Discount Amount (₹)</Form.Label>
+                  <Form.Control
+                    type="number"
+                    min="0"
+                    value={editFormData.discount}
+                    onChange={(e) => setEditFormData({ ...editFormData, discount: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col xs={6} md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Payment Date</Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={editFormData.paymentDate}
+                    onChange={(e) => setEditFormData({ ...editFormData, paymentDate: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  />
+                </Form.Group>
+              </Col>
+
+              {Number(editFormData.discount) > 0 && (
+                <Col xs={12}>
+                  <Form.Group>
+                    <Form.Label className="small fw-semibold text-warning">Discount Reason <span className="text-danger">*</span></Form.Label>
+                    <Form.Control
+                      type="text"
+                      required={Number(editFormData.discount) > 0}
+                      placeholder="Reason for discount..."
+                      value={editFormData.discountReason}
+                      onChange={(e) => setEditFormData({ ...editFormData, discountReason: e.target.value })}
+                      className="bg-dark text-white border-warning"
+                      size="sm"
+                    />
+                  </Form.Group>
+                </Col>
+              )}
+
+              <Col xs={12}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-light">Remarks</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    placeholder="Additional notes..."
+                    value={editFormData.remarks}
+                    onChange={(e) => setEditFormData({ ...editFormData, remarks: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                    size="sm"
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </Modal.Body>
+          <Modal.Footer className="border-secondary py-2">
+            <Button variant="secondary" size="sm" onClick={() => { setShowEditModal(false); setEditingPayment(null); }} disabled={savingEdit}>
+              Cancel
+            </Button>
+            <Button variant="warning" size="sm" type="submit" disabled={savingEdit}>
+              {savingEdit ? <><Spinner animation="border" size="sm" className="me-1" /> Saving...</> : <><i className="bi bi-check-lg me-1"></i> Save Changes</>}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
     </Container>
   );
 };
 
-export default PaymentView;
+export default PaymentView;

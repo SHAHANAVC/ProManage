@@ -12,8 +12,10 @@ export default function StaffProjects({ categoryFilter = "project" }) {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [progressData, setProgressData] = useState({
     percentage: 0,
-    status: "",
     message: "",
+    staffPercentage: 0,
+    staffMessage: "",
+    status: "",
   });
 
   const fetchProjects = async () => {
@@ -35,8 +37,10 @@ export default function StaffProjects({ categoryFilter = "project" }) {
     setSelectedStudent(student);
     setProgressData({
       percentage: student.completionPercentage || 0,
-      status: student.projectStatus || "",
       message: "",
+      staffPercentage: student.staffCompletionPercentage || 0,
+      staffMessage: "",
+      status: student.projectStatus || "",
     });
     setShowProgressModal(true);
   };
@@ -409,67 +413,157 @@ export default function StaffProjects({ categoryFilter = "project" }) {
         show={showProgressModal} 
         onHide={() => setShowProgressModal(false)} 
         centered
+        size={activeCategory === "project" ? "lg" : undefined}
         className="premium-modal text-white"
       >
         <Modal.Header closeButton className="border-secondary">
-          <Modal.Title className="fw-bold text-white">Update Project Progress</Modal.Title>
+          <Modal.Title className="fw-bold text-white fs-5">
+            <i className="bi bi-sliders text-info me-2"></i>
+            {activeCategory === "project" ? "Update Project Status" : "Update Internship Progress"}
+          </Modal.Title>
         </Modal.Header>
-        <Modal.Body className="bg-dark">
+        <Modal.Body className="bg-dark text-white p-3 p-md-4">
           <Form>
-            <Form.Group className="mb-4">
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <Form.Label className="mb-0 text-white font-medium">Completion Percentage</Form.Label>
-                <span className="badge bg-primary fs-6">{progressData.percentage}%</span>
-              </div>
-              <Form.Range
-                value={progressData.percentage}
-                onChange={(e) => {
-                  let val = parseInt(e.target.value);
-                  const currentProgress = selectedStudent?.completionPercentage || 0;
-                  if (val < currentProgress) {
-                    val = currentProgress; // Prevent moving backward
-                  }
-                  if (val === 100 && selectedStudent?.paymentStatus !== 'completed') {
-                    val = 99; // Prevent 100% if payment is pending
-                  }
-                  setProgressData({ ...progressData, percentage: val });
-                }}
-                min={selectedStudent?.completionPercentage || 0}
-                max="100"
-                className="custom-range"
-              />
-            </Form.Group>
+            {activeCategory === "project" ? (
+              <Row className="g-3">
+                <Col md={6}>
+                  {/* Section 1: Student Status */}
+                  <div className="p-3 h-100 rounded border border-warning border-opacity-30 bg-warning bg-opacity-10">
+                    <h6 className="text-warning fw-bold mb-3 d-flex align-items-center gap-2" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-mortarboard-fill"></i>
+                      Student Status (Progress)
+                    </h6>
+                    <Form.Group className="mb-3">
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <Form.Label className="mb-0 text-white small fw-semibold" style={{ fontSize: '0.75rem' }}>Completion %</Form.Label>
+                        <span className="badge bg-warning text-dark" style={{ fontSize: '0.7rem' }}>{progressData.percentage}%</span>
+                      </div>
+                      <Form.Range
+                        value={progressData.percentage}
+                        onChange={(e) => {
+                          let val = parseInt(e.target.value);
+                          const currentProgress = selectedStudent?.completionPercentage || 0;
+                          if (val < currentProgress) val = currentProgress;
+                          if (val === 100 && selectedStudent?.paymentStatus !== 'completed') val = 99;
+                          setProgressData({ ...progressData, percentage: val });
+                        }}
+                        min={selectedStudent?.completionPercentage || 0}
+                        max="100"
+                      />
+                    </Form.Group>
+                    <Form.Group>
+                      <Form.Label className="text-white small fw-semibold" style={{ fontSize: '0.75rem' }}>
+                        Message <span className="text-danger fw-bold">*</span>
+                      </Form.Label>
+                      <Form.Control
+                        as="textarea"
+                        rows={3}
+                        placeholder="Describe student's progress..."
+                        value={progressData.message}
+                        onChange={(e) => setProgressData({ ...progressData, message: e.target.value })}
+                        className="bg-dark text-white border-secondary small"
+                        style={{ fontSize: '0.8rem' }}
+                      />
+                    </Form.Group>
+                  </div>
+                </Col>
 
-            <Form.Group className="mb-4">
-              <Form.Label className="text-white">Project Status</Form.Label>
-              <Form.Select
-                value={progressData.status}
-                onChange={(e) => setProgressData({ ...progressData, status: e.target.value })}
-                className="bg-dark text-white border-secondary"
-              >
-                <option value="Joined">Joined</option>
-                <option value="ongoing">Ongoing</option>
-                <option 
-                  value="completed" 
-                  disabled={selectedStudent?.paymentStatus !== 'completed'}
-                >
-                  {selectedStudent?.paymentStatus !== 'completed' ? 'Completed (Payment Pending)' : 'Completed'}
-                </option>
-                <option value="dropped">Dropped</option>
-              </Form.Select>
-            </Form.Group>
+                <Col md={6}>
+                  {/* Section 2: Staff Status */}
+                  <div className="p-3 h-100 rounded border border-info border-opacity-30 bg-info bg-opacity-10">
+                    <h6 className="text-info fw-bold mb-3 d-flex align-items-center gap-2" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-person-workspace"></i>
+                      Staff Status (Work/Guidance)
+                    </h6>
+                    <Form.Group className="mb-3">
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <Form.Label className="mb-0 text-white small fw-semibold" style={{ fontSize: '0.75rem' }}>Completion %</Form.Label>
+                        <span className="badge bg-info text-dark" style={{ fontSize: '0.7rem' }}>{progressData.staffPercentage}%</span>
+                      </div>
+                      <Form.Range
+                        value={progressData.staffPercentage}
+                        onChange={(e) => {
+                          let val = parseInt(e.target.value);
+                          const currentStaffProgress = selectedStudent?.staffCompletionPercentage || 0;
+                          if (val < currentStaffProgress) val = currentStaffProgress;
+                          setProgressData({ ...progressData, staffPercentage: val });
+                        }}
+                        min={selectedStudent?.staffCompletionPercentage || 0}
+                        max="100"
+                      />
+                    </Form.Group>
+                    <Form.Group>
+                      <Form.Label className="text-white small fw-semibold" style={{ fontSize: '0.75rem' }}>
+                        Message <span className="text-danger fw-bold">*</span>
+                      </Form.Label>
+                      <Form.Control
+                        as="textarea"
+                        rows={3}
+                        placeholder="Describe staff work..."
+                        value={progressData.staffMessage}
+                        onChange={(e) => setProgressData({ ...progressData, staffMessage: e.target.value })}
+                        className="bg-dark text-white border-secondary small"
+                        style={{ fontSize: '0.8rem' }}
+                      />
+                    </Form.Group>
+                  </div>
+                </Col>
+              </Row>
+            ) : (
+              <>
+                <Form.Group className="mb-4">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <Form.Label className="mb-0 text-white font-medium">Completion Percentage</Form.Label>
+                    <span className="badge bg-primary fs-6">{progressData.percentage}%</span>
+                  </div>
+                  <Form.Range
+                    value={progressData.percentage}
+                    onChange={(e) => {
+                      let val = parseInt(e.target.value);
+                      const currentProgress = selectedStudent?.completionPercentage || 0;
+                      if (val < currentProgress) val = currentProgress;
+                      if (val === 100 && selectedStudent?.paymentStatus !== 'completed') val = 99;
+                      setProgressData({ ...progressData, percentage: val });
+                    }}
+                    min={selectedStudent?.completionPercentage || 0}
+                    max="100"
+                  />
+                </Form.Group>
 
-            <Form.Group className="mb-3">
-              <Form.Label className="text-white">Progress Message</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                placeholder="Describe current progress, updates or milestones completed..."
-                value={progressData.message}
-                onChange={(e) => setProgressData({ ...progressData, message: e.target.value })}
-                className="bg-dark text-white border-secondary"
-              />
-            </Form.Group>
+                <Form.Group className="mb-4">
+                  <Form.Label className="text-white">Project Status</Form.Label>
+                  <Form.Select
+                    value={progressData.status}
+                    onChange={(e) => setProgressData({ ...progressData, status: e.target.value })}
+                    className="bg-dark text-white border-secondary"
+                  >
+                    <option value="Joined">Joined</option>
+                    <option value="ongoing">Ongoing</option>
+                    <option 
+                      value="completed" 
+                      disabled={selectedStudent?.paymentStatus !== 'completed'}
+                    >
+                      {selectedStudent?.paymentStatus !== 'completed' ? 'Completed (Payment Pending)' : 'Completed'}
+                    </option>
+                    <option value="dropped">Dropped</option>
+                  </Form.Select>
+                </Form.Group>
+
+                <Form.Group className="mb-3">
+                  <Form.Label className="text-white small fw-semibold">
+                    Status Message <span className="text-danger fw-bold">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={3}
+                    placeholder="Describe current progress, updates or milestones completed..."
+                    value={progressData.message}
+                    onChange={(e) => setProgressData({ ...progressData, message: e.target.value })}
+                    className="bg-dark text-white border-secondary small"
+                  />
+                </Form.Group>
+              </>
+            )}
           </Form>
         </Modal.Body>
         <Modal.Footer className="border-secondary">

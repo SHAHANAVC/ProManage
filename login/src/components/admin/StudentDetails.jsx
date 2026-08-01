@@ -100,7 +100,9 @@ const StudentDetails = () => {
         <Col sm={6}>
           <div className="border-bottom border-secondary pb-2">
             <small className="text-light opacity-75">Work Status</small>
-            <div className="fw-bold">{student.projectStatus}</div>
+            <div className="fw-bold">
+              {student.isDelivered ? (isProject ? 'Delivered' : 'Completed') : (student.projectStatus || 'Active')}
+            </div>
           </div>
         </Col>
         <Col sm={6}>

@@ -30,6 +30,8 @@ function CertificateGeneration() {
   const [searchAttempted, setSearchAttempted] = useState(false);
   
   // Manual input states
+  const [manualStudentName, setManualStudentName] = useState("");
+  const [manualRegNumber, setManualRegNumber] = useState("");
   const [manualDepartment, setManualDepartment] = useState("");
   const [manualGender, setManualGender] = useState("male");
   const [manualDuration, setManualDuration] = useState("");
@@ -43,12 +45,29 @@ function CertificateGeneration() {
     setSearchAttempted(false);
     setError("");
     setSuccess("");
+    setManualStudentName("");
+    setManualRegNumber("");
     setManualDepartment("");
     setManualGender("male");
     setManualDuration("");
   };
 
-  // Handle ID search - using the same API as payment page
+  // Helper when selecting a group member for project registrations
+  const handleMemberSelect = (memberId, membersList = groupMembers) => {
+    setSelectedMember(memberId);
+    const member = membersList.find(
+      m => m._id === memberId || m.regNumber === memberId || m.name === memberId
+    );
+    if (member) {
+      setManualStudentName(member.name || "");
+      setManualRegNumber(member.regNumber || member.registrationNumber || "");
+      if (member.department) {
+        setManualDepartment(member.department);
+      }
+    }
+  };
+
+  // Handle ID search
   const handleSearch = async () => {
     setSearchAttempted(true);
     
@@ -63,9 +82,7 @@ function CertificateGeneration() {
 
     try {
       console.log("Searching for ID:", searchId);
-      const response = await api.get(`/registrations/names?id=${searchId}`);
-      console.log("Full API Response:", response);
-      console.log("Response data:", response.data);
+      const response = await api.get(`/registrations/names?id=${searchId.trim()}`);
       
       const data = response.data.data;
 
@@ -75,52 +92,41 @@ function CertificateGeneration() {
         return;
       }
 
-      const formData = data[0];
-      console.log("Form Data received:", formData);
-      
-      // Log all available fields to debug
-      console.log("Available fields in formData:", Object.keys(formData));
-      console.log("Name field:", formData.name);
-      console.log("regNumber field:", formData.regNumber);
-      console.log("Registration Number field:", formData.registrationNumber);
-      console.log("Category:", formData.category);
-      console.log("Group Members:", formData.groupMembers);
-      
-      setFormData(formData);
+      const form = data[0];
+      console.log("Form Data received:", form);
+      setFormData(form);
 
-      // Set manual fields with existing data if available
-      if (formData.department) {
-        setManualDepartment(formData.department);
-      }
-      if (formData.gender) {
-        setManualGender(formData.gender);
-      }
-      if (formData.preferredDuration || formData.duration) {
-        setManualDuration(formData.preferredDuration || formData.duration);
-      }
+      // Pre-fill manual fields from fetched registration data
+      setManualStudentName(form.name || form.studentName || "");
+      setManualRegNumber(form.regNumber || form.examRegistrationNumber || "");
+      setManualDepartment(form.category === "internship" ? "" : (form.department || ""));
+      setManualGender(form.gender || "male");
+      setManualDuration(form.preferredDuration || form.duration || "");
 
-      // Set group members for projects
-      if (formData.category === "project" && formData.groupMembers && formData.groupMembers.length > 0) {
-        console.log("Processing group members:", formData.groupMembers);
-        const members = formData.groupMembers.map(member => ({
+      // Set group members for project registrations
+      if (form.category === "project" && form.groupMembers && form.groupMembers.length > 0) {
+        const members = form.groupMembers.map(member => ({
           ...member,
           phone: member.phone || "",
-          // Ensure we have proper identifiers
           _id: member._id || member.id || Math.random().toString(),
           regNumber: member.regNumber || member.registrationNumber || "",
           name: member.name || ""
         }));
         setGroupMembers(members);
-        // Set first member as default selected
+        
+        // Default select first group member
         if (members.length > 0) {
           const firstMember = members[0];
           const memberId = firstMember._id || firstMember.regNumber || firstMember.name;
-          console.log("Setting selected member:", memberId);
-          setSelectedMember(memberId);
+          handleMemberSelect(memberId, members);
         }
       } else {
         setGroupMembers([]);
         setSelectedMember("");
+        if (form.category === "academic internship") {
+          setManualStudentName("");
+          setManualRegNumber("");
+        }
       }
 
     } catch (err) {
@@ -134,84 +140,62 @@ function CertificateGeneration() {
   // Get current selected member data
   const getSelectedMemberData = () => {
     if (formData?.category === "project" && selectedMember) {
-      const member = groupMembers.find(member => 
+      return groupMembers.find(member => 
         member._id === selectedMember || 
         member.regNumber === selectedMember ||
         member.name === selectedMember
-      );
-      console.log("Selected member data:", member);
-      return member;
+      ) || null;
     }
     return null;
   };
 
-  // Generate certificate data from form data
+  // Generate certificate data object from form data & inputs
   const generateCertificateData = () => {
     if (!formData) return null;
 
     const memberData = getSelectedMemberData();
     
-    console.log("Generating certificate data from:");
-    console.log("Main form data:", formData);
-    console.log("Member data:", memberData);
-    
-    // Extract name - check multiple possible fields
-    const name = memberData?.name || 
+    // Extract student name
+    const name = manualStudentName.trim() || 
+                memberData?.name || 
                 formData.name || 
                 formData.studentName || 
-                formData.fullName || 
                 "";
 
-    // Extract registration number - check multiple possible fields
-    const regno = memberData?.regNumber || 
+    // Extract registration number
+    const regno = manualRegNumber.trim() ||
+                 memberData?.regNumber || 
                  memberData?.registrationNumber ||
                  formData.regNumber || 
-                 formData.registrationNumber ||
-                 formData.regno ||
-                 formData.rollNumber ||
                  "";
 
-    // Extract college
-    const college = formData.college || 
-                   formData.collegeName || 
-                   formData.institution || 
-                   "";
+    // Extract college (omit for normal internship)
+    const college = formData.category === "internship" ? "" : (formData.college || "");
 
-    // Extract department
-    const department = manualDepartment || 
-                      memberData?.department || 
-                      formData.department || 
-                      formData.branch || 
-                      "";
+    // Extract department (omit for normal internship)
+    const department = formData.category === "internship" 
+      ? "" 
+      : (manualDepartment.trim() || memberData?.department || formData.department || "");
 
     // Extract gender
-    const gender = manualGender || 
-                  memberData?.gender || 
-                  formData.gender || 
-                  "male";
+    const gender = manualGender || "male";
 
     // Extract type/category
-    const type = formData.category || 
-                formData.type || 
-                formData.programType || 
-                "";
+    const type = formData.category || "";
 
-    // Extract technology title
+    // Extract technology / course title
     const techTitle = formData.projectName || 
                      formData.technology || 
                      formData.course || 
-                     formData.projectTitle || 
                      "";
 
     // Extract duration
-    const duration = manualDuration || 
+    const duration = manualDuration.trim() || 
                     formData.preferredDuration || 
                     formData.duration || 
-                    formData.period || 
                     "the program duration";
 
-    // For projects, use selected member data, otherwise use main form data
-    const certificateData = {
+    return {
       name: name,
       regno: regno,
       college: college,
@@ -224,49 +208,50 @@ function CertificateGeneration() {
       endDate: "",
       institution: formData.institution || "nexus"
     };
-
-    console.log("Final certificate data:", certificateData);
-    return certificateData;
   };
 
-  // Generate certificate
+  // Generate certificate modal trigger
   const handleGenerateCertificate = () => {
     if (!formData) {
       alert("Please search and select a valid ID first");
       return;
     }
 
-    if (formData.category === "project" && !selectedMember) {
+    const category = formData.category;
+
+    if (category === "project" && !selectedMember) {
       alert("Please select a group member for certificate generation");
       return;
     }
 
-    // Validate manual inputs
-    if (!manualDepartment.trim()) {
-      alert("Please enter department");
-      return;
-    }
-
-    if (!manualDuration.trim()) {
-      alert("Please enter duration");
-      return;
-    }
-
-    // Validate that we have name
     const certificateData = generateCertificateData();
-    if (!certificateData.name.trim()) {
-      alert("Error: Student name not found in the data. Please check the API response.");
+
+    // Student Name check
+    if (!certificateData || !certificateData.name.trim()) {
+      alert("Please enter Student Name");
       return;
     }
 
-    // Only require registration number for projects, not for internships
-    if (formData.category === "project" && !certificateData.regno.trim()) {
-      alert("Error: Registration number not found in the data for project. Please check the API response.");
+    // Registration Number check for Project & Academic Internship
+    if ((category === "project" || category === "academic internship") && !certificateData.regno.trim()) {
+      alert("Please enter Registration Number for the student");
+      return;
+    }
+
+    // Department check for Project & Academic Internship (NOT required for Internship)
+    if ((category === "project" || category === "academic internship") && !certificateData.department.trim()) {
+      alert("Please enter Department for the student");
+      return;
+    }
+
+    // Duration check for all
+    if (!certificateData.duration.trim()) {
+      alert("Please enter Duration (e.g., 3 months, 6 weeks)");
       return;
     }
 
     setShowCertificateModal(true);
-    setSuccess("Certificate generated successfully!");
+    setSuccess("Certificate preview generated successfully!");
   };
 
   // Download certificate as PDF
@@ -295,14 +280,14 @@ function CertificateGeneration() {
 
       pdf.addImage(imgData, "PNG", 0, 0, 635, 898);
 
-      const certificateData = generateCertificateData();
-      const namePart = certificateData.name.trim().replace(/\s+/g, "_");
-      const regPart = certificateData.regno.trim().replace(/\s+/g, "_") || "no_reg";
+      const certData = generateCertificateData();
+      const namePart = (certData?.name || "student").trim().replace(/\s+/g, "_");
+      const regPart = (certData?.regno || "").trim().replace(/\s+/g, "_") || "no_reg";
 
       pdf.save(`${namePart}_${regPart}_certificate.pdf`);
     } catch (err) {
       console.error("PDF generation failed", err);
-      setError("Error generating PDF");
+      setError("Error generating PDF certificate");
     } finally {
       if (bgImage) bgImage.style.display = "block";
     }
@@ -315,11 +300,10 @@ function CertificateGeneration() {
     return date.toLocaleDateString("en-GB").replace(/\//g, ".");
   };
 
-  // Generate unique serial number: formId/MemberNum
+  // Generate unique QR code ID: FormID/MemberNum
   const generateUniqueNumber = () => {
     if (!formData?.formId) return generateSerialNumber();
     
-    // For projects with multiple members, we can use the member index
     let memberIndex = 1;
     if (formData.category === "project" && groupMembers.length > 0) {
       const idx = groupMembers.findIndex(m => 
@@ -330,7 +314,6 @@ function CertificateGeneration() {
       if (idx !== -1) memberIndex = idx + 1;
     }
     
-    // Format: NEX26002/001
     return `${formData.formId}/${String(memberIndex).padStart(3, "0")}`;
   };
 
@@ -344,24 +327,28 @@ function CertificateGeneration() {
   const salutation = certificateData?.gender === "male" ? "Mr." : "Mrs.";
   const pronoun = certificateData?.gender === "male" ? "he" : "she";
 
+  const isProject = formData?.category === "project";
+  const isAcademic = formData?.category === "academic internship";
+  const isInternship = formData?.category === "internship";
+
   return (
-    <Container fluid className="px-3 px-md-4 px-lg-5">
+    <Container fluid className="px-3 px-md-4 px-lg-5 py-3">
       <Row>
         <Col className="mx-auto">
-          <Card className="custom-card">
-            <Card.Header className="text-center">
-              <h4>Certificate Generation</h4>
+          <Card className="custom-card bg-dark text-white border-secondary">
+            <Card.Header className="text-center bg-secondary bg-opacity-25 border-secondary py-3">
+              <h4 className="mb-0 fw-bold">Certificate Generation</h4>
             </Card.Header>
             <Card.Body className="p-3 p-md-4">
               {/* Search Section */}
               <Row className="mb-4">
                 <Col md={8} lg={6}>
                   <Form.Group>
-                    <Form.Label className="labels">Search by ID Number</Form.Label>
+                    <Form.Label className="labels fw-bold">Search by Form ID / Phone</Form.Label>
                     <InputGroup>
                       <Form.Control
                         type="text"
-                        placeholder="Enter project or internship ID..."
+                        placeholder="Enter Project, Internship, or Academic ID (e.g. TRY27001)"
                         value={searchId}
                         onChange={(e) => setSearchId(e.target.value.toUpperCase())}
                         onKeyPress={(e) => {
@@ -370,61 +357,58 @@ function CertificateGeneration() {
                             handleSearch();
                           }
                         }}
-                        className="custom-input"
+                        className="custom-input bg-dark text-white border-secondary"
                         disabled={loading}
-                        style={{
-                          background: "rgba(255, 255, 255, 0.1)",
-                          border: "1px solid rgba(255, 255, 255, 0.2)",
-                          color: "white",
-                        }}
                       />
                       <Button
-                        variant="outline-light"
+                        variant="primary"
                         onClick={handleSearch}
                         disabled={loading || !searchId.trim()}
-                        style={{
-                          background: "rgba(255, 255, 255, 0.1)",
-                          border: "1px solid rgba(255, 255, 255, 0.2)",
-                          color: "white",
-                        }}
                       >
                         {loading ? (
                           <Spinner animation="border" size="sm" variant="light" />
                         ) : (
-                          <i className="bi bi-search me-1"></i>
+                          <>
+                            <i className="bi bi-search me-1"></i> Search
+                          </>
                         )}
                       </Button>
                     </InputGroup>
-                    <Form.Text className="text-secondary">
-                      Enter any valid project or internship ID to load student data
+                    <Form.Text className="text-light opacity-75">
+                      Enter any valid registration ID to load student data
                     </Form.Text>
                   </Form.Group>
                 </Col>
               </Row>
 
-
               {/* Show form data when found */}
               {formData && (
                 <>
-                  {/* Registration Information */}
+                  {/* Registration Information Summary */}
                   <Row className="mb-4">
                     <Col>
-                      <Card className="bg-dark text-light">
-                        <Card.Header>
-                          <h6>Registration Information</h6>
+                      <Card className="bg-dark text-light border-secondary">
+                        <Card.Header className="bg-secondary bg-opacity-25 border-secondary d-flex justify-content-between align-items-center">
+                          <h6 className="mb-0 text-info fw-bold">
+                            Registration Details ({formData.category.toUpperCase()})
+                          </h6>
+                          <span className="badge bg-primary text-uppercase">{formData.category}</span>
                         </Card.Header>
                         <Card.Body>
                           <Row>
                             <Col md={6}>
-                              <p><strong>Form ID:</strong> {formData.formId}</p>
-                              <p><strong>College:</strong> {formData.college}</p>
-                              <p><strong>Institution:</strong> {formData.institution === 'trycode' ? 'TryCode' : 'Nexus'}</p>
-                              <p><strong>Type:</strong> {formData.category}</p>
+                              <p className="mb-2"><strong>Form ID:</strong> {formData.formId}</p>
+                              {!isInternship && (
+                                <p className="mb-2"><strong>College:</strong> {formData.college || "N/A"}</p>
+                              )}
+                              <p className="mb-2"><strong>Institution:</strong> {formData.institution === "trycode" ? "TryCode" : "Nexus"}</p>
                             </Col>
                             <Col md={6}>
-                              <p><strong>Project/Internship:</strong> {formData.projectName || formData.technology || formData.course}</p>
-                              <p><strong>Duration:</strong> {formData.preferredDuration || formData.duration}</p>
-                              <p><strong>Department:</strong> {formData.department}</p>
+                              <p className="mb-2"><strong>Technology / Course:</strong> {formData.projectName || formData.technology || formData.course || "N/A"}</p>
+                              <p className="mb-2"><strong>Duration:</strong> {formData.preferredDuration || formData.duration || "N/A"}</p>
+                              {!isInternship && (
+                                <p className="mb-2"><strong>Department:</strong> {formData.department || "N/A"}</p>
+                              )}
                             </Col>
                           </Row>
                         </Card.Body>
@@ -432,33 +416,38 @@ function CertificateGeneration() {
                     </Col>
                   </Row>
 
+                  {/* Note for Academic Internship */}
+                  {isAcademic && (
+                    <Alert variant="info" className="mb-4 bg-dark text-info border-info">
+                      <i className="bi bi-info-circle-fill me-2"></i>
+                      <strong>Academic Internship Registration:</strong> Details (College, Technology, Department, Duration) have been loaded. Please enter the student's <strong>Name</strong> and <strong>Registration Number</strong> below to generate their certificate.
+                    </Alert>
+                  )}
+
                   {/* Group Members Selection for Projects */}
-                  {formData.category === "project" && groupMembers.length > 0 && (
+                  {isProject && groupMembers.length > 0 && (
                     <Row className="mb-4">
                       <Col md={8} lg={6}>
                         <Form.Group>
-                          <Form.Label className="labels">Select Group Member for Certificate</Form.Label>
+                          <Form.Label className="labels text-white fw-bold">
+                            Select Group Member for Certificate *
+                          </Form.Label>
                           <Form.Select
                             value={selectedMember}
-                            onChange={(e) => setSelectedMember(e.target.value)}
-                            className="custom-input"
-                            style={{
-                              background: "#000000",
-                              border: "1px solid rgba(255, 255, 255, 0.3)",
-                              color: "white",
-                            }}
+                            onChange={(e) => handleMemberSelect(e.target.value)}
+                            className="custom-input bg-dark text-white border-secondary"
                           >
-                            <option value="">Choose a member...</option>
+                            <option value="">Choose a group member...</option>
                             {groupMembers.map((member, index) => (
                               <option 
                                 key={index} 
                                 value={member._id || member.regNumber || member.name}
                               >
-                                {member.name || 'No Name'} ({member.regNumber || 'No Reg No'}) - {member.department || "No department"}
+                                {index + 1}. {member.name || "No Name"} {member.regNumber ? `(Reg No: ${member.regNumber})` : "(No Reg No)"}
                               </option>
                             ))}
                           </Form.Select>
-                          <Form.Text className="text-secondary">
+                          <Form.Text className="text-light opacity-75">
                             Select which group member to generate certificate for
                           </Form.Text>
                         </Form.Group>
@@ -466,74 +455,108 @@ function CertificateGeneration() {
                     </Row>
                   )}
 
-                  {/* Manual Input Fields */}
+                  {/* Manual Input Fields for Certificate */}
                   <Row className="mb-4">
                     <Col>
-                      <Card className="bg-secondary text-light">
-                        <Card.Header>
-                          <h6>Certificate Details (Manual Input)</h6>
+                      <Card className="bg-dark text-light border-secondary">
+                        <Card.Header className="bg-secondary bg-opacity-25 border-secondary">
+                          <h6 className="mb-0 text-white fw-bold">Student Certificate Information</h6>
                         </Card.Header>
                         <Card.Body>
-                          <Row>
-                            <Col md={4}>
-                              <Form.Group className="mb-3">
-                                <Form.Label className="labels">Department *</Form.Label>
+                          <Row className="g-3">
+                            {/* Student Name */}
+                            <Col md={4} sm={6}>
+                              <Form.Group>
+                                <Form.Label className="labels">
+                                  Student Name <span className="text-danger">*</span>
+                                </Form.Label>
                                 <Form.Control
                                   type="text"
-                                  placeholder="Enter department"
-                                  value={manualDepartment}
-                                  onChange={(e) => setManualDepartment(e.target.value)}
-                                  className="custom-input"
-                                  style={{
-                                    background: "#000000",
-                                    border: "1px solid rgba(255, 255, 255, 0.3)",
-                                    color: "white",
-                                  }}
+                                  placeholder="Enter Student Name"
+                                  value={manualStudentName}
+                                  onChange={(e) => setManualStudentName(e.target.value)}
+                                  className="custom-input bg-dark text-white border-secondary"
                                   required
                                 />
-                                <Form.Text className="text-secondary">
-                                  Department for certificate
+                                <Form.Text className="text-light opacity-75">
+                                  Full name of the student
                                 </Form.Text>
                               </Form.Group>
                             </Col>
-                            <Col md={4}>
-                              <Form.Group className="mb-3">
-                                <Form.Label className="labels">Gender</Form.Label>
+
+                            {/* Registration Number */}
+                            <Col md={4} sm={6}>
+                              <Form.Group>
+                                <Form.Label className="labels">
+                                  Registration No { (isProject || isAcademic) && <span className="text-danger">*</span> }
+                                </Form.Label>
+                                <Form.Control
+                                  type="text"
+                                  placeholder="Enter Registration No"
+                                  value={manualRegNumber}
+                                  onChange={(e) => setManualRegNumber(e.target.value)}
+                                  className="custom-input bg-dark text-white border-secondary"
+                                  required={isProject || isAcademic}
+                                />
+                                <Form.Text className="text-light opacity-75">
+                                  {isInternship ? "Optional for Internship" : "Student's registration number"}
+                                </Form.Text>
+                              </Form.Group>
+                            </Col>
+
+                            {/* Gender / Salutation */}
+                            <Col md={4} sm={6}>
+                              <Form.Group>
+                                <Form.Label className="labels">Salutation / Gender <span className="text-danger">*</span></Form.Label>
                                 <Form.Select
                                   value={manualGender}
                                   onChange={(e) => setManualGender(e.target.value)}
-                                  className="custom-input"
-                                  style={{
-                                    background: "#000000",
-                                    border: "1px solid rgba(255, 255, 255, 0.3)",
-                                    color: "white",
-                                  }}
+                                  className="custom-input bg-dark text-white border-secondary"
                                 >
-                                  <option value="male">Male</option>
-                                  <option value="female">Female</option>
+                                  <option value="male">Male (Mr.)</option>
+                                  <option value="female">Female (Mrs. / Ms.)</option>
                                 </Form.Select>
-                                <Form.Text className="text-secondary">
-                                  Gender for salutation
+                                <Form.Text className="text-light opacity-75">
+                                  Select for Mr. or Mrs.
                                 </Form.Text>
                               </Form.Group>
                             </Col>
-                            <Col md={4}>
-                              <Form.Group className="mb-3">
-                                <Form.Label className="labels">Duration *</Form.Label>
+
+                            {/* Department (Only for Project & Academic Internship) */}
+                            {!isInternship && (
+                              <Col md={6} sm={6}>
+                                <Form.Group>
+                                  <Form.Label className="labels">
+                                    Department <span className="text-danger">*</span>
+                                  </Form.Label>
+                                  <Form.Control
+                                    type="text"
+                                    placeholder="Enter Department (e.g. Computer Science)"
+                                    value={manualDepartment}
+                                    onChange={(e) => setManualDepartment(e.target.value)}
+                                    className="custom-input bg-dark text-white border-secondary"
+                                    required
+                                  />
+                                  <Form.Text className="text-light opacity-75">
+                                    Department for certificate
+                                  </Form.Text>
+                                </Form.Group>
+                              </Col>
+                            )}
+
+                            {/* Duration */}
+                            <Col md={isInternship ? 12 : 6} sm={6}>
+                              <Form.Group>
+                                <Form.Label className="labels">Duration <span className="text-danger">*</span></Form.Label>
                                 <Form.Control
                                   type="text"
                                   placeholder="e.g., 3 months, 6 weeks"
                                   value={manualDuration}
                                   onChange={(e) => setManualDuration(e.target.value)}
-                                  className="custom-input"
-                                  style={{
-                                    background: "#000000",
-                                    border: "1px solid rgba(255, 255, 255, 0.3)",
-                                    color: "white",
-                                  }}
+                                  className="custom-input bg-dark text-white border-secondary"
                                   required
                                 />
-                                <Form.Text className="text-secondary">
+                                <Form.Text className="text-light opacity-75">
                                   Program duration for certificate
                                 </Form.Text>
                               </Form.Group>
@@ -544,27 +567,35 @@ function CertificateGeneration() {
                     </Col>
                   </Row>
 
-                  {/* Student Information Display */}
+                  {/* Live Preview Summary */}
                   <Row className="mb-4">
                     <Col>
-                      <Card className="bg-secondary text-light">
-                        <Card.Header>
-                          <h6>Student Information for Certificate</h6>
+                      <Card className="bg-dark text-light border-secondary">
+                        <Card.Header className="bg-secondary bg-opacity-25 border-secondary">
+                          <h6 className="mb-0 text-success fw-bold">Live Certificate Preview Summary</h6>
                         </Card.Header>
                         <Card.Body>
                           {certificateData && (
                             <Row>
                               <Col md={6}>
-                                <p><strong>Name:</strong> {certificateData.name || <span style={{color: 'red'}}>NOT FOUND</span>}</p>
-                                <p><strong>Registration No:</strong> {certificateData.regno || <span style={{color: formData.category === 'project' ? 'red' : 'orange'}}>{formData.category === 'project' ? 'NOT FOUND' : 'NOT REQUIRED'}</span>}</p>
-                                <p><strong>College:</strong> {certificateData.college}</p>
-                                <p><strong>Department:</strong> {certificateData.department}</p>
+                                <p className="mb-2"><strong>Student Name:</strong> {certificateData.name ? `${salutation} ${certificateData.name}` : <span className="text-danger">ENTER NAME ABOVE</span>}</p>
+                                <p className="mb-2">
+                                  <strong>Registration No:</strong> {certificateData.regno ? certificateData.regno : ((isProject || isAcademic) ? <span className="text-danger">REQUIRED</span> : <span className="text-muted">N/A</span>)}
+                                </p>
+                                {!isInternship && (
+                                  <>
+                                    <p className="mb-2"><strong>College:</strong> {certificateData.college || "N/A"}</p>
+                                    <p className="mb-2">
+                                      <strong>Department:</strong> {certificateData.department || <span className="text-warning">REQUIRED</span>}
+                                    </p>
+                                  </>
+                                )}
                               </Col>
                               <Col md={6}>
-                                <p><strong>Program Type:</strong> {certificateData.type}</p>
-                                <p><strong>Technology:</strong> {certificateData.techTitle}</p>
-                                <p><strong>Duration:</strong> {certificateData.duration}</p>
-                                <p><strong>Gender:</strong> {certificateData.gender}</p>
+                                <p className="mb-2"><strong>Program Type:</strong> <span className="text-uppercase">{certificateData.type}</span></p>
+                                <p className="mb-2"><strong>Technology / Course:</strong> {certificateData.techTitle || "N/A"}</p>
+                                <p className="mb-2"><strong>Duration:</strong> {certificateData.duration || <span className="text-warning">ENTER DURATION ABOVE</span>}</p>
+                                <p className="mb-2"><strong>Salutation:</strong> {salutation}</p>
                               </Col>
                             </Row>
                           )}
@@ -577,19 +608,14 @@ function CertificateGeneration() {
                   <Row className="mb-4">
                     <Col md={8} lg={6}>
                       <Form.Group>
-                        <Form.Label className="labels">Certificate Theme</Form.Label>
+                        <Form.Label className="labels text-white fw-bold">Certificate Theme / Template</Form.Label>
                         <Form.Select
                           value={theme}
                           onChange={(e) => setTheme(e.target.value)}
-                          className="custom-input"
-                          style={{
-                            background: "#000000",
-                            border: "1px solid rgba(255, 255, 255, 0.3)",
-                            color: "white",
-                          }}
+                          className="custom-input bg-dark text-white border-secondary"
                         >
-                          <option value="nexus">Nexus</option>
-                          <option value="trycode">TryCode</option>
+                          <option value="nexus">Nexus Theme</option>
+                          <option value="trycode">TryCode Theme</option>
                         </Form.Select>
                       </Form.Group>
                     </Col>
@@ -603,11 +629,13 @@ function CertificateGeneration() {
                           variant="success"
                           onClick={handleGenerateCertificate}
                           disabled={loading || 
-                            (formData.category === "project" && !selectedMember) || 
-                            !certificateData?.name || 
-                            (formData.category === "project" && !certificateData?.regno)}
+                            !manualStudentName.trim() ||
+                            ((isProject || isAcademic) && !manualRegNumber.trim()) || 
+                            ((isProject || isAcademic) && !manualDepartment.trim()) ||
+                            !manualDuration.trim()}
                           style={{ minWidth: "180px" }}
                         >
+                          <i className="bi bi-file-earmark-check me-2"></i>
                           Generate Certificate
                         </Button>
                         <Button
@@ -655,10 +683,10 @@ function CertificateGeneration() {
         size="xl"
         centered
       >
-        <Modal.Header closeButton>
-          <Modal.Title>Certificate Preview - {certificateData?.name || 'Unknown Student'}</Modal.Title>
+        <Modal.Header closeButton className="bg-dark text-white border-secondary py-2">
+          <Modal.Title className="fs-6">Certificate Preview - {certificateData?.name || "Student"}</Modal.Title>
         </Modal.Header>
-        <Modal.Body className="text-center">
+        <Modal.Body className="bg-secondary bg-opacity-10 text-center py-4">
           <div
             id="certificate-preview"
             style={{
@@ -671,6 +699,7 @@ function CertificateGeneration() {
               border: "1px solid #ccc",
               color: "#000",
               backgroundColor: "#fff",
+              boxShadow: "0 10px 25px rgba(0,0,0,0.3)"
             }}
           >
             <img
@@ -695,7 +724,7 @@ function CertificateGeneration() {
                 width: "530px",
                 margin: "auto",
                 marginTop: "100px",
-                marginLeft: theme === 'trycode' ? '100px' : '10px',
+                marginLeft: theme === "trycode" ? "100px" : "10px",
               }}
             >
               <div
@@ -734,15 +763,23 @@ function CertificateGeneration() {
               >
                 This is to certify that{" "}
                 <strong>
-                  {salutation} {certificateData?.name || 'STUDENT NAME'}
+                  {salutation} {certificateData?.name || "STUDENT NAME"}
                 </strong>
-                {certificateData?.regno && formData?.category === "project" && (
+                {certificateData?.regno ? (
                   <> (Reg.No: {certificateData.regno})</>
-                )}
-                , a student of{" "}
-                <strong>{(certificateData?.department || "").toUpperCase()}</strong> from{" "}
-                <strong>{(certificateData?.college || "").toUpperCase()}</strong>, has
-                successfully completed a {(certificateData?.type || "").toUpperCase()} in{" "}
+                ) : null}
+                {formData?.category !== "internship" && (certificateData?.college || certificateData?.department) ? (
+                  <>
+                    , a student{" "}
+                    {certificateData?.department ? (
+                      <>of <strong>{(certificateData.department).toUpperCase()}</strong> </>
+                    ) : null}
+                    {certificateData?.college ? (
+                      <>from <strong>{(certificateData.college).toUpperCase()}</strong></>
+                    ) : null}
+                  </>
+                ) : null}
+                , has successfully completed a {(certificateData?.type || "").toUpperCase()} in{" "}
                 <strong>{(certificateData?.techTitle || "").toUpperCase()}</strong> under the
                 guidance of our senior developers during the period{" "}
                 <strong>{certificateData?.duration}</strong>.
@@ -761,7 +798,7 @@ function CertificateGeneration() {
               <p
                 style={{
                   textAlign: "left",
-                  marginTop: theme === 'trycode' ? '160px' : '130px',
+                  marginTop: theme === "trycode" ? "160px" : "130px",
                   fontWeight: "bold",
                 }}
               >
@@ -773,7 +810,7 @@ function CertificateGeneration() {
             <div
               style={{
                 position: "absolute",
-                bottom: theme === 'trycode' ? "100px" : "90px",
+                bottom: theme === "trycode" ? "100px" : "90px",
                 right: "40px",
                 zIndex: 2,
                 textAlign: "center",
@@ -797,19 +834,18 @@ function CertificateGeneration() {
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-4 d-flex justify-content-center gap-2">
             <Button
               variant="success"
               onClick={() => handleDownloadCertificate(true)}
-              className="me-2"
             >
-              Download With Background
+              <i className="bi bi-download me-1"></i> Download With Background
             </Button>
             <Button
               variant="secondary"
               onClick={() => handleDownloadCertificate(false)}
             >
-              Download Without Background
+              <i className="bi bi-file-earmark me-1"></i> Download Without Background
             </Button>
           </div>
         </Modal.Body>

@@ -68,11 +68,34 @@ h6 {
   color: var(--text-primary) !important;
 }
 
+/* Force white text on hero banners and dark background elements regardless of light/dark theme */
+.hero-banner *,
+.hero-banner h1,
+.hero-banner h2,
+.hero-banner h3,
+.hero-banner p,
+.hero-banner span,
+h1.force-text-white,
+h2.force-text-white,
+h3.force-text-white,
+h4.force-text-white,
+h5.force-text-white,
+h6.force-text-white,
+p.force-text-white,
+span.force-text-white,
+div.force-text-white,
+.text-white-force,
+.text-white-always {
+  color: #ffffff !important;
+}
+
 .text-light {
   color: var(--text-secondary) !important;
 }
 
+
 .bg-dark {
+
   background-color: var(--bg-primary) !important;
 }
 

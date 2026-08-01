@@ -176,14 +176,13 @@ const ClientDetails = () => {
           </Card>
 
           {/* Payment History Section */}
+          {!isTeamLead && (
           <Card className="bg-dark text-white border-secondary mb-4">
             <Card.Header className="border-secondary py-3 d-flex justify-content-between align-items-center">
                <h5 className="mb-0 fw-bold">Financial Details</h5>
-               {!isTeamLead && (
-                 <Button variant="success" size="sm" onClick={() => setShowPaymentModal(true)}>
-                    <i className="bi bi-cash-coin me-2"></i>Record Payment
-                 </Button>
-               )}
+               <Button variant="success" size="sm" onClick={() => setShowPaymentModal(true)}>
+                  <i className="bi bi-cash-coin me-2"></i>Record Payment
+               </Button>
             </Card.Header>
             <Card.Body>
                <Row className="mb-4 text-center">
@@ -236,6 +235,7 @@ const ClientDetails = () => {
                )}
             </Card.Body>
           </Card>
+          )}
 
           {!isTeamLead && (
             <Card className="bg-dark text-white border-secondary">

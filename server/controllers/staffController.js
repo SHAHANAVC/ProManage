@@ -1,5 +1,6 @@
 import Staff from "../models/staff.js";
 import Student from "../models/Student.js";
+import Payment from "../models/Payment.js";
 import bcrypt from "bcrypt";
 import { getChangedFields } from "../utils/getChangedFields.js";
 
@@ -71,12 +72,31 @@ export const registerStaff = async (req, res) => {
   }
 };
 
-// Get all staff except superadmin
 export const getAllStaff = async (req, res) => {
   try {
-    const staffList = await Staff.find({ role: { $ne: "superAdmin" } }).sort({
-      createdAt: -1,
-    });
+    const { page, limit } = req.query;
+    const filter = { role: { $ne: "superAdmin" } };
+    let dbQuery = Staff.find(filter).sort({ createdAt: -1 });
+
+    if (page || limit) {
+      const pageNum = parseInt(page, 10) || 1;
+      const limitNum = parseInt(limit, 10) || 10;
+      const skip = (pageNum - 1) * limitNum;
+
+      const total = await Staff.countDocuments(filter);
+      const staffList = await dbQuery.skip(skip).limit(limitNum);
+
+      return res.status(200).json({
+        success: true,
+        count: staffList.length,
+        total,
+        totalPages: Math.ceil(total / limitNum),
+        currentPage: pageNum,
+        staff: staffList
+      });
+    }
+
+    const staffList = await dbQuery;
     res.status(200).json({ staff: staffList });
   } catch (err) {
     console.error(err);
@@ -264,9 +284,12 @@ export const getAuditLogs = async (req, res) => {
     // 2. Fetch all students that have history
     const students = await Student.find({ "history.0": { $exists: true } });
 
+    // 3. Fetch all payments that have editHistory
+    const payments = await Payment.find({ "editHistory.0": { $exists: true } });
+
     const logs = [];
 
-    // 3. Process Staff edit histories
+    // Process Staff edit histories
     staffs.forEach(staff => {
       if (staff.editHistory) {
         staff.editHistory.forEach(edit => {
@@ -284,7 +307,7 @@ export const getAuditLogs = async (req, res) => {
       }
     });
 
-    // 4. Process Student edit histories
+    // Process Student edit histories
     students.forEach(student => {
       if (student.history) {
         student.history.forEach(edit => {
@@ -294,15 +317,33 @@ export const getAuditLogs = async (req, res) => {
             type: "student",
             targetName: student.name,
             targetId: student.formId || student._id,
-            editedBy: edit.updatedBy || "Unknown",
-            editedByEmail: (edit.updatedBy && typeof edit.updatedBy === 'string' && edit.updatedBy.includes("@")) ? edit.updatedBy : "",
+            editedBy: edit.updatedByName || edit.updatedBy || "Unknown",
+            editedByEmail: edit.updatedByEmail || ((edit.updatedBy && typeof edit.updatedBy === 'string' && edit.updatedBy.includes("@")) ? edit.updatedBy : ""),
             changes: edit.changes || {}
           });
         });
       }
     });
 
-    // 5. Sort chronologically (newest first)
+    // Process Payment edit histories
+    payments.forEach(payment => {
+      if (payment.editHistory) {
+        payment.editHistory.forEach(edit => {
+          logs.push({
+            id: edit._id,
+            timestamp: edit.timestamp || new Date(),
+            type: "payment",
+            targetName: payment.memberName || "Unknown",
+            targetId: payment._id,
+            editedBy: edit.editedByName || "Unknown",
+            editedByEmail: edit.editedByEmail || "",
+            changes: edit.changes || {}
+          });
+        });
+      }
+    });
+
+    // Sort chronologically (newest first)
     logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
     res.status(200).json({ success: true, logs });

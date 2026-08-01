@@ -199,9 +199,10 @@ const SuperadminEditLogs = () => {
                   onChange={(e) => setTypeFilter(e.target.value)}
                   className="bg-dark text-white border-secondary"
                 >
-                  <option value="all">All Logs (Staff & Students)</option>
+                  <option value="all">All Logs (Staff, Students & Payments)</option>
                   <option value="staff">Staff Edits Only</option>
                   <option value="student">Student Edits Only</option>
+                  <option value="payment">Payment Edits Only</option>
                 </Form.Select>
               </Form.Group>
             </Col>
@@ -259,7 +260,7 @@ const SuperadminEditLogs = () => {
                       </td>
                       <td className="py-3">
                         <span>{log.editedBy}</span>
-                        {log.editedByEmail && (
+                        {log.editedByEmail && log.editedByEmail.toLowerCase() !== log.editedBy.toLowerCase() && (
                           <small className="d-block text-muted">{log.editedByEmail}</small>
                         )}
                       </td>

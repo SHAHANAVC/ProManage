@@ -9,6 +9,7 @@ import InternshipForm from './InternshipForm';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
 import Payment from './Payment';
+import PaginationBar from '../common/PaginationBar';
 
 const getStatusBadge = (status) => {
   const statusLower = (status || 'joined').toLowerCase();
@@ -16,7 +17,7 @@ const getStatusBadge = (status) => {
   let color = '#6c757d';
   let border = '1px solid #6c757d';
 
-  if (statusLower === 'not started' || statusLower === 'joined') {
+  if (statusLower === 'not started' || statusLower === 'joined' || statusLower === 'assigned') {
     bg = 'rgba(108, 117, 125, 0.15)';
     color = '#6c757d';
     border = '1px solid #6c757d';
@@ -37,10 +38,6 @@ const getStatusBadge = (status) => {
     bg = 'rgba(239, 68, 68, 0.15)'; // red
     color = '#ef4444';
     border = '1px solid #ef4444';
-  } else if (statusLower === 'assigned') {
-    bg = 'rgba(139, 92, 246, 0.15)'; // purple
-    color = '#8b5cf6';
-    border = '1px solid #8b5cf6';
   }
 
   return (
@@ -94,24 +91,35 @@ const Adminstudent = ({ userData }) => {
     mutateStudents();
   };
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   // Filter students based on search and type filter
   const filteredStudents = students.filter(student => {
-    const matchesSearch =
-      student.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.college?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.institution?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.projectName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.technology?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.modeOfCourse?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.internshipOption?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.formId?.toLowerCase().includes(searchTerm.toLowerCase());
+    const term = searchTerm.toLowerCase().trim();
+    const matchesSearch = !term ||
+      student.name?.toLowerCase().includes(term) ||
+      student.leaderName?.toLowerCase().includes(term) ||
+      student.groupMembers?.some(m => m.name?.toLowerCase().includes(term)) ||
+      student.projectName?.toLowerCase().includes(term) ||
+      student.college?.toLowerCase().includes(term) ||
+      student.phone?.toLowerCase().includes(term) ||
+      student.phoneNumber?.toLowerCase().includes(term) ||
+      student.pcategory?.toLowerCase().includes(term) ||
+      student.department?.toLowerCase().includes(term) ||
+      student.qualification?.toLowerCase().includes(term) ||
+      student.course?.toLowerCase().includes(term) ||
+      student.technology?.toLowerCase().includes(term) ||
+      student.modeOfCourse?.toLowerCase().includes(term) ||
+      student.category?.toLowerCase().includes(term) ||
+      student.internshipOption?.toLowerCase().includes(term) ||
+      student.formId?.toLowerCase().includes(term);
 
     let matchesType = true;
     if (typeFilter !== 'all') {
       if (typeFilter === 'project') matchesType = student.category === 'project';
       else if (typeFilter === 'internship') matchesType = student.category === 'internship';
-      else if (typeFilter === 'academic') matchesType = student.category === 'academic internship';
+      else if (typeFilter === 'academic') matchesType = student.category === 'academic internship' || student.category === 'academic';
       else if (typeFilter === 'KTU') matchesType = student.internshipOption === 'KTU';
       else if (typeFilter === 'FYUG') matchesType = student.internshipOption === 'FYUG';
       else if (typeFilter === 'B.Tech') matchesType = student.internshipOption === 'B.Tech';
@@ -120,6 +128,14 @@ const Adminstudent = ({ userData }) => {
 
     return matchesSearch && matchesType;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, typeFilter, enrollmentFilter]);
+
+  const totalItems = filteredStudents.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+  const paginatedStudents = filteredStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const handleAddStudent = async (studentData) => {
     // Handled by API calls within forms
@@ -425,9 +441,6 @@ const fetchData = async ()=>{
             </div>
           </div>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-          <div className="text-truncate text-uppercase" style={{maxWidth: '150px'}}>{student.institution}</div>
-        </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
           <div className="text-truncate text-capitalize" style={{maxWidth: '120px'}}>{student.college || student.qualification}</div>
         </td>
@@ -445,6 +458,11 @@ const fetchData = async ()=>{
             style={{ color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
           >
             {student.category}
+          </span>
+        </td>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
+          <span className="small text-light opacity-90">
+            {student.dateOfJoining ? new Date(student.dateOfJoining).toLocaleDateString('en-GB') : (student.createdAt ? new Date(student.createdAt).toLocaleDateString('en-GB') : 'N/A')}
           </span>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
@@ -605,128 +623,73 @@ const fetchData = async ()=>{
         </Col>
       </Row>
 
-      {/* Stats Cards - Row 2 */}
-      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3">
-        {/* KTU Students */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(99, 102, 241, 0.35)'}}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {students.filter(s => s.internshipOption === 'KTU').length}
-                  </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>KTU Students</small>
-                </div>
-                <i className="bi bi-mortarboard fs-4" style={{color: '#818cf8'}}></i>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-        {/* FYUG Students */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(236, 72, 153, 0.35)'}}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {students.filter(s => s.internshipOption === 'FYUG').length}
-                  </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>FYUG Students</small>
-                </div>
-                <i className="bi bi-journal-bookmark fs-4" style={{color: '#ec4899'}}></i>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-        {/* B.Tech Students */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(16, 185, 129, 0.35)'}}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {students.filter(s => s.internshipOption === 'Diploma').length}
-                  </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Diploma Students</small>
-                </div>
-                <i className="bi bi-laptop fs-4" style={{color: '#10b981'}}></i>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-
-      </Row>
-
-
-      {/* Search and Filter Controls */}
-      <Row className="mb-2 g-2">
-        <Col xs={12} md={5} lg={4}>
+      {/* Search and Prominent Filter Controls */}
+      <Row className="mb-3 g-2 align-items-center">
+        <Col xs={12} lg={5}>
           <InputGroup size="sm">
             <Form.Control
               type="text"
-              placeholder="Search by name, college, course..."
+              placeholder="Search by student, leader, project, college, phone, dept..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="bg-dark text-white border-secondary"
-              style={{fontSize: '0.875rem'}}
+              style={{fontSize: '0.875rem', borderRadius: '8px 0 0 8px'}}
             />
             {searchTerm && (
-              <Button variant="outline-secondary" size="sm" className="border-secondary" onClick={() => setSearchTerm('')}>
+              <Button variant="outline-secondary" size="sm" className="border-secondary text-white" onClick={() => setSearchTerm('')}>
                 <i className="bi bi-x"></i>
               </Button>
             )}
-            <Button variant="outline-secondary" className="border-secondary" size="sm">
+            <Button variant="outline-secondary" className="border-secondary text-white" size="sm" style={{borderRadius: '0 8px 8px 0'}}>
               <i className="bi bi-search"></i>
             </Button>
           </InputGroup>
         </Col>
+
+        <Col xs={12} lg={7}>
+          <div className="d-flex flex-wrap gap-2 justify-content-start justify-content-lg-end">
+            {[
+              { key: 'all',        label: 'All Students', icon: 'bi-people' },
+              { key: 'project',    label: 'Project',      icon: 'bi-folder' },
+              { key: 'internship', label: 'Internship',   icon: 'bi-briefcase' },
+              { key: 'academic',   label: 'Academic Internship', icon: 'bi-journal-bookmark' },
+            ].map(({ key, label, icon }) => (
+              <button
+                key={key}
+                onClick={() => setTypeFilter(key)}
+                className="d-flex align-items-center gap-1 border-0"
+                style={{
+                  padding: '5px 14px',
+                  borderRadius: '20px',
+                  fontSize: '0.8rem',
+                  fontWeight: '500',
+                  cursor: 'pointer',
+                  border: typeFilter === key ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.15)',
+                  background: typeFilter === key ? 'rgba(99,102,241,0.25)' : 'rgba(255,255,255,0.05)',
+                  color: typeFilter === key ? '#a5b4fc' : '#94a3b8',
+                  transition: 'all 0.15s'
+                }}
+              >
+                <i className={`bi ${icon}`}></i>
+                <span>{label}</span>
+                <span style={{
+                  marginLeft: '4px',
+                  background: typeFilter === key ? 'rgba(99,102,241,0.4)' : 'rgba(255,255,255,0.1)',
+                  borderRadius: '10px',
+                  padding: '1px 6px',
+                  fontSize: '0.7rem',
+                  color: typeFilter === key ? '#ffffff' : '#cbd5e1'
+                }}>
+                  {key === 'all' ? students.length
+                    : key === 'project' ? students.filter(s => s.category === 'project').length
+                    : key === 'internship' ? students.filter(s => s.category === 'internship').length
+                    : students.filter(s => s.category === 'academic internship' || s.category === 'academic').length}
+                </span>
+              </button>
+            ))}
+          </div>
+        </Col>
       </Row>
-      {/* Filter Pills */}
-      <div className="d-flex flex-wrap gap-2 mb-2 mb-md-3">
-        {[
-          { key: 'all',        label: 'All',              icon: 'bi-grid' },
-          { key: 'project',    label: 'Project',          icon: 'bi-folder' },
-          { key: 'internship', label: 'Internship',       icon: 'bi-briefcase' },
-          { key: 'academic',   label: 'Academic',         icon: 'bi-mortarboard' },
-          { key: 'KTU',        label: 'KTU',              icon: 'bi-award' },
-          { key: 'FYUG',       label: 'FYUG',             icon: 'bi-journal-bookmark' },
-          // { key: 'B.Tech',     label: 'B.Tech',           icon: 'bi-laptop' },
-          { key: 'Diploma',    label: 'Diploma',          icon: 'bi-file-earmark-text' },
-        ].map(({ key, label, icon }) => (
-          <button
-            key={key}
-            onClick={() => setTypeFilter(key)}
-            style={{
-              padding: '4px 12px',
-              borderRadius: '20px',
-              fontSize: '0.78rem',
-              fontWeight: '500',
-              cursor: 'pointer',
-              border: typeFilter === key ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.15)',
-              background: typeFilter === key ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
-              color: typeFilter === key ? '#a5b4fc' : '#94a3b8',
-              transition: 'all 0.15s'
-            }}
-          >
-            <i className={`bi ${icon} me-1`}></i>{label}
-            {key !== 'all' && (
-              <span style={{
-                marginLeft: '5px',
-                background: typeFilter === key ? 'rgba(99,102,241,0.4)' : 'rgba(255,255,255,0.1)',
-                borderRadius: '10px',
-                padding: '1px 6px',
-                fontSize: '0.7rem'
-              }}>
-                {key === 'project' ? students.filter(s => s.category === 'project').length
-                  : key === 'internship' ? students.filter(s => s.category === 'internship').length
-                  : key === 'academic' ? students.filter(s => s.category === 'academic internship').length
-                  : students.filter(s => s.internshipOption === key).length}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
 
       {/* Students List - Mobile Card View */}
       <div className="d-block d-md-none">
@@ -753,8 +716,8 @@ const fetchData = async ()=>{
               </div>
             ) : (
               <div>
-                {filteredStudents.map((student, index) => (
-                  <MobileStudentCard key={student.id} student={student} index={index + 1} />
+                {paginatedStudents.map((student, index) => (
+                  <MobileStudentCard key={student.id || student._id} student={student} index={(currentPage - 1) * itemsPerPage + index + 1} />
                 ))}
               </div>
             )}
@@ -784,18 +747,18 @@ const fetchData = async ()=>{
                     )}
                   </div>
                 ) : (
-                  <div className="table-responsive" style={{maxHeight: 'calc(100vh - 300px)', overflowY: 'auto'}}>
+                  <div className="table-responsive">
                     <Table hover variant="dark" className="mb-0" style={{border: 'none', fontSize: '0.875rem'}}>
                       <thead style={{position: 'sticky', top: 0, zIndex: 1}} className="table-dark">
                         <tr>
                           <th className="border-secondary py-2 small text-center" style={{width: '50px'}}>#</th>
                           <th className="border-secondary py-2 small d-none d-lg-table-cell">Form ID</th>
                           <th className="border-secondary py-2 small">Name</th>
-                          <th className="border-secondary py-2 small d-none d-xl-table-cell">Institute</th>
                           <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
                           <th className="border-secondary py-2 small d-none d-xl-table-cell">Mode</th>
                           <th className="border-secondary py-2 small">Technology</th>
                           <th className="border-secondary py-2 small d-none d-sm-table-cell">Type</th>
+                          <th className="border-secondary py-2 small d-none d-sm-table-cell">Joining Date</th>
                           <th className="border-secondary py-2 small d-none d-sm-table-cell">Status</th>
                           <th className="border-secondary py-2 small">Progress</th>
                           <th className="border-secondary py-2 small d-none d-lg-table-cell">Phone</th>
@@ -803,8 +766,8 @@ const fetchData = async ()=>{
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredStudents.map((student, index) => (
-                          <DesktopTableRow key={student.id} student={student} index={index + 1} />
+                        {paginatedStudents.map((student, index) => (
+                          <DesktopTableRow key={student.id || student._id} student={student} index={(currentPage - 1) * itemsPerPage + index + 1} />
                         ))}
                       </tbody>
                     </Table>
@@ -815,6 +778,19 @@ const fetchData = async ()=>{
           </Col>
         </Row>
       </div>
+
+      {/* Pagination Controls */}
+      <PaginationBar
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        itemsPerPage={itemsPerPage}
+        onPageChange={(page) => setCurrentPage(page)}
+        onItemsPerPageChange={(size) => {
+          setItemsPerPage(size);
+          setCurrentPage(1);
+        }}
+      />
 
       {/* Floating Action Button for Mobile */}
       <div className="d-md-none position-fixed bottom-0 end-0 m-2 m-sm-3" style={{zIndex: 1050}}>
@@ -962,7 +938,6 @@ const fetchData = async ()=>{
           <option value="ongoing">Ongoing</option>
           <option value="completed">Completed</option>
           <option value="dropped">Dropped</option>
-          <option value="assigned">Assigned</option>
         </Form.Select>
       </Form.Group>
 

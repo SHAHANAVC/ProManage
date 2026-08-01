@@ -113,7 +113,10 @@ const staffSchema = new Schema({
 // staffSchema.methods.comparePassword = async function (candidatePassword) {
   //   return await bcrypt.compare(candidatePassword, this.password);
   // };
-  const Staff = model("Staff", staffSchema);
-  
-  
-  export default Staff;
+staffSchema.index({ role: 1, status: 1 });
+staffSchema.index({ department: 1 });
+staffSchema.index({ createdAt: -1 });
+
+const Staff = model("Staff", staffSchema);
+
+export default Staff;

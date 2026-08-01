@@ -56,7 +56,7 @@ const SuperadminStudent = () => {
     if (typeFilter !== 'all') {
       if (typeFilter === 'project') matchesType = student.category === 'project';
       else if (typeFilter === 'internship') matchesType = student.category === 'internship';
-      else if (typeFilter === 'academic') matchesType = student.category === 'academic internship';
+      else if (typeFilter === 'academic') matchesType = student.category === 'academic internship' || student.category === 'academic';
       else if (typeFilter === 'KTU') matchesType = student.internshipOption === 'KTU';
       else if (typeFilter === 'FYUG') matchesType = student.internshipOption === 'FYUG';
       else if (typeFilter === 'B.Tech') matchesType = student.internshipOption === 'B.Tech';

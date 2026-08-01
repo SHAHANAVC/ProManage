@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
 import { useAuth } from '../../context/AuthContext';
+import PaginationBar from '../common/PaginationBar';
 
 const ClientList = () => {
   const navigate = useNavigate();
@@ -240,6 +241,9 @@ const ClientList = () => {
     }
   };
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   const filteredClients = clients.filter(client => {
     const searchMatch = 
       client.clientName?.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -249,6 +253,14 @@ const ClientList = () => {
     const typeMatch = typeFilter === 'All' || client.type === typeFilter;
     return searchMatch && statusMatch && typeMatch;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, typeFilter]);
+
+  const totalItems = filteredClients.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+  const paginatedClients = filteredClients.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <Container fluid className="py-3">
@@ -318,13 +330,13 @@ const ClientList = () => {
                   <th>Type</th>
                   <th>Joining Date</th>
                   <th>Assigned To</th>
-                  <th>Cost / Amount</th>
+                  {!isTeamLead && <th>Cost / Amount</th>}
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredClients.map(client => (
+                {paginatedClients.map(client => (
                   <tr key={client._id}>
                     <td>
                       <div className="fw-bold text-capitalize">{client.clientName}</div>
@@ -346,7 +358,7 @@ const ClientList = () => {
                         <span className="text-muted">Unassigned</span>
                       )}
                     </td>
-                    <td>₹{client.projectCost || 0}</td>
+                    {!isTeamLead && <td>₹{client.projectCost || 0}</td>}
                     <td>{getStatusBadge(client.status)}</td>
                     <td>
                       <Button variant="outline-warning" size="sm" className="me-2" title="Assign Staff Members" onClick={() => handleShowAssignModal(client)}>
@@ -384,7 +396,7 @@ const ClientList = () => {
 
           {/* Mobile Card Grid View */}
           <div className="d-block d-md-none">
-            {filteredClients.map(client => (
+            {paginatedClients.map(client => (
               <Card key={client._id} className="bg-dark text-white border-secondary mb-3 shadow-sm">
                 <Card.Body className="p-3">
                   {/* Card Header: Client Name + Status */}
@@ -414,10 +426,12 @@ const ClientList = () => {
                       <div className="text-muted" style={{ fontSize: '0.75rem' }}>Joining Date</div>
                       <div className="fw-medium text-light">{new Date(client.joiningDate).toLocaleDateString()}</div>
                     </Col>
-                    <Col xs={6}>
-                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>Project Cost</div>
-                      <div className="fw-semibold text-success">₹{client.projectCost || 0}</div>
-                    </Col>
+                    {!isTeamLead && (
+                      <Col xs={6}>
+                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>Project Cost</div>
+                        <div className="fw-semibold text-success">₹{client.projectCost || 0}</div>
+                      </Col>
+                    )}
                     <Col xs={12}>
                       <div className="text-muted mb-1" style={{ fontSize: '0.75rem' }}>Assigned To</div>
                       <div>
@@ -472,6 +486,18 @@ const ClientList = () => {
               </Card>
             )}
           </div>
+
+          <PaginationBar
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            itemsPerPage={itemsPerPage}
+            onPageChange={(page) => setCurrentPage(page)}
+            onItemsPerPageChange={(size) => {
+              setItemsPerPage(size);
+              setCurrentPage(1);
+            }}
+          />
         </Card.Body>
       </Card>
 

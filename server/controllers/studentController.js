@@ -2,6 +2,34 @@ import Staff from "../models/staff.js";
 import Student from "../models/Student.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
 
+/** Title Case Helper (Capitalize First Letter of Each Word) */
+const toTitleCase = (val) => {
+    if (!val || typeof val !== 'string') return val;
+    return val
+        .trim()
+        .toLowerCase()
+        .replace(/(?:^|\s|-)\S/g, (char) => char.toUpperCase());
+};
+
+const formatStudentPayload = (data) => {
+    if (!data) return data;
+    const formatted = { ...data };
+    if (formatted.name) formatted.name = toTitleCase(formatted.name);
+    if (formatted.projectName) formatted.projectName = toTitleCase(formatted.projectName);
+    if (formatted.college) formatted.college = toTitleCase(formatted.college);
+    if (formatted.department) formatted.department = toTitleCase(formatted.department);
+    if (formatted.qualification) formatted.qualification = toTitleCase(formatted.qualification);
+    if (formatted.leaderName) formatted.leaderName = toTitleCase(formatted.leaderName);
+
+    if (Array.isArray(formatted.groupMembers)) {
+        formatted.groupMembers = formatted.groupMembers.map(m => ({
+            ...m,
+            name: toTitleCase(m.name)
+        }));
+    }
+    return formatted;
+};
+
 // // 🟢 Create new student (internship or project)
 // export const createStudent = async (req, res) => {
 //   try {
@@ -136,7 +164,8 @@ export const createStudent = async (req, res) => {
             "0"
         )}`;
 
-        const newStudent = new Student({ ...req.body, formId });
+        const formattedBody = formatStudentPayload(req.body);
+        const newStudent = new Student({ ...formattedBody, formId });
         await newStudent.save();
 
         res.status(201).json({
@@ -149,18 +178,13 @@ export const createStudent = async (req, res) => {
         res.status(500).json({ success: false, message: "Server Error" });
     }
 };
-// 🟡 Get all students
 export const getStudents = async (req, res) => {
     try {
-        const { category, institution } = req.query;
+        const { category, institution, search, page, limit } = req.query;
         const filter = {};
         if (category) filter.category = category;
         if (institution) filter.institution = institution;
 
-        // Role-based filtering if necessary, but user said TL sees ALL.
-        // However, Staff should still see only theirs if they hit this?
-        // User specifically said "team lead want to see all students details"
-        // Staff "want to view their assigned project"
         const { role, _id } = req.user || {};
         if (role === "staff") {
             filter["assignedStaff.staffId"] = _id;
@@ -169,7 +193,37 @@ export const getStudents = async (req, res) => {
         // Exclude KTU internships from general student list
         filter.formId = { $not: /^KTU-/ };
 
-        const students = await Student.find(filter).sort({ createdAt: -1 });
+        if (search) {
+            filter.$or = [
+                { name: { $regex: search, $options: "i" } },
+                { formId: { $regex: search, $options: "i" } },
+                { college: { $regex: search, $options: "i" } },
+                { phone: { $regex: search, $options: "i" } },
+                { examRegistrationNumber: { $regex: search, $options: "i" } }
+            ];
+        }
+
+        let query = Student.find(filter).sort({ createdAt: -1 });
+
+        if (page || limit) {
+            const pageNum = parseInt(page, 10) || 1;
+            const limitNum = parseInt(limit, 10) || 10;
+            const skip = (pageNum - 1) * limitNum;
+
+            const total = await Student.countDocuments(filter);
+            const students = await query.skip(skip).limit(limitNum).lean();
+
+            return res.status(200).json({
+                success: true,
+                count: students.length,
+                total,
+                totalPages: Math.ceil(total / limitNum),
+                currentPage: pageNum,
+                data: students,
+            });
+        }
+
+        const students = await query.lean();
 
         res.status(200).json({
             success: true,
@@ -184,11 +238,21 @@ export const getStudents = async (req, res) => {
 
 // ... (existing getStudentById and updateStudent) ...
 
-// ✅ Update Project Progress (Percentage & Status)
+// ✅ Update Project Progress (Student Status & Staff Status)
 export const updateProjectProgress = async (req, res) => {
     try {
         const { id } = req.params;
-        const { percentage, status, message } = req.body;
+        const { 
+            percentage, 
+            studentPercentage, 
+            status, 
+            message, 
+            studentMessage, 
+            staffPercentage, 
+            staffCompletionPercentage, 
+            staffMessage, 
+            staffStatusMessage 
+        } = req.body;
         const { name, _id } = req.user;
 
         const student = await Student.findById(id);
@@ -206,7 +270,7 @@ export const updateProjectProgress = async (req, res) => {
             return res.status(403).json({ success: false, message: "Not authorized to update this project" });
         }
 
-        if (percentage !== undefined) student.completionPercentage = percentage;
+        // Update Overall Project Status
         if (status) {
             student.projectStatus = status;
             if (student.paymentInfo) {
@@ -215,10 +279,43 @@ export const updateProjectProgress = async (req, res) => {
                 student.paymentInfo.balance = Math.max(0, (student.fees || 0) - totalPaid - totalDiscount);
             }
         }
-        if (message || percentage !== undefined) {
+
+        // 1. Update Student Status / Progress
+        const targetStudentPct = studentPercentage !== undefined ? studentPercentage : percentage;
+        const targetStudentMsg = (studentMessage !== undefined ? studentMessage : message)?.trim();
+
+        // 2. Update Staff Status / Progress
+        const targetStaffPct = staffPercentage !== undefined ? staffPercentage : staffCompletionPercentage;
+        const targetStaffMsg = (staffMessage !== undefined ? staffMessage : staffStatusMessage)?.trim();
+
+        // Require status message when updating
+        if (!targetStudentMsg && !targetStaffMsg) {
+            return res.status(400).json({ 
+                success: false, 
+                message: "Status message is required! Please enter a progress update message." 
+            });
+        }
+
+        if (targetStudentPct !== undefined) {
+            student.completionPercentage = targetStudentPct;
+        }
+        if (targetStudentMsg) {
             student.progressHistory.push({
-                message: message || `Updated progress to ${percentage}%`,
-                percentage: percentage ?? student.completionPercentage,
+                message: targetStudentMsg,
+                percentage: targetStudentPct ?? student.completionPercentage,
+                updatedBy: name,
+                updatedAt: new Date(),
+            });
+        }
+
+        if (targetStaffPct !== undefined) {
+            student.staffCompletionPercentage = targetStaffPct;
+        }
+        if (targetStaffMsg) {
+            if (!student.staffProgressHistory) student.staffProgressHistory = [];
+            student.staffProgressHistory.push({
+                message: targetStaffMsg,
+                percentage: targetStaffPct ?? student.staffCompletionPercentage,
                 updatedBy: name,
                 updatedAt: new Date(),
             });
@@ -237,14 +334,34 @@ export const updateProjectProgress = async (req, res) => {
     }
 };
 
-// routes/studentRoutes.js
+
 export const getStudentsByStaff = async (req, res) => {
     try {
         const staffId = req.user._id;
+        const { page, limit } = req.query;
+        const filter = { "assignedStaff.staffId": staffId };
 
-        const students = await Student.find({
-            "assignedStaff.staffId": staffId,
-        }).sort({ createdAt: -1 });
+        let query = Student.find(filter).sort({ createdAt: -1 });
+
+        if (page || limit) {
+            const pageNum = parseInt(page, 10) || 1;
+            const limitNum = parseInt(limit, 10) || 10;
+            const skip = (pageNum - 1) * limitNum;
+
+            const total = await Student.countDocuments(filter);
+            const students = await query.skip(skip).limit(limitNum);
+
+            return res.status(200).json({
+                success: true,
+                count: students.length,
+                total,
+                totalPages: Math.ceil(total / limitNum),
+                currentPage: pageNum,
+                data: students,
+            });
+        }
+
+        const students = await query;
 
         res.status(200).json({
             success: true,
@@ -285,7 +402,7 @@ export const updateStudent = async (req, res) => {
         const { id } = req.params;
         console.log(id);
 
-        const updatedData = req.body;
+        const updatedData = formatStudentPayload(req.body);
 
         const existing = await Student.findById(id);
         if (!existing)
@@ -348,7 +465,9 @@ export const updateStudent = async (req, res) => {
                 $set: updatedData,
                 $push: {
                     history: {
-                        updatedBy: req.user?.email || "superadmin",
+                        updatedBy: req.user?.name || req.user?.email || "superadmin",
+                        updatedByName: req.user?.name || req.user?.email || "superadmin",
+                        updatedByEmail: req.user?.email || "",
                         updatedAt: new Date(),
                         changes,
                     },
@@ -472,22 +591,9 @@ export const getstudentNamesById = async (req, res) => {
             });
         }
 
-        // ✅ Search by formId (case-insensitive)
+        // ✅ Search by formId (case-insensitive) or phone
         const students = await Student.find(
-            { $or: [ { formId: { $regex: new RegExp(`^${trimmedId}$`, "i") } }, { phone: trimmedId }, { "groupMembers.phone": trimmedId } ] },
-            {
-                name: 1,
-                groupMembers: 1,
-                formId: 1,
-                category: 1,
-                paymentInfo: 1,
-                college: 1,
-                fees: 1,
-                institution: 1,
-                projectName: 1,
-                _id: 0,
-                phone: 1,
-            }
+            { $or: [ { formId: { $regex: new RegExp(`^${trimmedId}$`, "i") } }, { phone: trimmedId }, { "groupMembers.phone": trimmedId } ] }
         );
 
         console.log("📦 Students found:", students.length);
@@ -500,19 +606,30 @@ export const getstudentNamesById = async (req, res) => {
         }
 
         const formatted = students.map((stu) => ({
+            _id: stu._id,
             formId: stu.formId,
             institution: stu.institution,
             category: stu.category,
             phone: stu.phone || null,
+            name: stu.name || null,
             studentName:
                 stu.category !== "project"
                     ? (stu.name || "N/A")
                     : stu.groupMembers?.[0]?.name || "N/A",
             projectName: stu.projectName || null,
-            college: stu.college,
+            technology: stu.technology || stu.course || stu.technologyPreferred || null,
+            course: stu.course || stu.technology || stu.technologyPreferred || null,
+            college: stu.college || null,
+            department: stu.department || null,
+            gender: stu.gender || "male",
             fees: stu.fees,
             balance: stu.paymentInfo?.balance ?? 0,
+            paymentStatus: stu.paymentStatus || "pending",
             groupMembers: stu.groupMembers || [],
+            preferredDuration: stu.preferredDuration || null,
+            duration: stu.preferredDuration || null,
+            dateOfJoining: stu.dateOfJoining || null,
+            regNumber: stu.regNumber || stu.examRegistrationNumber || null,
         }));
 
         res.status(200).json({
@@ -647,15 +764,13 @@ export const assignStaffToStudent = async (req, res) => {
             assignedAt: new Date()
         }));
 
-        // Update student with assigned staff
+        // Update student with assigned staff (without altering projectStatus)
         const updatedStudent = await Student.findByIdAndUpdate(
             studentId,
             {
-                $push: {
-                    assignedStaff: { $each: staffAssignments }
-                },
-                projectStatus: 'assigned',
-
+                $set: {
+                    assignedStaff: staffAssignments
+                }
             },
             { new: true }
         );

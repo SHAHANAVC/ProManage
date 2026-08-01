@@ -1187,7 +1187,6 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
                   <option value="ongoing">Ongoing</option>
                   <option value="completed">Completed</option>
                   <option value="dropped">Dropped</option>
-                  <option value="assigned">Assigned</option>
                 </Form.Select>
               </Form.Group>
             </Col>

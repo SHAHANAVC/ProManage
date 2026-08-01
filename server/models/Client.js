@@ -53,5 +53,9 @@ const clientSchema = new mongoose.Schema({
   }]
 }, { timestamps: true });
 
+clientSchema.index({ assignedTo: 1, status: 1 });
+clientSchema.index({ status: 1 });
+clientSchema.index({ createdAt: -1 });
+
 const Client = mongoose.model("Client", clientSchema);
 export default Client;

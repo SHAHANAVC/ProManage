@@ -26,8 +26,23 @@ const paymentSchema = new Schema({
   discount: { type: Number, default: 0 },
   discountReason: String,
   remarks: String,
-
+  editHistory: [
+    {
+      editedBy: { type: Schema.Types.ObjectId, ref: 'Staff' },
+      editedByName: String,
+      editedByEmail: String,
+      changes: Schema.Types.Mixed,
+      action: String,
+      timestamp: { type: Date, default: Date.now },
+    }
+  ],
 });
+
+paymentSchema.index({ formId: 1 });
+paymentSchema.index({ clientId: 1 });
+paymentSchema.index({ paymentDate: -1 });
+paymentSchema.index({ staffemail: 1 });
+paymentSchema.index({ category: 1, institution: 1 });
 
 const Payment = model("Payment", paymentSchema);
 export default Payment;

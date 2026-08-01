@@ -115,7 +115,7 @@ const AssignedClients = ({ userData }) => {
       </Row>
 
       {/* Update Modal */}
-      <Modal show={showStatusModal} onHide={handleCloseModal} contentClassName="bg-dark text-white border-secondary">
+      <Modal show={showStatusModal} onHide={handleCloseModal} centered contentClassName="bg-dark text-white border-secondary">
         <Modal.Header closeButton closeVariant="white" className="border-secondary">
           <Modal.Title>
             {isAdmin ? 'Update Project Status' : 'Add Progress Update & History'}

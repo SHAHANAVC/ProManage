@@ -1,6 +1,15 @@
 import mongoose from "mongoose";
 const { Schema, model } = mongoose;
 
+/** Helper function to convert string to Title Case (First Letter Capital of Each Word) */
+const toTitleCase = (val) => {
+    if (!val || typeof val !== 'string') return val;
+    return val
+        .trim()
+        .toLowerCase()
+        .replace(/(?:^|\s|-)\S/g, (char) => char.toUpperCase());
+};
+
 /** Group members for projects */
 const groupMemberSchema = new Schema({
     name: { type: String },
@@ -62,7 +71,7 @@ const studentSchema = new Schema({
     },
 
     // 🔹 Internship specific fields
-    name: { type: String, trim: true, set: v => v ? v.toUpperCase() : v },
+    name: { type: String, trim: true, set: v => toTitleCase(v) },
     dob: Date,
     age: Number,
     phone: String,
@@ -134,11 +143,15 @@ const studentSchema = new Schema({
     description: String,
     additionalModules: String,
     groupMembers: [groupMemberSchema],
+    isDelivered: { type: Boolean, default: false },
+
 
     // 🔹 Audit trail / history
     history: [
         {
             updatedBy: { type: String },
+            updatedByName: { type: String },
+            updatedByEmail: { type: String },
             updatedAt: { type: Date, default: Date.now },
             changes: { type: Object },
         },
@@ -169,13 +182,31 @@ const studentSchema = new Schema({
             updatedAt: { type: Date, default: Date.now }
         }
     ],
+    staffCompletionPercentage: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100
+    },
+    staffProgressHistory: [
+        {
+            message: String,
+            percentage: Number,
+            updatedBy: String,
+            updatedAt: { type: Date, default: Date.now }
+        }
+    ],
 
     createdAt: { type: Date, default: Date.now },
 });
 
+
 studentSchema.index({ institution: 1, category: 1 });
 studentSchema.index({ registrationStatus: 1 });
 studentSchema.index({ examRegistrationNumber: 1 });
+studentSchema.index({ "assignedStaff.staffId": 1, category: 1 });
+studentSchema.index({ paymentStatus: 1, category: 1 });
+studentSchema.index({ createdAt: -1 });
 studentSchema.index({ 
     name: "text", 
     college: "text", 
@@ -184,6 +215,19 @@ studentSchema.index({
 });
 
 studentSchema.pre("save", function (next) {
+    if (this.name) this.name = toTitleCase(this.name);
+    if (this.projectName) this.projectName = toTitleCase(this.projectName);
+    if (this.college) this.college = toTitleCase(this.college);
+    if (this.department) this.department = toTitleCase(this.department);
+    if (this.qualification) this.qualification = toTitleCase(this.qualification);
+    if (this.leaderName) this.leaderName = toTitleCase(this.leaderName);
+
+    if (Array.isArray(this.groupMembers)) {
+        this.groupMembers.forEach(member => {
+            if (member.name) member.name = toTitleCase(member.name);
+        });
+    }
+
     if (this.category === "academic internship") {
         const studentCount = this.studentCount || 1;
         const feesPerHead = this.feesPerHead || 0;

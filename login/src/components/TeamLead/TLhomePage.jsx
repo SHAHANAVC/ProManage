@@ -24,11 +24,12 @@ import NotificationDropdown from "../NotificationDropdown";
 import CalendarView from "../CalendarView";
 import BirthdayGreeting from "../BirthdayGreeting";
 import ClientList from "../admin/ClientList";
+import TLDashboard from "./TLDashboard";
 
 
 function TeamLead() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activePage, setActivePage] = useState("adminstudent");
+  const [activePage, setActivePage] = useState("dashboard");
   const { auth, logout } = useAuth();
 
   // Safe data handling
@@ -75,6 +76,8 @@ function TeamLead() {
 
   const renderPage = () => {
     switch (activePage) {
+      case "dashboard":
+        return <TLDashboard onNavigate={handleNavigation} />;
       case "settings":
         return <Profile staffData={userData} />;
       case "adminstudent": 
@@ -97,7 +100,7 @@ function TeamLead() {
       case "calendar":
         return <CalendarView role={userData?.role} />
       default:
-        return <Adminstudent />;
+        return <TLDashboard onNavigate={handleNavigation} />;
     }
   };
 
@@ -114,7 +117,8 @@ function TeamLead() {
   };
 
   const menuItems = [
-    { key: "mytasks", label: "My Tasks", icon: "speedometer2" },
+    { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
+    { key: "mytasks", label: "My Tasks", icon: "check2-square" },
     { key: "adminstudent", label: "Student", icon: "people" },
     { key: "projects", label: "Projects", icon: "folder2-open" },
     { key: "internship", label: "Internship", icon: "mortarboard" },

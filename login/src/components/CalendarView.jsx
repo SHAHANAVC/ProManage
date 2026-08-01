@@ -49,7 +49,13 @@ const CalendarView = ({ role }) => {
   }, []);
 
   const handleSelectSlot = ({ start }) => {
-    if (role === 'admin' || role === 'superAdmin') {
+    const dateStr = start.toDateString();
+    const existingEvent = events.find(e => new Date(e.start).toDateString() === dateStr);
+    
+    if (existingEvent) {
+      setSelectedEvent(existingEvent);
+      setShowEventModal(true);
+    } else if (role === 'admin' || role === 'superAdmin') {
       setSelectedDate(start);
       setTitle('');
       setDescription('');
@@ -94,127 +100,246 @@ const CalendarView = ({ role }) => {
   };
 
   const eventStyleGetter = (event) => {
-    let backgroundColor = '#51cf66'; // Green for Holiday
-    let color = 'white';
-    let border = '0px';
-
-    if (event.type === 'event') {
-      backgroundColor = '#3788d8'; // Blue for Event
-    } else if (event.type === 'task') {
-      backgroundColor = '#ff6b6b'; // Red for Task Deadline
-    } else if (event.type === 'birthday') {
-      backgroundColor = 'transparent';
-      color = '#e64980'; // Pink/Red text for birthday
-      border = '1px dashed #e64980';
-    }
-    
     return {
       style: {
-        backgroundColor,
-        borderRadius: '5px',
-        opacity: 0.9,
-        color,
-        border,
-        display: 'block',
-        padding: '2px 5px',
-        fontWeight: 'bold',
-        fontSize: '0.8rem'
+        display: 'none'
       }
     };
   };
 
   const dayPropGetter = (date) => {
+    const dateStr = date.toDateString();
+    const eventOnDay = events.find(e => new Date(e.start).toDateString() === dateStr);
+
+    let backgroundColor = '';
+    let title = '';
+    
+    if (eventOnDay) {
+      title = eventOnDay.title;
+      if (eventOnDay.type === 'holiday') {
+        backgroundColor = 'rgba(16, 185, 129, 0.4)'; // Green tint for Holiday
+      } else if (eventOnDay.type === 'event') {
+        backgroundColor = 'rgba(59, 130, 246, 0.4)'; // Blue tint for Event
+      } else if (eventOnDay.type === 'task') {
+        backgroundColor = 'rgba(244, 63, 94, 0.4)'; // Red tint for Task
+      } else if (eventOnDay.type === 'birthday') {
+        backgroundColor = 'rgba(236, 72, 153, 0.4)'; // Pink tint for Birthday
+      }
+    }
+
     // 0 is Sunday in JS Date
-    if (date.getDay() === 0) {
+    if (date.getDay() === 0 && !backgroundColor) {
+      backgroundColor = 'rgba(239, 68, 68, 0.07)'; // Soft, elegant red tint for Sundays
+    }
+
+    if (backgroundColor || title) {
       return {
-        className: 'sunday-holiday-bg',
+        className: date.getDay() === 0 && !eventOnDay ? 'sunday-holiday-bg' : '',
         style: {
-          backgroundColor: 'rgba(239, 68, 68, 0.22)', // Clearly visible red tint for Sundays
+          backgroundColor,
+          cursor: eventOnDay ? 'pointer' : 'default'
         },
+        title, // Add title for hover tooltip
       };
     }
+
     return {};
   };
 
   return (
     <Container fluid className="px-1 px-sm-3 py-2 py-sm-4">
-      <Card className="bg-dark text-white border-secondary mb-4 shadow-lg">
-        <Card.Header className="border-secondary d-flex justify-content-between align-items-center py-3 flex-wrap gap-2">
-          <h4 className="mb-0 fw-bold fs-5 text-white"><i className="bi bi-calendar3 me-2 text-primary"></i>Organization Calendar</h4>
+      {/* Sleek Glassmorphic Container Card */}
+      <Card 
+        className="text-white border-0 shadow-lg"
+        style={{
+          background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%)',
+          borderRadius: '16px',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+          backdropFilter: 'blur(16px)'
+        }}
+      >
+        {/* Card Header */}
+        <Card.Header 
+          className="d-flex justify-content-between align-items-center py-3 px-3 px-sm-4 flex-wrap gap-2"
+          style={{
+            background: 'rgba(255, 255, 255, 0.03)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            borderTopLeftRadius: '16px',
+            borderTopRightRadius: '16px'
+          }}
+        >
+          <div className="d-flex align-items-center gap-2">
+            <div 
+              className="d-flex align-items-center justify-content-center rounded-circle"
+              style={{
+                width: '38px',
+                height: '38px',
+                background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(79, 70, 229, 0.25))',
+                border: '1px solid rgba(99, 102, 241, 0.4)',
+                boxShadow: '0 0 12px rgba(99, 102, 241, 0.3)'
+              }}
+            >
+              <i className="bi bi-calendar-event-fill text-indigo" style={{ color: '#818cf8', fontSize: '1.1rem' }}></i>
+            </div>
+            <div>
+              <h4 className="mb-0 fw-bold fs-5 text-white" style={{ letterSpacing: '-0.3px' }}>
+                Organization Calendar
+              </h4>
+              <small className="text-muted d-none d-sm-block" style={{ fontSize: '0.75rem' }}>
+                Company schedule, holidays & events overview
+              </small>
+            </div>
+          </div>
+
           {(role === 'admin' || role === 'superAdmin') ? (
-            <Badge bg="info" className="px-3 py-2 text-dark font-medium">Click a date to add Event/Holiday</Badge>
+            <span 
+              className="badge px-3 py-2 d-flex align-items-center gap-2"
+              style={{
+                background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(59, 130, 246, 0.15))',
+                border: '1px solid rgba(99, 102, 241, 0.35)',
+                color: '#a5b4fc',
+                borderRadius: '20px',
+                fontSize: '0.78rem',
+                fontWeight: '500'
+              }}
+            >
+              <i className="bi bi-info-circle-fill"></i>
+              Click a date to add Event/Holiday
+            </span>
           ) : (
-            <Badge bg="secondary" className="px-3 py-2">View Holidays & Birthdays</Badge>
+            <span 
+              className="badge px-3 py-2"
+              style={{
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                color: '#cbd5e1',
+                borderRadius: '20px',
+                fontSize: '0.78rem'
+              }}
+            >
+              View Holidays & Birthdays
+            </span>
           )}
         </Card.Header>
-        <Card.Body className="p-2 p-sm-3">
+
+        <Card.Body className="p-2 p-sm-4">
+          {/* Legend Pills */}
           <div className="d-flex gap-2 gap-sm-3 mb-3 justify-content-center justify-content-sm-end flex-wrap small">
-             <div className="d-flex align-items-center px-2 py-1 rounded bg-dark border border-secondary border-opacity-25">
-               <div style={{width: 12, height: 12, backgroundColor: '#51cf66', borderRadius: 3, marginRight: 6}}></div> 
-               <span className="text-light">Holiday</span>
+             <div 
+               className="d-flex align-items-center px-3 py-1.5 rounded-pill"
+               style={{
+                 background: 'rgba(16, 185, 129, 0.12)',
+                 border: '1px solid rgba(16, 185, 129, 0.3)',
+                 color: '#34d399',
+                 fontSize: '0.78rem',
+                 fontWeight: '500'
+               }}
+             >
+               <div style={{ width: 8, height: 8, backgroundColor: '#34d399', borderRadius: '50%', marginRight: 8, boxShadow: '0 0 6px #34d399' }}></div> 
+               <span>Holiday</span>
              </div>
-             <div className="d-flex align-items-center px-2 py-1 rounded bg-dark border border-secondary border-opacity-25">
-               <div style={{width: 12, height: 12, backgroundColor: '#3788d8', borderRadius: 3, marginRight: 6}}></div> 
-               <span className="text-light">Event</span>
+
+             <div 
+               className="d-flex align-items-center px-3 py-1.5 rounded-pill"
+               style={{
+                 background: 'rgba(59, 130, 246, 0.12)',
+                 border: '1px solid rgba(59, 130, 246, 0.3)',
+                 color: '#60a5fa',
+                 fontSize: '0.78rem',
+                 fontWeight: '500'
+               }}
+             >
+               <div style={{ width: 8, height: 8, backgroundColor: '#60a5fa', borderRadius: '50%', marginRight: 8, boxShadow: '0 0 6px #60a5fa' }}></div> 
+               <span>Event</span>
              </div>
-             <div className="d-flex align-items-center px-2 py-1 rounded bg-dark border border-secondary border-opacity-25">
-               <div style={{width: 12, height: 12, backgroundColor: '#ff6b6b', borderRadius: 3, marginRight: 6}}></div> 
-               <span className="text-light">Task Deadline</span>
+
+             <div 
+               className="d-flex align-items-center px-3 py-1.5 rounded-pill"
+               style={{
+                 background: 'rgba(244, 63, 94, 0.12)',
+                 border: '1px solid rgba(244, 63, 94, 0.3)',
+                 color: '#fb7185',
+                 fontSize: '0.78rem',
+                 fontWeight: '500'
+               }}
+             >
+               <div style={{ width: 8, height: 8, backgroundColor: '#fb7185', borderRadius: '50%', marginRight: 8, boxShadow: '0 0 6px #fb7185' }}></div> 
+               <span>Task Deadline</span>
              </div>
-             <div className="d-flex align-items-center px-2 py-1 rounded bg-dark border border-secondary border-opacity-25">
-               <div style={{width: 12, height: 12, backgroundColor: 'transparent', border: '1px dashed #e64980', borderRadius: 3, marginRight: 6}}></div> 
-               <span style={{color: '#e64980', fontWeight: '600'}}>Birthday</span>
+
+             <div 
+               className="d-flex align-items-center px-3 py-1.5 rounded-pill"
+               style={{
+                 background: 'rgba(236, 72, 153, 0.12)',
+                 border: '1px dashed rgba(236, 72, 153, 0.5)',
+                 color: '#f472b6',
+                 fontSize: '0.78rem',
+                 fontWeight: '600'
+               }}
+             >
+               <div style={{ width: 8, height: 8, backgroundColor: 'transparent', border: '1px dashed #f472b6', borderRadius: '50%', marginRight: 8 }}></div> 
+               <span>Birthday</span>
              </div>
           </div>
 
           <style>{`
-            /* Responsive & Dark Calendar Wrapper */
+            /* Modern Glassmorphic Dark Calendar Wrapper */
             .calendar-wrapper {
-              background-color: #0f172a !important;
-              border: 1px solid rgba(255, 255, 255, 0.1);
-              border-radius: 12px;
-              padding: 14px;
+              background: rgba(15, 23, 42, 0.6) !important;
+              border: 1px solid rgba(255, 255, 255, 0.08);
+              border-radius: 14px;
+              padding: 18px;
               color: #ffffff;
-              min-height: 520px;
+              min-height: 540px;
               height: 75vh;
+              box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
             }
 
-            /* Responsive Toolbar */
+            /* Responsive Toolbar Header */
             .rbc-toolbar {
               display: flex;
               flex-wrap: wrap;
               align-items: center;
               justify-content: space-between;
-              gap: 10px;
-              margin-bottom: 16px !important;
+              gap: 12px;
+              margin-bottom: 20px !important;
             }
             .rbc-toolbar-label {
-              color: #ffffff !important;
+              color: #f8fafc !important;
               font-weight: 700;
-              font-size: 1.25rem;
+              font-size: 1.35rem;
+              letter-spacing: -0.4px;
             }
 
-            /* Dark Theme Toolbar Buttons */
+            /* Modern Pill Button Groups */
             .rbc-btn-group {
               display: inline-flex;
+              gap: 2px;
+              background: rgba(30, 41, 59, 0.7);
+              padding: 3px;
+              border-radius: 10px;
+              border: 1px solid rgba(255, 255, 255, 0.1);
             }
             .rbc-btn-group button {
-              color: #e2e8f0 !important;
-              background-color: #1e293b !important;
-              border: 1px solid rgba(255, 255, 255, 0.15) !important;
+              color: #94a3b8 !important;
+              background: transparent !important;
+              border: none !important;
+              border-radius: 8px !important;
               font-weight: 500;
-              font-size: 0.85rem;
-              padding: 6px 12px;
-              transition: all 0.2s ease;
+              font-size: 0.82rem;
+              padding: 6px 14px;
+              transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             }
             .rbc-btn-group button:hover {
-              background-color: #334155 !important;
+              color: #f8fafc !important;
+              background: rgba(255, 255, 255, 0.08) !important;
             }
             .rbc-btn-group button.rbc-active {
-              background-color: #2563eb !important;
+              background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
               color: #ffffff !important;
-              border-color: #2563eb !important;
-              box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+              font-weight: 600;
+              box-shadow: 0 2px 10px rgba(99, 102, 241, 0.4);
             }
 
             /* Mobile View Toolbar Stacking */
@@ -226,7 +351,7 @@ const CalendarView = ({ role }) => {
               }
               .rbc-toolbar-label {
                 order: -1;
-                font-size: 1.1rem !important;
+                font-size: 1.15rem !important;
                 margin: 4px 0 !important;
               }
               .rbc-btn-group {
@@ -236,81 +361,98 @@ const CalendarView = ({ role }) => {
               }
               .rbc-btn-group button {
                 flex: 1;
-                padding: 6px 6px !important;
+                padding: 6px 4px !important;
                 font-size: 0.75rem !important;
               }
               .calendar-wrapper {
-                padding: 8px !important;
+                padding: 10px !important;
                 height: 68vh !important;
-                min-height: 440px !important;
+                min-height: 450px !important;
               }
               .rbc-header {
-                font-size: 0.7rem !important;
+                font-size: 0.72rem !important;
                 padding: 6px 2px !important;
               }
             }
 
-            /* Dark Grid Theme */
+            /* Dark Month & Day Grid Styling */
             .rbc-month-view, .rbc-time-view, .rbc-agenda-view {
-              border-color: rgba(255, 255, 255, 0.1) !important;
-              border-radius: 8px;
+              border: 1px solid rgba(255, 255, 255, 0.08) !important;
+              border-radius: 10px;
               overflow: hidden;
             }
             .rbc-header {
-              background-color: #1e293b !important;
+              background: rgba(30, 41, 59, 0.8) !important;
               color: #94a3b8 !important;
-              padding: 8px 4px !important;
+              padding: 10px 4px !important;
               font-weight: 600;
-              font-size: 0.8rem;
-              border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+              font-size: 0.82rem;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
             }
             .rbc-month-view .rbc-header:first-child {
               color: #f87171 !important;
               font-weight: 700 !important;
             }
             .sunday-holiday-bg, .rbc-month-row .rbc-day-bg:first-child {
-              background-color: rgba(239, 68, 68, 0.22) !important;
+              background-color: rgba(239, 68, 68, 0.07) !important;
             }
             .rbc-month-row {
-              border-color: rgba(255, 255, 255, 0.08) !important;
+              border-color: rgba(255, 255, 255, 0.06) !important;
             }
             .rbc-day-bg {
-              border-color: rgba(255, 255, 255, 0.08) !important;
+              border-color: rgba(255, 255, 255, 0.06) !important;
+              transition: background-color 0.15s ease;
+            }
+            .rbc-day-bg:hover {
+              background-color: rgba(255, 255, 255, 0.03);
             }
             .rbc-day-bg + .rbc-day-bg {
-              border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+              border-left: 1px solid rgba(255, 255, 255, 0.06) !important;
             }
             .rbc-off-range-bg {
-              background-color: rgba(0, 0, 0, 0.25) !important;
+              background-color: rgba(0, 0, 0, 0.35) !important;
             }
             .rbc-today {
-              background-color: rgba(37, 99, 235, 0.15) !important;
+              background-color: rgba(99, 102, 241, 0.12) !important;
+              box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.4);
             }
             .rbc-date-cell {
-              padding: 4px 6px !important;
-              font-size: 0.8rem;
+              padding: 6px 8px !important;
+              font-size: 0.82rem;
               font-weight: 600;
               color: #cbd5e1;
             }
+            .rbc-date-cell.rbc-now {
+              color: #818cf8 !important;
+              font-weight: 800;
+            }
             .rbc-row-segment {
-              padding: 1px 2px !important;
+              padding: 2px 3px !important;
             }
 
-            /* Agenda Dark View */
+            /* Event Hover Animation */
+            .rbc-event:hover {
+              transform: translateY(-1px);
+              filter: brightness(1.1);
+            }
+
+            /* Agenda View Customization */
             .rbc-agenda-view table.rbc-agenda-table {
-              border-color: rgba(255, 255, 255, 0.1) !important;
+              border-color: rgba(255, 255, 255, 0.08) !important;
               color: #ffffff !important;
             }
             .rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
-              border-color: rgba(255, 255, 255, 0.08) !important;
-              padding: 8px !important;
+              border-color: rgba(255, 255, 255, 0.06) !important;
+              padding: 10px 12px !important;
             }
             .rbc-agenda-date-cell, .rbc-agenda-time-cell {
               color: #94a3b8 !important;
             }
           `}</style>
           
-          <div className="calendar-wrapper shadow">
+          <div className="calendar-wrapper">
             <Calendar
               localizer={localizer}
               events={events}
@@ -320,7 +462,7 @@ const CalendarView = ({ role }) => {
               onView={(view) => setCurrentView(view)}
               startAccessor="start"
               endAccessor="end"
-              selectable={role === 'admin' || role === 'superAdmin'}
+              selectable={true}
               onSelectSlot={handleSelectSlot}
               onSelectEvent={handleSelectEvent}
               eventPropGetter={eventStyleGetter}
@@ -335,16 +477,21 @@ const CalendarView = ({ role }) => {
       {/* Add Event Modal */}
       <Modal show={showModal} onHide={() => setShowModal(false)} centered data-bs-theme="dark">
         <Modal.Header closeButton className="border-secondary bg-dark text-white">
-          <Modal.Title><i className="bi bi-calendar-plus me-2 text-info"></i>Add to Calendar</Modal.Title>
+          <Modal.Title className="d-flex align-items-center gap-2">
+            <i className="bi bi-calendar-plus-fill text-indigo" style={{ color: '#818cf8' }}></i>
+            Add to Calendar
+          </Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleAddEvent}>
           <Modal.Body className="bg-dark text-white">
-            <div className="mb-3">
-              <small className="text-light opacity-75">Date</small>
-              <div className="fw-bold fs-5 text-primary">{selectedDate && format(selectedDate, 'PPP')}</div>
+            <div className="mb-3 p-3 rounded" style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              <small className="text-muted d-block mb-1">Selected Date</small>
+              <div className="fw-bold fs-5" style={{ color: '#818cf8' }}>
+                {selectedDate && format(selectedDate, 'EEEE, MMMM d, yyyy')}
+              </div>
             </div>
             <Form.Group className="mb-3">
-              <Form.Label>Title</Form.Label>
+              <Form.Label className="small fw-semibold">Title</Form.Label>
               <Form.Control
                 type="text"
                 required
@@ -352,21 +499,23 @@ const CalendarView = ({ role }) => {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="bg-dark text-white border-secondary"
+                style={{ borderRadius: '8px' }}
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Type</Form.Label>
+              <Form.Label className="small fw-semibold">Type</Form.Label>
               <Form.Select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
                 className="bg-dark text-white border-secondary"
+                style={{ borderRadius: '8px' }}
               >
-                <option value="holiday">Holiday</option>
-                <option value="event">Event</option>
+                <option value="holiday">🌴 Holiday</option>
+                <option value="event">🎉 Event</option>
               </Form.Select>
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Description (Optional)</Form.Label>
+              <Form.Label className="small fw-semibold">Description (Optional)</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
@@ -374,14 +523,24 @@ const CalendarView = ({ role }) => {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="bg-dark text-white border-secondary"
+                style={{ borderRadius: '8px' }}
               />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer className="border-secondary bg-dark">
-            <Button variant="outline-secondary" onClick={() => setShowModal(false)}>
+            <Button variant="outline-secondary" onClick={() => setShowModal(false)} style={{ borderRadius: '8px' }}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit">
+            <Button 
+              variant="primary" 
+              type="submit"
+              style={{
+                background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                border: 'none',
+                borderRadius: '8px',
+                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)'
+              }}
+            >
               Save Event
             </Button>
           </Modal.Footer>
@@ -391,28 +550,40 @@ const CalendarView = ({ role }) => {
       {/* View Event Modal */}
       <Modal show={showEventModal} onHide={() => setShowEventModal(false)} centered data-bs-theme="dark">
         <Modal.Header closeButton className="border-secondary bg-dark text-white">
-          <Modal.Title className="d-flex align-items-center">
+          <Modal.Title className="d-flex align-items-center gap-2">
             {selectedEvent?.type === 'birthday' ? '🎂 ' : (selectedEvent?.type === 'event' ? '🎉 ' : '🌴 ')}
             {selectedEvent?.title}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-dark text-white">
-          <p><strong>Date:</strong> <span className="text-info">{selectedEvent && format(selectedEvent.start, 'PPPP')}</span></p>
-          <p className="text-capitalize"><strong>Type:</strong> <Badge bg={selectedEvent?.type === 'birthday' ? 'danger' : (selectedEvent?.type === 'event' ? 'success' : 'primary')}>{selectedEvent?.type}</Badge></p>
+          <p className="mb-2">
+            <strong className="text-muted small d-block">Date:</strong> 
+            <span className="fw-semibold text-info">{selectedEvent && format(selectedEvent.start, 'PPPP')}</span>
+          </p>
+          <p className="text-capitalize mb-3">
+            <strong className="text-muted small d-block mb-1">Type:</strong> 
+            <Badge 
+              bg={selectedEvent?.type === 'birthday' ? 'danger' : (selectedEvent?.type === 'event' ? 'primary' : 'success')}
+              className="px-3 py-1.5"
+              style={{ borderRadius: '12px' }}
+            >
+              {selectedEvent?.type}
+            </Badge>
+          </p>
           {selectedEvent?.description && (
-            <div>
-              <strong>Description:</strong> 
-              <p className="mt-1 text-light opacity-75">{selectedEvent.description}</p>
+            <div className="p-3 rounded" style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              <strong className="text-muted small d-block mb-1">Description:</strong> 
+              <p className="mb-0 text-light opacity-90">{selectedEvent.description}</p>
             </div>
           )}
         </Modal.Body>
         <Modal.Footer className="border-secondary bg-dark">
           {selectedEvent?.type !== 'birthday' && (role === 'admin' || role === 'superAdmin') && (
-            <Button variant="outline-danger" onClick={handleDeleteEvent}>
+            <Button variant="outline-danger" onClick={handleDeleteEvent} style={{ borderRadius: '8px' }}>
               <i className="bi bi-trash me-2"></i>Delete
             </Button>
           )}
-          <Button variant="secondary" onClick={() => setShowEventModal(false)}>
+          <Button variant="secondary" onClick={() => setShowEventModal(false)} style={{ borderRadius: '8px' }}>
             Close
           </Button>
         </Modal.Footer>
