@@ -413,18 +413,18 @@ export default function StaffProjects({ categoryFilter = "project" }) {
         show={showProgressModal} 
         onHide={() => setShowProgressModal(false)} 
         centered
-        size={activeCategory === "project" ? "lg" : undefined}
+        size={categoryFilter === "project" ? "lg" : undefined}
         className="premium-modal text-white"
       >
         <Modal.Header closeButton className="border-secondary">
           <Modal.Title className="fw-bold text-white fs-5">
             <i className="bi bi-sliders text-info me-2"></i>
-            {activeCategory === "project" ? "Update Project Status" : "Update Internship Progress"}
+            {categoryFilter === "project" ? "Update Project Status" : "Update Internship Progress"}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-dark text-white p-3 p-md-4">
           <Form>
-            {activeCategory === "project" ? (
+            {categoryFilter === "project" ? (
               <Row className="g-3">
                 <Col md={6}>
                   {/* Section 1: Student Status */}

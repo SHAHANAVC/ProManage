@@ -55,8 +55,7 @@ const { auth, logout } = useAuth()
         return <SuperadminTasks userData={userData}/>
       case "profile":
         return <SuperAdminProfile userData={auth.user} />;
-      // case "reports":
-        // Return a placeholder or actual component
+      case "reports":
         return (
           <Container fluid>
             <Row className="mb-4">
