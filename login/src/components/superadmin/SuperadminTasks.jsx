@@ -40,6 +40,7 @@ function SuperadminTasks({userData}) {
     description: "",
     assignedTo: "",
     deadline: "",
+    priority: "normal",
     assignedBy: userData.id
   });
 
@@ -84,6 +85,8 @@ function SuperadminTasks({userData}) {
         description: "",
         assignedTo: "",
         deadline: "",
+        priority: "normal",
+        assignedBy: userData.id,
       });
       fetchData();
     } catch (error) {
@@ -101,6 +104,17 @@ function SuperadminTasks({userData}) {
       "Overdue": "warning"
     };
     return <Badge bg={variants[status]}>{status}</Badge>;
+  };
+
+  const getPriorityBadge = (priority) => {
+    const p = (priority || "normal").toLowerCase();
+    const variants = {
+      high: "danger",
+      medium: "warning",
+      normal: "success",
+      low: "info"
+    };
+    return <Badge bg={variants[p] || "success"} className="text-capitalize">{p}</Badge>;
   };
 
   const isOverdue = (deadline, status) => {
@@ -269,7 +283,7 @@ function SuperadminTasks({userData}) {
                     <tr>
                       <th>Title</th>
                       <th>Assigned To</th>
-                      <th>Assigned by</th>
+                      <th>Priority</th>
                       <th>Deadline</th>
                       <th>Status</th>
                       <th>Updates</th>
@@ -299,11 +313,7 @@ function SuperadminTasks({userData}) {
                               </Badge>
                             )}
                           </td>
-                          <td>
-                            <Badge bg="dark" text="white" className="border border-secondary">
-                              {task.assignedBy?.email || "Admin"}
-                            </Badge>
-                          </td>
+                          <td>{getPriorityBadge(task.priority)}</td>
                           <td>
                             <div className={overdue ? "text-dark" : "text-white"}>{new Date(task.dueDate).toLocaleDateString()}</div>
                             <small className={overdue ? "text-danger" : "text-white"}>
@@ -405,18 +415,36 @@ function SuperadminTasks({userData}) {
               </Form.Select>
             </Form.Group>
 
-            <Form.Group className="mb-3">
-              <Form.Label className="text-white">Deadline</Form.Label>
-              <Form.Control
-  type="date"
-  value={taskForm.deadline}
-  onChange={(e) => setTaskForm({ ...taskForm, deadline: e.target.value })}
-  required
-  className="bg-secondary border-secondary text-white"
-  min={new Date().toISOString().split("T")[0]}
-/>
-
-            </Form.Group>
+            <Row>
+              <Col md={6}>
+                <Form.Group className="mb-3">
+                  <Form.Label className="text-white">Deadline</Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={taskForm.deadline}
+                    onChange={(e) => setTaskForm({ ...taskForm, deadline: e.target.value })}
+                    required
+                    className="bg-secondary border-secondary text-white"
+                    min={new Date().toISOString().split("T")[0]}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group className="mb-3">
+                  <Form.Label className="text-white">Priority</Form.Label>
+                  <Form.Select
+                    value={taskForm.priority || "normal"}
+                    onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })}
+                    className="bg-secondary border-secondary text-white text-capitalize"
+                  >
+                    <option value="normal">Normal</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            </Row>
           </Modal.Body>
           <Modal.Footer className="bg-dark border-secondary">
             <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
@@ -461,7 +489,8 @@ function SuperadminTasks({userData}) {
                     </Col>
                     <Col sm={6}>
                       <strong>Status:</strong>
-                      <div className="mt-1">{getStatusBadge(isOverdue(selectedTask.dueDate, selectedTask.status) ? "Overdue" : selectedTask.status)}</div>
+                      <div className="mt-1 me-2 d-inline-block">{getStatusBadge(isOverdue(selectedTask.dueDate, selectedTask.status) ? "Overdue" : selectedTask.status)}</div>
+                      <span className="ms-2">{getPriorityBadge(selectedTask.priority)}</span>
                     </Col>
                   </Row>
                   

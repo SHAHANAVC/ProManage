@@ -37,6 +37,11 @@ const taskSchema = new mongoose.Schema(
     //   enum: ["pending", "in-progress", "completed"],
       default: "pending",
     },
+    priority: {
+      type: String,
+      enum: ["low", "normal", "medium", "high"],
+      default: "normal",
+    },
     remarks: { type: String },
 
     // 🆕 New: daily staff progress updates

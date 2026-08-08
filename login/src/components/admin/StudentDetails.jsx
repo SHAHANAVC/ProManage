@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Container, Row, Col, Card, Button, Badge, Table } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Badge, Table, Accordion } from 'react-bootstrap';
 import api from '../../api';
 
 const StudentDetails = () => {
@@ -539,59 +539,146 @@ const StudentDetails = () => {
           </Col>
         </Row>
       )}
-      {/* Progress History Section */}
+      {/* Progress History Section (Student & Staff Accordion) */}
       <Row className="mt-4">
         <Col>
-          <Card className="bg-dark text-white">
+          <Card className="bg-dark text-white border-secondary">
             <Card.Header className="border-secondary d-flex justify-content-between align-items-center">
               <h5 className="mb-0">
                 <i className="bi bi-clock-history me-2"></i>
                 Progress & Status History
               </h5>
-              <Badge bg="info">
-                {student.progressHistory ? student.progressHistory.length : 0} Update(s)
-              </Badge>
+              <div className="d-flex align-items-center gap-2">
+                <Badge bg="info">
+                  Student: {student.progressHistory ? student.progressHistory.length : 0}
+                </Badge>
+                <Badge bg="warning" text="dark">
+                  Staff: {student.staffProgressHistory ? student.staffProgressHistory.length : 0}
+                </Badge>
+              </div>
             </Card.Header>
-            <Card.Body className="p-0">
-              {!student.progressHistory || student.progressHistory.length === 0 ? (
-                <div className="text-center py-4 text-light opacity-75">
-                  <i className="bi bi-info-circle fs-3 d-block mb-2"></i>
-                  No progress updates recorded for this student.
-                </div>
-              ) : (
-                <div className="table-responsive">
-                  <Table hover variant="dark" className="mb-0">
-                    <thead>
-                      <tr>
-                        <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Date & Time</th>
-                        <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Progress</th>
-                        <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Update Message</th>
-                        <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Updated By</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {student.progressHistory.slice().reverse().map((history, index) => (
-                        <tr key={index}>
-                          <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-                            {new Date(history.updatedAt || history.date).toLocaleString()}
-                          </td>
-                          <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-                            <Badge bg={history.percentage === 100 ? "success" : "warning"}>
-                              {history.percentage}%
-                            </Badge>
-                          </td>
-                          <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-wrap">
-                            {history.message}
-                          </td>
-                          <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-                            <span className="text-info">{history.updatedBy || "N/A"}</span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
+            <Card.Body className="p-2">
+              <Accordion alwaysOpen className="custom-dark-accordion">
+                {/* Student Progress History */}
+                <Accordion.Item eventKey="0" className="bg-dark text-white border-secondary mb-2">
+                  <Accordion.Header>
+                    <div className="d-flex justify-content-between align-items-center w-100 me-2">
+                      <span className="fw-semibold text-info">
+                        <i className="bi bi-person me-2"></i>Student Progress History
+                      </span>
+                      <div className="d-flex align-items-center gap-2 me-2">
+                        <Badge bg={student.completionPercentage === 100 ? "success" : "warning"} className="text-dark fw-bold">
+                          {student.completionPercentage || 0}%
+                        </Badge>
+                        <Badge bg="info">
+                          {student.progressHistory ? student.progressHistory.length : 0} Update(s)
+                        </Badge>
+                      </div>
+                    </div>
+                  </Accordion.Header>
+                  <Accordion.Body className="p-0 bg-dark text-white">
+                    {!student.progressHistory || student.progressHistory.length === 0 ? (
+                      <div className="text-center py-4 text-light opacity-75">
+                        <i className="bi bi-info-circle fs-4 d-block mb-2 opacity-50"></i>
+                        No student progress updates recorded yet.
+                      </div>
+                    ) : (
+                      <div className="table-responsive">
+                        <Table hover variant="dark" className="mb-0">
+                          <thead>
+                            <tr>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Date & Time</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Progress</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Update Message</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Updated By</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {student.progressHistory.slice().reverse().map((history, index) => (
+                              <tr key={index}>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                  {new Date(history.updatedAt || history.date).toLocaleString()}
+                                </td>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                  <Badge bg={history.percentage === 100 ? "success" : "warning"}>
+                                    {history.percentage}%
+                                  </Badge>
+                                </td>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-wrap">
+                                  {history.message}
+                                </td>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                  <span className="text-info">{history.updatedBy || "Student"}</span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                      </div>
+                    )}
+                  </Accordion.Body>
+                </Accordion.Item>
+
+                {/* Staff Progress History */}
+                <Accordion.Item eventKey="1" className="bg-dark text-white border-secondary">
+                  <Accordion.Header>
+                    <div className="d-flex justify-content-between align-items-center w-100 me-2">
+                      <span className="fw-semibold text-warning">
+                        <i className="bi bi-person-workspace me-2"></i>Staff Progress History
+                      </span>
+                      <div className="d-flex align-items-center gap-2 me-2">
+                        <Badge bg={student.staffCompletionPercentage === 100 ? "success" : "info"} className="text-dark fw-bold">
+                          {student.staffCompletionPercentage || 0}%
+                        </Badge>
+                        <Badge bg="warning" text="dark">
+                          {student.staffProgressHistory ? student.staffProgressHistory.length : 0} Update(s)
+                        </Badge>
+                      </div>
+                    </div>
+                  </Accordion.Header>
+                  <Accordion.Body className="p-0 bg-dark text-white">
+                    {!student.staffProgressHistory || student.staffProgressHistory.length === 0 ? (
+                      <div className="text-center py-4 text-light opacity-75">
+                        <i className="bi bi-info-circle fs-4 d-block mb-2 opacity-50"></i>
+                        No staff progress updates recorded yet.
+                      </div>
+                    ) : (
+                      <div className="table-responsive">
+                        <Table hover variant="dark" className="mb-0">
+                          <thead>
+                            <tr>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Date & Time</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Progress</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Update Message</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Updated By</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {student.staffProgressHistory.slice().reverse().map((history, index) => (
+                              <tr key={index}>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                  {new Date(history.updatedAt || history.date).toLocaleString()}
+                                </td>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                  <Badge bg={history.percentage === 100 ? "success" : "info"}>
+                                    {history.percentage}%
+                                  </Badge>
+                                </td>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-wrap">
+                                  {history.message}
+                                </td>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                  <span className="text-warning">{history.updatedBy || "Staff"}</span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                      </div>
+                    )}
+                  </Accordion.Body>
+                </Accordion.Item>
+              </Accordion>
             </Card.Body>
           </Card>
         </Col>

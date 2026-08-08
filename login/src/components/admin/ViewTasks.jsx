@@ -377,6 +377,9 @@ function ViewTasks({ userData }) {
                             Overdue
                           </Badge>
                         )}
+                        <Badge bg={task.priority?.toLowerCase() === "high" ? "danger" : task.priority?.toLowerCase() === "medium" ? "warning" : task.priority?.toLowerCase() === "low" ? "info" : "success"} className="text-capitalize" style={{ fontSize: '0.65rem' }}>
+                          {task.priority || "normal"}
+                        </Badge>
                         {getStatusBadge(task.status)}
                       </div>
                     </div>
@@ -470,9 +473,12 @@ function ViewTasks({ userData }) {
                 <div className="mb-3 p-3 bg-secondary bg-opacity-25 rounded" style={{ border: "1px solid rgba(255,255,255,0.05)" }}>
                   <h6 className="text-white fw-bold mb-2">Task Details</h6>
                   <p className="mb-2 text-light small">{selectedTask.description}</p>
-                  <div className="d-flex justify-content-between small text-muted">
+                  <div className="d-flex justify-content-between align-items-center small text-muted">
                     <span>
                       Deadline: {formatDate(selectedTask.dueDate)}
+                    </span>
+                    <span className="d-flex align-items-center gap-1">
+                      Priority: <Badge bg={selectedTask.priority?.toLowerCase() === "high" ? "danger" : selectedTask.priority?.toLowerCase() === "medium" ? "warning" : selectedTask.priority?.toLowerCase() === "low" ? "info" : "success"} className="text-capitalize">{selectedTask.priority || "normal"}</Badge>
                     </span>
                     <span>
                       Status: {getStatusBadge(selectedTask.status)}

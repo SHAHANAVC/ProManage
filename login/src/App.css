@@ -923,3 +923,34 @@ html {
   }
 }
 
+/* Custom Dark Accordion Styling */
+.custom-dark-accordion .accordion-item {
+  background-color: #212529 !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+}
+
+.custom-dark-accordion .accordion-button {
+  background-color: #1a1e21 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  padding: 0.75rem 1rem;
+}
+
+.custom-dark-accordion .accordion-button:not(.collapsed) {
+  background-color: #2b3035 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.custom-dark-accordion .accordion-button::after {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.custom-dark-accordion .accordion-body {
+  background-color: #212529 !important;
+  color: #ffffff !important;
+}
+
+

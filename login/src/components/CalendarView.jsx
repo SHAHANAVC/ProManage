@@ -112,24 +112,30 @@ const CalendarView = ({ role }) => {
     const eventOnDay = events.find(e => new Date(e.start).toDateString() === dateStr);
 
     let backgroundColor = '';
+    let borderLeft = '';
     let title = '';
     
     if (eventOnDay) {
-      title = eventOnDay.title;
+      title = `${eventOnDay.title} (${eventOnDay.type.toUpperCase()})`;
       if (eventOnDay.type === 'holiday') {
-        backgroundColor = 'rgba(16, 185, 129, 0.4)'; // Green tint for Holiday
+        backgroundColor = 'rgba(5, 150, 105, 0.22)';
+        borderLeft = '3px solid #10b981';
       } else if (eventOnDay.type === 'event') {
-        backgroundColor = 'rgba(59, 130, 246, 0.4)'; // Blue tint for Event
+        backgroundColor = 'rgba(59, 130, 246, 0.12)';
+        borderLeft = '3px solid #60a5fa';
       } else if (eventOnDay.type === 'task') {
-        backgroundColor = 'rgba(244, 63, 94, 0.4)'; // Red tint for Task
+        backgroundColor = 'rgba(244, 63, 94, 0.12)';
+        borderLeft = '3px solid #fb7185';
       } else if (eventOnDay.type === 'birthday') {
-        backgroundColor = 'rgba(236, 72, 153, 0.4)'; // Pink tint for Birthday
+        backgroundColor = 'rgba(236, 72, 153, 0.12)';
+        borderLeft = '3px solid #f472b6';
       }
     }
 
     // 0 is Sunday in JS Date
     if (date.getDay() === 0 && !backgroundColor) {
-      backgroundColor = 'rgba(239, 68, 68, 0.07)'; // Soft, elegant red tint for Sundays
+      backgroundColor = 'rgba(5, 150, 105, 0.22)';
+      borderLeft = '3px solid #10b981';
     }
 
     if (backgroundColor || title) {
@@ -137,9 +143,10 @@ const CalendarView = ({ role }) => {
         className: date.getDay() === 0 && !eventOnDay ? 'sunday-holiday-bg' : '',
         style: {
           backgroundColor,
+          borderLeft,
           cursor: eventOnDay ? 'pointer' : 'default'
         },
-        title, // Add title for hover tooltip
+        title, // Hover tooltip displaying full event details
       };
     }
 
@@ -377,59 +384,60 @@ const CalendarView = ({ role }) => {
 
             /* Dark Month & Day Grid Styling */
             .rbc-month-view, .rbc-time-view, .rbc-agenda-view {
-              border: 1px solid rgba(255, 255, 255, 0.08) !important;
+              border: 1px solid rgba(255, 255, 255, 0.15) !important;
               border-radius: 10px;
               overflow: hidden;
             }
             .rbc-header {
-              background: rgba(30, 41, 59, 0.8) !important;
-              color: #94a3b8 !important;
-              padding: 10px 4px !important;
-              font-weight: 600;
-              font-size: 0.82rem;
+              background: #1e293b !important;
+              color: #f1f5f9 !important;
+              padding: 12px 4px !important;
+              font-weight: 700;
+              font-size: 0.85rem;
               text-transform: uppercase;
-              letter-spacing: 0.5px;
-              border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+              letter-spacing: 0.6px;
+              border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
             }
             .rbc-month-view .rbc-header:first-child {
-              color: #f87171 !important;
-              font-weight: 700 !important;
+              color: #34d399 !important;
+              font-weight: 800 !important;
             }
             .sunday-holiday-bg, .rbc-month-row .rbc-day-bg:first-child {
-              background-color: rgba(239, 68, 68, 0.07) !important;
+              background-color: rgba(5, 150, 105, 0.22) !important;
+              border-left: 3px solid #10b981 !important;
             }
             .rbc-month-row {
-              border-color: rgba(255, 255, 255, 0.06) !important;
+              border-color: rgba(255, 255, 255, 0.12) !important;
             }
             .rbc-day-bg {
-              border-color: rgba(255, 255, 255, 0.06) !important;
+              border-color: rgba(255, 255, 255, 0.12) !important;
               transition: background-color 0.15s ease;
             }
             .rbc-day-bg:hover {
-              background-color: rgba(255, 255, 255, 0.03);
+              background-color: rgba(255, 255, 255, 0.08);
             }
             .rbc-day-bg + .rbc-day-bg {
-              border-left: 1px solid rgba(255, 255, 255, 0.06) !important;
+              border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
             }
             .rbc-off-range-bg {
-              background-color: rgba(0, 0, 0, 0.35) !important;
+              background-color: rgba(0, 0, 0, 0.5) !important;
             }
             .rbc-today {
-              background-color: rgba(99, 102, 241, 0.12) !important;
-              box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.4);
+              background-color: rgba(99, 102, 241, 0.25) !important;
+              box-shadow: inset 0 0 0 2px #6366f1;
             }
             .rbc-date-cell {
               padding: 6px 8px !important;
-              font-size: 0.82rem;
-              font-weight: 600;
-              color: #cbd5e1;
+              font-size: 0.88rem;
+              font-weight: 700;
+              color: #ffffff !important;
             }
             .rbc-date-cell.rbc-now {
               color: #818cf8 !important;
-              font-weight: 800;
+              font-weight: 900;
             }
             .rbc-row-segment {
-              padding: 2px 3px !important;
+              padding: 2px 4px !important;
             }
 
             /* Event Hover Animation */
@@ -467,8 +475,40 @@ const CalendarView = ({ role }) => {
               onSelectEvent={handleSelectEvent}
               eventPropGetter={eventStyleGetter}
               dayPropGetter={dayPropGetter}
-              views={['month', 'agenda']}
+              views={['month']}
               style={{ color: '#fff' }}
+              components={{
+                dateHeader: ({ label, date }) => {
+                  const dateStr = date.toDateString();
+                  const eventOnDay = events.find(e => new Date(e.start).toDateString() === dateStr);
+                  return (
+                    <div 
+                      className="d-flex justify-content-between align-items-center w-100 px-1"
+                      title={eventOnDay ? `${eventOnDay.title} (${eventOnDay.type.toUpperCase()})` : ''}
+                    >
+                      <span className="fw-semibold">{label}</span>
+                      {eventOnDay && (
+                        <span 
+                          className="rounded-circle d-inline-block"
+                          style={{
+                            width: '8px',
+                            height: '8px',
+                            backgroundColor: 
+                              eventOnDay.type === 'holiday' ? '#34d399' :
+                              eventOnDay.type === 'event' ? '#60a5fa' :
+                              eventOnDay.type === 'task' ? '#fb7185' : '#f472b6',
+                            boxShadow: `0 0 6px ${
+                              eventOnDay.type === 'holiday' ? '#34d399' :
+                              eventOnDay.type === 'event' ? '#60a5fa' :
+                              eventOnDay.type === 'task' ? '#fb7185' : '#f472b6'
+                            }`
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                }
+              }}
             />
           </div>
         </Card.Body>

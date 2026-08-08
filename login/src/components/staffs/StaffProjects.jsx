@@ -530,25 +530,6 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                   />
                 </Form.Group>
 
-                <Form.Group className="mb-4">
-                  <Form.Label className="text-white">Project Status</Form.Label>
-                  <Form.Select
-                    value={progressData.status}
-                    onChange={(e) => setProgressData({ ...progressData, status: e.target.value })}
-                    className="bg-dark text-white border-secondary"
-                  >
-                    <option value="Joined">Joined</option>
-                    <option value="ongoing">Ongoing</option>
-                    <option 
-                      value="completed" 
-                      disabled={selectedStudent?.paymentStatus !== 'completed'}
-                    >
-                      {selectedStudent?.paymentStatus !== 'completed' ? 'Completed (Payment Pending)' : 'Completed'}
-                    </option>
-                    <option value="dropped">Dropped</option>
-                  </Form.Select>
-                </Form.Group>
-
                 <Form.Group className="mb-3">
                   <Form.Label className="text-white small fw-semibold">
                     Status Message <span className="text-danger fw-bold">*</span>

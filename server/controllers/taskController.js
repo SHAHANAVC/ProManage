@@ -5,7 +5,7 @@ import { createNotificationInternal } from "./notificationController.js";
 // ✅ Create Task (by Super Admin)
 export const createTask = async (req, res) => {
   try {
-    const { title, description, assignedTo, deadline,assignedBy } = req.body;
+    const { title, description, assignedTo, deadline, assignedBy, priority } = req.body;
     console.log(req.body);
     
 
@@ -22,6 +22,7 @@ export const createTask = async (req, res) => {
       assignedTo,
       assignedBy: assignedBy || req.user?._id, // Prefer provided assignedBy, fallback to logged-in user
       dueDate: deadline,
+      priority: priority || "normal",
     });
 
     await newTask.save();
