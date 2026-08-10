@@ -125,20 +125,20 @@ const ClientDetails = () => {
       <Row>
         <Col md={8}>
           <Card className="bg-dark text-white border-secondary mb-4">
-            <Card.Header className="border-secondary py-3 d-flex justify-content-between align-items-center">
-              <h5 className="mb-0 fw-bold text-capitalize">{client.clientName}</h5>
-              <Badge bg={client.status === 'Completed' ? 'success' : client.status === 'Ongoing' ? 'primary' : 'warning'}>
+            <Card.Header className="border-secondary py-3 d-flex justify-content-between align-items-start gap-2">
+              <h5 className="mb-0 fw-bold text-capitalize flex-grow-1 min-w-0 text-wrap-break">{client.clientName}</h5>
+              <Badge bg={client.status === 'Completed' ? 'success' : client.status === 'Ongoing' ? 'primary' : 'warning'} className="flex-shrink-0 align-self-start">
                 {client.status}
               </Badge>
             </Card.Header>
             <Card.Body>
               <Row className="mb-3">
                 <Col sm={4}><span className="text-muted">Project Name:</span></Col>
-                <Col sm={8} className="fw-bold text-capitalize">{client.projectName}</Col>
+                <Col sm={8} className="fw-bold text-capitalize text-wrap-break">{client.projectName}</Col>
               </Row>
               <Row className="mb-3">
                 <Col sm={4}><span className="text-muted">Project Type:</span></Col>
-                <Col sm={8}>{client.type}</Col>
+                <Col sm={8} className="text-wrap-break">{client.type}</Col>
               </Row>
               <Row className="mb-3">
                 <Col sm={4}><span className="text-muted">Phone Number:</span></Col>

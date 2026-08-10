@@ -250,18 +250,18 @@ const TLDashboard = ({ onNavigate }) => {
                         borderRadius: '12px'
                       }}
                     >
-                      <div className="d-flex justify-content-between align-items-center mb-2">
-                        <div className="min-w-0">
-                          <span className="fw-semibold text-truncate d-block" style={{ fontSize: '0.925rem' }}>
+                      <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div className="flex-grow-1 min-w-0 me-2">
+                          <span className="fw-semibold d-block text-wrap-break" style={{ fontSize: '0.925rem', lineHeight: '1.35' }}>
                             {student.projectName || student.name || 'Project'}
                           </span>
-                          <small className="text-secondary opacity-85" style={{ fontSize: '0.75rem' }}>
+                          <small className="text-secondary opacity-85 d-block mt-1 text-wrap-break" style={{ fontSize: '0.75rem' }}>
                             Lead: {student.groupMembers?.[0]?.name || student.leaderName || 'N/A'} • <span className="text-uppercase">{student.pcategory || 'CS'}</span>
                           </small>
                         </div>
                         <Badge 
                           bg={student.completionPercentage === 100 ? 'success' : 'primary'} 
-                          className="px-2.5 py-1.5 ms-2"
+                          className="px-2.5 py-1.5 ms-2 flex-shrink-0 align-self-start"
                           style={{ fontSize: '0.75rem', borderRadius: '6px' }}
                         >
                           {student.completionPercentage || 0}%
@@ -372,7 +372,7 @@ const TLDashboard = ({ onNavigate }) => {
                   <div className="d-flex flex-column gap-2">
                     {pendingTasks.slice(0, 3).map((task, idx) => (
                       <div key={task._id || idx} className="p-2.5 rounded border border-secondary border-opacity-25 small" style={{ background: 'var(--input-bg, rgba(255, 255, 255, 0.03))' }}>
-                        <div className="fw-semibold text-truncate">{task.title}</div>
+                        <div className="fw-semibold text-wrap-break">{task.title}</div>
                         <div className="d-flex justify-content-between text-muted mt-1" style={{ fontSize: '0.7rem' }}>
                           <span>Due: {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}</span>
                           <span className="text-capitalize text-warning">{task.status || 'Pending'}</span>

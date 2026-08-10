@@ -56,7 +56,14 @@ function App() {
                   </PrivateRoute>
                 }
               />
-              <Route path={"/dashboard"} element={<Dashboard />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <PrivateRoute roles={["superAdmin", "admin"]}>
+                    <Dashboard />
+                  </PrivateRoute>
+                }
+              />
               <Route
                 path="/admin"
                 element={
@@ -73,9 +80,30 @@ function App() {
                   </PrivateRoute>
                 }
               />
-              <Route path={"/adminstudent"} element={<Adminstudent />} />
-              <Route path="/student-details" element={<StudentDetails />} />  
-              <Route path={"/settings"} element={<Settings />} />
+              <Route
+                path="/adminstudent"
+                element={
+                  <PrivateRoute roles={["admin", "superAdmin", "teamlead", "staff", "administrative"]}>
+                    <Adminstudent />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/student-details"
+                element={
+                  <PrivateRoute roles={["admin", "superAdmin", "teamlead", "staff", "administrative"]}>
+                    <StudentDetails />
+                  </PrivateRoute>
+                }
+              />  
+              <Route
+                path="/settings"
+                element={
+                  <PrivateRoute roles={["admin", "superAdmin"]}>
+                    <Settings />
+                  </PrivateRoute>
+                }
+              />
               <Route path={"/staff"} element={<PrivateRoute roles={["staff"]}><Staff /></PrivateRoute>} />
               <Route
                 path="/staffdash"
@@ -90,10 +118,24 @@ function App() {
                   <ViewStaff />
                 </PrivateRoute>
               } />
-              <Route path={"/admin/staff/staffreg"} element={<StaffRegistration />} />
+              <Route
+                path="/admin/staff/staffreg"
+                element={
+                  <PrivateRoute roles={["admin", "superAdmin"]}>
+                    <StaffRegistration />
+                  </PrivateRoute>
+                }
+              />
               <Route path={'/teamlead'} element={<PrivateRoute roles={["teamlead"]}><TLhomePage /></PrivateRoute>} />
               <Route path={'/administrative'} element={<PrivateRoute roles={["administrative"]}><Administrative /></PrivateRoute>} />
-              <Route path="/certificate" element={<CertificateGeneration />} />
+              <Route
+                path="/certificate"
+                element={
+                  <PrivateRoute roles={["admin", "superAdmin"]}>
+                    <CertificateGeneration />
+                  </PrivateRoute>
+                }
+              />
               <Route path="/admin/ktu-registrations" element={<PrivateRoute roles={["admin", "superAdmin"]}><KTURegistrations /></PrivateRoute>} />
               <Route path="/client-details" element={<PrivateRoute roles={["admin", "superAdmin", "teamlead", "staff", "administrative"]}><ClientDetails /></PrivateRoute>} />
             </Routes>

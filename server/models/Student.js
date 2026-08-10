@@ -162,7 +162,8 @@ const studentSchema = new Schema({
             ref: 'Staff'
         },
         staffName: String,
-
+        staffPhone: String,
+        staffRole: String,
         assignedAt: {
             type: Date,
             default: Date.now

@@ -400,21 +400,21 @@ const ClientList = () => {
               <Card key={client._id} className="bg-dark text-white border-secondary mb-3 shadow-sm">
                 <Card.Body className="p-3">
                   {/* Card Header: Client Name + Status */}
-                  <div className="d-flex justify-content-between align-items-start mb-2">
-                    <div>
-                      <h6 className="fw-bold mb-0 text-capitalize text-white fs-6">{client.clientName}</h6>
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div className="flex-grow-1 min-w-0 me-2">
+                      <h6 className="fw-bold mb-0 text-capitalize text-white fs-6 text-wrap-break">{client.clientName}</h6>
                       <small className="text-muted"><i className="bi bi-telephone me-1"></i>{client.phoneNumber}</small>
                     </div>
-                    <div>
+                    <div className="flex-shrink-0 align-self-start">
                       {getStatusBadge(client.status)}
                     </div>
                   </div>
 
                   {/* Project Name + Type */}
                   <div className="p-2 mb-3 rounded bg-secondary bg-opacity-25 border border-secondary border-opacity-50">
-                    <div className="d-flex justify-content-between align-items-center">
-                      <span className="fw-semibold text-info text-capitalize small">{client.projectName}</span>
-                      <Badge bg="outline-light" className="border border-info text-info small" style={{ fontSize: '0.7rem' }}>
+                    <div className="d-flex justify-content-between align-items-start gap-2">
+                      <span className="fw-semibold text-info text-capitalize small flex-grow-1 min-w-0 text-wrap-break">{client.projectName}</span>
+                      <Badge bg="outline-light" className="border border-info text-info small flex-shrink-0 align-self-start" style={{ fontSize: '0.7rem' }}>
                         {client.type}
                       </Badge>
                     </div>

@@ -86,13 +86,15 @@ const AssignedClients = ({ userData }) => {
           clients.map(client => (
             <Col md={6} lg={4} key={client._id} className="mb-4">
               <Card className="bg-dark text-white border-secondary h-100 stats-card">
-                <Card.Header className="border-secondary d-flex justify-content-between align-items-center">
-                  <h5 className="mb-0 text-truncate" style={{maxWidth: '70%'}}>{client.clientName}</h5>
-                  {getStatusBadge(client.status)}
+                <Card.Header className="border-secondary d-flex justify-content-between align-items-start gap-2">
+                  <h5 className="mb-0 flex-grow-1 min-w-0 text-wrap-break" style={{ fontSize: '1rem' }}>{client.clientName}</h5>
+                  <div className="flex-shrink-0 align-self-start">
+                    {getStatusBadge(client.status)}
+                  </div>
                 </Card.Header>
                 <Card.Body>
-                  <p className="mb-2"><strong>Project:</strong> {client.projectName}</p>
-                  <p className="mb-2"><strong>Type:</strong> {client.type}</p>
+                  <p className="mb-2 text-wrap-break"><strong>Project:</strong> {client.projectName}</p>
+                  <p className="mb-2 text-wrap-break"><strong>Type:</strong> {client.type}</p>
                   <p className="mb-2">
                     <strong>Deadline:</strong> {client.expectedCompletionDate ? new Date(client.expectedCompletionDate).toLocaleDateString() : 'N/A'}
                   </p>

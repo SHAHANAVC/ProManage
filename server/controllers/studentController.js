@@ -203,7 +203,9 @@ export const getStudents = async (req, res) => {
             ];
         }
 
-        let query = Student.find(filter).sort({ createdAt: -1 });
+        let query = Student.find(filter)
+            .populate({ path: "assignedStaff.staffId", select: "name email phone phoneNumber role" })
+            .sort({ createdAt: -1 });
 
         if (page || limit) {
             const pageNum = parseInt(page, 10) || 1;
@@ -341,7 +343,9 @@ export const getStudentsByStaff = async (req, res) => {
         const { page, limit } = req.query;
         const filter = { "assignedStaff.staffId": staffId };
 
-        let query = Student.find(filter).sort({ createdAt: -1 });
+        let query = Student.find(filter)
+            .populate({ path: "assignedStaff.staffId", select: "name email phone phoneNumber role" })
+            .sort({ createdAt: -1 });
 
         if (page || limit) {
             const pageNum = parseInt(page, 10) || 1;
@@ -759,6 +763,8 @@ export const assignStaffToStudent = async (req, res) => {
         const staffAssignments = staffMembers.map(staff => ({
             staffId: staff._id,
             staffName: staff.name,
+            staffPhone: staff.phone || staff.phoneNumber || "",
+            staffRole: staff.role || "staff",
             staffEmployeeId: staff.employeeId,
             assignedBy: req.user?.email || "system",
             assignedAt: new Date()

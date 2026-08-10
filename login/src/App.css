@@ -99,6 +99,16 @@ div.force-text-white,
   background-color: var(--bg-primary) !important;
 }
 
+/* Text Overflow & Word Wrap Utility Helpers */
+.min-w-0 {
+  min-width: 0 !important;
+}
+.text-wrap-break {
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+
+
 .card {
   background-color: var(--card-bg) !important;
   border-color: var(--card-border) !important;

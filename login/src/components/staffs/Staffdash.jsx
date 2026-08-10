@@ -238,13 +238,13 @@ function Staffdash({ staffData, onNavigate }) {
                           return (
                             <Col xl={6} md={12} key={index}>
                               <div className="p-3 rounded border hover-card-lift cursor-pointer h-100 d-flex flex-column" style={{ backgroundColor: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }} onClick={() => onNavigate && onNavigate("tasks")}>
-                                <div className="d-flex justify-content-between mb-1">
-                                  <h6 className="fw-bold mb-0 text-primary-var text-truncate" style={{ fontSize: '0.9rem' }}>{task.taskName || task.title}</h6>
-                                  <Badge bg={taskPriority.toLowerCase() === "high" ? "danger" : taskPriority.toLowerCase() === "medium" ? "warning" : "success"} className="text-white py-1 px-2 rounded-pill shadow-sm" style={{ fontSize: '0.65rem' }}>
+                                <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                  <h6 className="fw-bold mb-0 text-primary-var flex-grow-1 min-w-0 text-wrap-break" style={{ fontSize: '0.9rem' }}>{task.taskName || task.title}</h6>
+                                  <Badge bg={taskPriority.toLowerCase() === "high" ? "danger" : taskPriority.toLowerCase() === "medium" ? "warning" : "success"} className="text-white py-1 px-2 rounded-pill shadow-sm flex-shrink-0 align-self-start" style={{ fontSize: '0.65rem' }}>
                                     {taskPriority}
                                   </Badge>
                                 </div>
-                                <p className="text-secondary-var small mb-2 text-truncate" style={{ fontSize: '0.8rem' }}>{task.description}</p>
+                                <p className="text-secondary-var small mb-2 text-wrap-break" style={{ fontSize: '0.8rem' }}>{task.description}</p>
                                 <div className="d-flex justify-content-between align-items-center mt-auto">
                                   <span className="text-warning small fw-bold text-capitalize" style={{ fontSize: '0.75rem' }}>{task.status}</span>
                                   <span className="text-secondary-var" style={{ fontSize: '0.75rem' }}><i className="bi bi-calendar-event me-1"></i>{task.dueDate ? new Date(task.dueDate).toLocaleDateString("en-IN") : "No date"}</span>
@@ -276,13 +276,13 @@ function Staffdash({ staffData, onNavigate }) {
                         {recentProjects.slice(0, 4).map((project, index) => (
                           <Col xl={6} md={12} key={index}>
                             <div className="p-3 rounded border hover-card-lift cursor-pointer h-100 d-flex flex-column" style={{ backgroundColor: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }} onClick={() => onNavigate && onNavigate("projects")}>
-                              <div className="d-flex justify-content-between mb-1">
-                                <h6 className="fw-bold mb-0 text-primary-var text-truncate" style={{ fontSize: '0.9rem' }}>{project.category === "internship" ? project.name : project.projectName}</h6>
-                                <Badge bg="primary" className="text-white py-1 px-2 text-capitalize rounded-pill shadow-sm" style={{ backgroundColor: '#6366f1', fontSize: '0.65rem' }}>
+                              <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                <h6 className="fw-bold mb-0 text-primary-var flex-grow-1 min-w-0 text-wrap-break" style={{ fontSize: '0.9rem' }}>{project.category === "internship" ? project.name : project.projectName}</h6>
+                                <Badge bg="primary" className="text-white py-1 px-2 text-capitalize rounded-pill shadow-sm flex-shrink-0 align-self-start" style={{ backgroundColor: '#6366f1', fontSize: '0.65rem' }}>
                                   {project.projectStatus}
                                 </Badge>
                               </div>
-                              <p className="text-secondary-var small mb-2 fw-medium text-truncate" style={{ fontSize: '0.75rem' }}>
+                              <p className="text-secondary-var small mb-2 fw-medium text-wrap-break" style={{ fontSize: '0.75rem' }}>
                                 <i className="bi bi-mortarboard-fill me-1 opacity-75"></i>{project.category} - {project.institution || project.college}
                               </p>
                               <div className="d-flex align-items-center gap-2 mt-auto">
@@ -320,11 +320,11 @@ function Staffdash({ staffData, onNavigate }) {
                         onClick={() => onNavigate && onNavigate("clients")}
                       >
                         <Card.Body className="p-3.5 d-flex flex-column h-100">
-                          <div className="d-flex justify-content-between align-items-start mb-2">
-                            <h6 className="fw-bold mb-0 text-primary-var text-truncate" style={{ maxWidth: '75%', fontSize: '0.9rem' }}>
+                          <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h6 className="fw-bold mb-0 text-primary-var flex-grow-1 min-w-0 text-wrap-break" style={{ fontSize: '0.9rem' }}>
                               {client.projectName}
                             </h6>
-                            <Badge bg={client.status === "Ongoing" ? "primary" : client.status === "Completed" ? "success" : "warning"} className="text-white py-1 px-2 text-capitalize rounded-pill shadow-sm" style={{ fontSize: '0.65rem' }}>
+                            <Badge bg={client.status === "Ongoing" ? "primary" : client.status === "Completed" ? "success" : "warning"} className="text-white py-1 px-2 text-capitalize rounded-pill shadow-sm flex-shrink-0 align-self-start" style={{ fontSize: '0.65rem' }}>
                               {client.status || "Live"}
                             </Badge>
                           </div>

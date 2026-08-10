@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Button, Form, ProgressBar, Container, Row, Col, Card, Badge } from "react-bootstrap";
+import { Modal, Button, Form, ProgressBar, Container, Row, Col, Card, Badge, Accordion } from "react-bootstrap";
 import api from "../../api";
 import { SkeletonBox, SkeletonTable } from "../admin/SkeletonLoader";
 
@@ -210,6 +210,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                   <th>Name</th>
                   <th>Project/Course</th>
                   <th>Category</th>
+                  <th>Team Lead / Staff</th>
                   <th>Completion</th>
                   <th>Status</th>
                   <th>Latest Update</th>
@@ -219,7 +220,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
               <tbody>
                 {filteredStudents.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="text-center py-5 text-muted">
+                    <td colSpan="8" className="text-center py-5 text-muted">
                       <i className="bi bi-folder-x display-4 d-block mb-3 opacity-50"></i>
                       No matches found
                     </td>
@@ -256,6 +257,29 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                           }}>
                             {item.category}
                           </span>
+                        </td>
+                        {/* Team Lead / Staff Column with Phone Number */}
+                        <td>
+                          {(() => {
+                            const staffList = item.assignedStaff || [];
+                            const teamLead = staffList.find(s => s.staffRole === 'teamlead' || s.staffId?.role === 'teamlead') || staffList[0];
+                            if (!teamLead) return <span className="text-muted small fst-italic">Unassigned</span>;
+                            const name = teamLead.staffName || teamLead.staffId?.name || "Staff";
+                            const phone = teamLead.staffPhone || teamLead.staffId?.phone || teamLead.staffId?.phoneNumber || "";
+                            return (
+                              <div>
+                                <div className="fw-semibold small text-white">{name}</div>
+                                {phone ? (
+                                  <a href={`tel:${phone}`} className="text-warning text-decoration-none small d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
+                                    <i className="bi bi-telephone-fill"></i>
+                                    {phone}
+                                  </a>
+                                ) : (
+                                  <span className="text-muted opacity-75" style={{ fontSize: '0.75rem' }}>No phone</span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td style={{ minWidth: "150px" }}>
                           <div className="d-flex align-items-center gap-2">
@@ -379,6 +403,30 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                       </div>
                     </div>
 
+                    {/* Assigned Team Lead & Phone */}
+                    {(() => {
+                      const staffList = item.assignedStaff || [];
+                      const teamLead = staffList.find(s => s.staffRole === 'teamlead' || s.staffId?.role === 'teamlead') || staffList[0];
+                      if (!teamLead) return null;
+                      const name = teamLead.staffName || teamLead.staffId?.name || "Staff";
+                      const phone = teamLead.staffPhone || teamLead.staffId?.phone || teamLead.staffId?.phoneNumber || "";
+                      return (
+                        <div className="mb-2 p-2 rounded bg-secondary bg-opacity-10 d-flex justify-content-between align-items-center" style={{ fontSize: '0.75rem' }}>
+                          <span className="text-light opacity-75">
+                            <i className="bi bi-person-badge text-warning me-1"></i>
+                            TL: <strong className="text-white">{name}</strong>
+                          </span>
+                          {phone ? (
+                            <a href={`tel:${phone}`} className="badge bg-warning text-dark text-decoration-none">
+                              📞 {phone}
+                            </a>
+                          ) : (
+                            <span className="text-muted" style={{ fontSize: '0.7rem' }}>No phone</span>
+                          )}
+                        </div>
+                      );
+                    })()}
+
                     {/* Latest Progress Update Message */}
                     {latestMsg && (
                       <div className="p-2 mb-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-20" style={{ fontSize: '0.75rem' }}>
@@ -423,6 +471,37 @@ export default function StaffProjects({ categoryFilter = "project" }) {
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-dark text-white p-3 p-md-4">
+          {/* Team Lead & Staff Contact Banner */}
+          {selectedStudent?.assignedStaff && selectedStudent.assignedStaff.length > 0 && (
+            <div className="p-3 mb-3 rounded bg-dark border border-secondary border-opacity-60">
+              <small className="text-muted d-block text-uppercase fw-semibold mb-2" style={{ fontSize: '0.65rem' }}>
+                <i className="bi bi-people-fill me-1 text-info"></i>
+                Assigned Team Lead & Staff Contacts
+              </small>
+              <div className="d-flex flex-wrap gap-2">
+                {selectedStudent.assignedStaff.map((staff, idx) => {
+                  const sName = staff.staffName || staff.staffId?.name || "Staff";
+                  const sPhone = staff.staffPhone || staff.staffId?.phone || staff.staffId?.phoneNumber || "";
+                  const sRole = staff.staffRole || staff.staffId?.role || "Staff";
+                  return (
+                    <Badge key={idx} bg={sRole === 'teamlead' ? 'warning' : 'secondary'} className={`p-2 d-inline-flex align-items-center gap-1.5 ${sRole === 'teamlead' ? 'text-dark fw-bold' : 'text-white'}`}>
+                      <i className={`bi ${sRole === 'teamlead' ? 'bi-person-badge-fill' : 'bi-person-fill'}`}></i>
+                      <span>{sName}</span>
+                      <span className="opacity-75">({sRole})</span>
+                      {sPhone ? (
+                        <a href={`tel:${sPhone}`} className="ms-1 text-decoration-none fw-bold" style={{ color: sRole === 'teamlead' ? '#000' : '#ffc107' }}>
+                          📞 {sPhone}
+                        </a>
+                      ) : (
+                        <span className="opacity-50 ms-1">(No phone)</span>
+                      )}
+                    </Badge>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <Form>
             {categoryFilter === "project" ? (
               <Row className="g-3">
@@ -546,6 +625,61 @@ export default function StaffProjects({ categoryFilter = "project" }) {
               </>
             )}
           </Form>
+
+          {/* Progress Update History Timeline */}
+          <div className="mt-4 pt-3 border-top border-secondary">
+            <h6 className="fw-bold text-white mb-3 d-flex align-items-center justify-content-between" style={{ fontSize: '0.9rem' }}>
+              <span>
+                <i className="bi bi-clock-history text-info me-2"></i>
+                Progress Update History
+              </span>
+              <Badge bg="info" style={{ fontSize: '0.7rem' }}>
+                {((selectedStudent?.progressHistory?.length || 0) + (selectedStudent?.staffProgressHistory?.length || 0))} Total Updates
+              </Badge>
+            </h6>
+
+            {(() => {
+              const studentHistory = selectedStudent?.progressHistory || [];
+              const staffHistory = selectedStudent?.staffProgressHistory || [];
+              
+              const combinedHistory = [
+                ...studentHistory.map(h => ({ ...h, historyType: 'student' })),
+                ...staffHistory.map(h => ({ ...h, historyType: 'staff' }))
+              ].sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+
+              if (combinedHistory.length === 0) {
+                return (
+                  <div className="text-center py-3 text-muted small bg-secondary bg-opacity-10 rounded border border-secondary border-opacity-20">
+                    <i className="bi bi-journal-x d-block fs-5 mb-1 opacity-50"></i>
+                    No progress history updates recorded yet.
+                  </div>
+                );
+              }
+
+              return (
+                <div className="d-flex flex-column gap-2" style={{ maxHeight: '220px', overflowY: 'auto' }}>
+                  {combinedHistory.map((item, idx) => (
+                    <div key={idx} className="p-2.5 rounded bg-dark border border-secondary border-opacity-50 shadow-sm">
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span className={`badge ${item.historyType === 'student' ? 'bg-warning text-dark' : 'bg-info text-dark'}`} style={{ fontSize: '0.65rem' }}>
+                          {item.historyType === 'student' ? 'Student Progress' : 'Staff Guidance Progress'} ({item.percentage}%)
+                        </span>
+                        <small className="text-light opacity-75" style={{ fontSize: '0.7rem' }}>
+                          {item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ''}
+                        </small>
+                      </div>
+                      <p className="text-light mb-1 small" style={{ fontSize: '0.825rem', whiteSpace: 'pre-wrap' }}>{item.message}</p>
+                      {item.updatedBy && (
+                        <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>
+                          <i className="bi bi-person-fill me-1 text-info"></i>Updated by: {item.updatedBy}
+                        </small>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
         </Modal.Body>
         <Modal.Footer className="border-secondary">
           <Button variant="secondary" onClick={() => setShowProgressModal(false)}>Cancel</Button>

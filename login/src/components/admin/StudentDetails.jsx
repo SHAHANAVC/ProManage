@@ -126,13 +126,23 @@ const StudentDetails = () => {
         <Col sm={12}>
           <div className="border-bottom border-secondary pb-2">
             <small className="text-light opacity-75">Assigned Staff / Team Lead</small>
-            <div className="fw-bold mt-1">
+            <div className="fw-bold mt-1 d-flex flex-wrap gap-2">
               {student.assignedStaff && student.assignedStaff.length > 0 ? (
-                student.assignedStaff.map((s, idx) => (
-                  <Badge key={idx} bg="info" className="me-1 text-dark">
-                    {s.staffName}
-                  </Badge>
-                ))
+                student.assignedStaff.map((s, idx) => {
+                  const phone = s.staffPhone || s.staffId?.phone || s.staffId?.phoneNumber || "";
+                  const role = s.staffRole || s.staffId?.role || "Staff";
+                  return (
+                    <Badge key={idx} bg={role === 'teamlead' ? 'warning' : 'info'} className="p-2 text-dark d-inline-flex align-items-center gap-1">
+                      <i className={`bi ${role === 'teamlead' ? 'bi-person-badge-fill' : 'bi-person-fill'}`}></i>
+                      <span>{s.staffName} ({role})</span>
+                      {phone && (
+                        <a href={`tel:${phone}`} className="text-dark text-decoration-underline ms-1 fw-bold">
+                          📞 {phone}
+                        </a>
+                      )}
+                    </Badge>
+                  );
+                })
               ) : (
                 <span className="text-muted fst-italic">Unassigned</span>
               )}
