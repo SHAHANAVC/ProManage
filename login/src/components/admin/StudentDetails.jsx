@@ -568,7 +568,7 @@ const StudentDetails = () => {
               </div>
             </Card.Header>
             <Card.Body className="p-2">
-              <Accordion alwaysOpen className="custom-dark-accordion">
+              <Accordion className="custom-dark-accordion">
                 {/* Student Progress History */}
                 <Accordion.Item eventKey="0" className="bg-dark text-white border-secondary mb-2">
                   <Accordion.Header>
