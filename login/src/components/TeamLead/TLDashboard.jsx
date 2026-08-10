@@ -240,7 +240,7 @@ const TLDashboard = ({ onNavigate }) => {
                 </div>
               ) : (
                 <div className="d-flex flex-column gap-3">
-                  {projectStudents.slice(0, 5).map((student, idx) => (
+                  {projectStudents.slice(0, 4).map((student, idx) => (
                     <div 
                       key={student._id || idx} 
                       className="rounded border border-secondary border-opacity-25 shadow-sm" 
