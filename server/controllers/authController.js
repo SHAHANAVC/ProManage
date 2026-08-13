@@ -40,6 +40,13 @@ export const loginStaff = async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    // Save refresh token in database
+    await RefreshToken.create({
+      token: refreshToken,
+      staff: staff._id,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+    });
+
     // Set cookie
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
@@ -127,7 +134,7 @@ export const refreshToken = async (req, res) => {
 
 export const logoutStaff = async (req, res) => {
   try {
-    const refreshToken = req.cookies.refreshToken;
+    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken || req.headers['x-refresh-token'];
 
     if (refreshToken) {
       try {
