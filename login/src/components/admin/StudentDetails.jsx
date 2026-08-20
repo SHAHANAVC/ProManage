@@ -114,7 +114,13 @@ const StudentDetails = () => {
         <Col sm={6}>
           <div className="border-bottom border-secondary pb-2">
             <small className="text-light opacity-75">Date of Joining</small>
-            <div className="fw-bold">{student.dateOfJoining}</div>
+            <div className="fw-bold">
+              {student.dateOfJoining 
+                ? (!isNaN(Date.parse(student.dateOfJoining)) 
+                    ? new Date(student.dateOfJoining).toLocaleDateString('en-GB') 
+                    : student.dateOfJoining.slice(0, 10)) 
+                : 'N/A'}
+            </div>
           </div>
         </Col>
         <Col sm={6}>

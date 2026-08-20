@@ -119,10 +119,10 @@ const SuperadminEditLogs = () => {
       <Row className="mb-3">
         <Col>
           <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
-            <div className="text-center text-sm-start">
-              <h2 className="text-white mb-1 fs-5 fs-sm-4 fs-md-3">Edit History Logs</h2>
-              <p className="text-light mb-0 d-none d-md-block small">View all modifications made to staff and student records</p>
-            </div>
+              <div className="text-center text-sm-start">
+                <h2 className="text-white mb-1 fs-5 fs-sm-4 fs-md-3">Edit History Logs</h2>
+                <p className="text-light mb-0 d-none d-md-block small">View all modifications made to staff, student, task, and payment records</p>
+              </div>
             <Button variant="outline-light" size="sm" onClick={fetchLogs} disabled={loading} className="d-flex align-items-center gap-2">
               {loading ? <Spinner animation="border" size="sm" /> : <i className="bi bi-arrow-clockwise"></i>}
               Refresh Logs
@@ -199,9 +199,10 @@ const SuperadminEditLogs = () => {
                   onChange={(e) => setTypeFilter(e.target.value)}
                   className="bg-dark text-white border-secondary"
                 >
-                  <option value="all">All Logs (Staff, Students & Payments)</option>
+                  <option value="all">All Logs (Staff, Students, Tasks & Payments)</option>
                   <option value="staff">Staff Edits Only</option>
                   <option value="student">Student Edits Only</option>
+                  <option value="task">Task Edits Only</option>
                   <option value="payment">Payment Edits Only</option>
                 </Form.Select>
               </Form.Group>
@@ -250,13 +251,22 @@ const SuperadminEditLogs = () => {
                         <span className="fw-semibold">{new Date(log.timestamp).toLocaleString("en-IN")}</span>
                       </td>
                       <td className="py-3">
-                        <Badge bg={log.type === "staff" ? "info" : "warning"} className="text-capitalize">
+                        <Badge 
+                          bg={
+                            log.type === "staff" ? "info" : 
+                            log.type === "task" ? "primary" : 
+                            log.type === "payment" ? "success" : "warning"
+                          } 
+                          className="text-capitalize"
+                        >
                           {log.type}
                         </Badge>
                       </td>
                       <td className="py-3">
                         <strong className="text-light">{log.targetName}</strong>
-                        <small className="d-block text-muted">ID: {log.targetId}</small>
+                        {log.targetId && !/^[0-9a-fA-F]{24}$/.test(String(log.targetId)) && (
+                          <small className="d-block text-muted">{log.targetId}</small>
+                        )}
                       </td>
                       <td className="py-3">
                         <span>{log.editedBy}</span>

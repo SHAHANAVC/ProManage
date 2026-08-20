@@ -671,11 +671,19 @@ const PaymentView = ({ staffData }) => {
           fontSize: '0.8rem'
         }}
       >
-        <div className="fw-bold text-truncate text-capitalize small" style={{ maxWidth: '120px' }}>
+        <div 
+          className="fw-bold text-truncate text-capitalize small" 
+          style={{ maxWidth: '140px' }}
+          title={payment.memberName || 'N/A'}
+        >
           {payment.memberName || 'N/A'}
         </div>
         {payment.memberEmail && (
-          <small className="text-light opacity-75 d-block text-truncate" style={{ fontSize: '0.7rem', maxWidth: '120px' }}>
+          <small 
+            className="text-light opacity-75 d-block text-truncate" 
+            style={{ fontSize: '0.7rem', maxWidth: '140px' }}
+            title={payment.memberEmail}
+          >
             {payment.memberEmail}
           </small>
         )}

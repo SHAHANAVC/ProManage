@@ -1,6 +1,8 @@
 import Staff from "../models/staff.js";
 import Student from "../models/Student.js";
 import Payment from "../models/Payment.js";
+import Task from "../models/Task.js";
+import Client from "../models/Client.js";
 import bcrypt from "bcrypt";
 import { getChangedFields } from "../utils/getChangedFields.js";
 
@@ -298,7 +300,7 @@ export const getAuditLogs = async (req, res) => {
             timestamp: edit.timestamp || new Date(),
             type: "staff",
             targetName: staff.name,
-            targetId: staff.employeeId || staff._id,
+            targetId: staff.employeeId ? `Emp ID: ${staff.employeeId}` : "",
             editedBy: edit.editedBy?.name || edit.editedBy?.email || "Unknown",
             editedByEmail: edit.editedBy?.email || "",
             changes: edit.changes || {}
@@ -316,7 +318,7 @@ export const getAuditLogs = async (req, res) => {
             timestamp: edit.updatedAt || new Date(),
             type: "student",
             targetName: student.name,
-            targetId: student.formId || student._id,
+            targetId: student.formId ? `Form ID: ${student.formId}` : "",
             editedBy: edit.updatedByName || edit.updatedBy || "Unknown",
             editedByEmail: edit.updatedByEmail || ((edit.updatedBy && typeof edit.updatedBy === 'string' && edit.updatedBy.includes("@")) ? edit.updatedBy : ""),
             changes: edit.changes || {}
@@ -329,12 +331,39 @@ export const getAuditLogs = async (req, res) => {
     payments.forEach(payment => {
       if (payment.editHistory) {
         payment.editHistory.forEach(edit => {
+          const displayId = payment.formId 
+            ? `Form ID: ${payment.formId}` 
+            : payment.groupNo 
+            ? `Group No: ${payment.groupNo}` 
+            : "";
+
           logs.push({
             id: edit._id,
             timestamp: edit.timestamp || new Date(),
             type: "payment",
             targetName: payment.memberName || "Unknown",
-            targetId: payment._id,
+            targetId: displayId,
+            editedBy: edit.editedByName || "Unknown",
+            editedByEmail: edit.editedByEmail || "",
+            changes: edit.changes || {}
+          });
+        });
+      }
+    });
+
+    // 4. Fetch all tasks that have editHistory
+    const tasks = await Task.find({ "editHistory.0": { $exists: true } });
+
+    // Process Task edit histories
+    tasks.forEach(task => {
+      if (task.editHistory) {
+        task.editHistory.forEach(edit => {
+          logs.push({
+            id: edit._id,
+            timestamp: edit.timestamp || new Date(),
+            type: "task",
+            targetName: task.title,
+            targetId: "",
             editedBy: edit.editedByName || "Unknown",
             editedByEmail: edit.editedByEmail || "",
             changes: edit.changes || {}
@@ -349,6 +378,230 @@ export const getAuditLogs = async (req, res) => {
     res.status(200).json({ success: true, logs });
   } catch (err) {
     console.error("Error fetching audit logs:", err);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// ✅ Get Daily Staff Activity & Updates Overview (Tasks, Projects, Clients, Students)
+export const getDailyStaffUpdates = async (req, res) => {
+  try {
+    const { staffId, date } = req.query;
+
+    let filterByDate = true;
+    let startOfDay, endOfDay;
+
+    if (date === 'all') {
+      filterByDate = false;
+    } else {
+      let year, month, day;
+      if (date && date.includes('-')) {
+        const parts = date.split('-');
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10) - 1;
+        day = parseInt(parts[2], 10);
+      } else {
+        const now = new Date();
+        year = now.getFullYear();
+        month = now.getMonth();
+        day = now.getDate();
+      }
+
+      startOfDay = new Date(year, month, day, 0, 0, 0, 0);
+      endOfDay = new Date(year, month, day, 23, 59, 59, 999);
+    }
+
+    // Lookup staff details if staffId is provided
+    let targetStaffName = "";
+    if (staffId) {
+      const staffDoc = await Staff.findById(staffId);
+      if (staffDoc) {
+        targetStaffName = staffDoc.name;
+      }
+    }
+
+    const updates = [];
+
+    // 1. Fetch Task Progress Updates
+    let taskFilter = {};
+    if (staffId) {
+      taskFilter = { assignedTo: staffId };
+    }
+
+    const tasks = await Task.find(taskFilter)
+      .populate("assignedTo", "name email")
+      .populate("assignedBy", "name email");
+
+    tasks.forEach(task => {
+      if (task.progressUpdates && task.progressUpdates.length > 0) {
+        task.progressUpdates.forEach(update => {
+          const updateDate = new Date(update.date);
+          if (!filterByDate || (updateDate >= startOfDay && updateDate <= endOfDay)) {
+            updates.push({
+              id: update._id || `${task._id}-${updateDate.getTime()}`,
+              category: "task",
+              categoryLabel: "Task Progress",
+              title: task.title,
+              message: update.message,
+              status: update.status,
+              staffName: task.assignedTo?.name || "Staff Member",
+              staffId: task.assignedTo?._id,
+              staffEmail: task.assignedTo?.email || "",
+              timestamp: update.date
+            });
+          }
+        });
+      }
+    });
+
+    // 2. Fetch Client Project Notes / Updates
+    const clients = await Client.find()
+      .populate("notes.addedBy", "name email");
+
+    clients.forEach(client => {
+      if (client.notes && client.notes.length > 0) {
+        client.notes.forEach(note => {
+          const noteDate = new Date(note.date);
+          const authorId = note.addedBy?._id?.toString() || note.addedBy?.toString();
+          const authorName = note.addedBy?.name || "";
+
+          const isStaffMatch = !staffId || 
+            authorId === staffId || 
+            (targetStaffName && authorName.toLowerCase() === targetStaffName.toLowerCase());
+
+          if (!filterByDate || (noteDate >= startOfDay && noteDate <= endOfDay)) {
+            if (isStaffMatch) {
+              updates.push({
+                id: note._id || `${client._id}-${noteDate.getTime()}`,
+                category: "client_project",
+                categoryLabel: "Client Project",
+                title: `${client.clientName} (${client.projectName})`,
+                message: note.text,
+                status: client.status,
+                staffName: note.addedBy?.name || "Staff Member",
+                staffId: note.addedBy?._id || authorId,
+                staffEmail: note.addedBy?.email || "",
+                timestamp: note.date
+              });
+            }
+          }
+        });
+      }
+    });
+
+    // 3. Fetch Student Project & Internship Progress Updates
+    const students = await Student.find({
+      $or: [
+        { "progressHistory.0": { $exists: true } },
+        { "staffProgressHistory.0": { $exists: true } },
+        { "history.0": { $exists: true } }
+      ]
+    });
+
+    students.forEach(student => {
+      // Helper to check if student update editor matches selected staff
+      const checkStaffMatch = (editorName) => {
+        if (!staffId) return true;
+        if (!editorName) return false;
+        if (targetStaffName && editorName.toLowerCase().trim() === targetStaffName.toLowerCase().trim()) return true;
+        return editorName.toLowerCase().includes(staffId.toLowerCase()) || editorName === staffId;
+      };
+
+      // Process progressHistory (Student Progress updates)
+      if (student.progressHistory && student.progressHistory.length > 0) {
+        student.progressHistory.forEach(hist => {
+          const histDate = new Date(hist.updatedAt || student.updatedAt);
+          if (!filterByDate || (histDate >= startOfDay && histDate <= endOfDay)) {
+            const editorName = hist.updatedBy || "Staff Member";
+
+            if (checkStaffMatch(editorName)) {
+              const displayTitle = student.category === "project" 
+                ? (student.projectName || student.name || student.formId)
+                : `${student.name || student.formId} (${student.course || student.technologyPreferred || 'Internship'})`;
+
+              updates.push({
+                id: hist._id || `${student._id}-ph-${histDate.getTime()}`,
+                category: student.category === "project" ? "academic_project" : "internship",
+                categoryLabel: student.category === "project" ? "Project Update" : "Internship Update",
+                title: displayTitle,
+                message: hist.message ? `${hist.message} (${hist.percentage || 0}% Complete)` : `${hist.percentage || 0}% Progress updated`,
+                status: `${hist.percentage || 0}%`,
+                staffName: editorName,
+                staffId: editorName,
+                staffEmail: "",
+                timestamp: histDate
+              });
+            }
+          }
+        });
+      }
+
+      // Process staffProgressHistory (Staff Guidance Updates)
+      if (student.staffProgressHistory && student.staffProgressHistory.length > 0) {
+        student.staffProgressHistory.forEach(hist => {
+          const histDate = new Date(hist.updatedAt || student.updatedAt);
+          if (!filterByDate || (histDate >= startOfDay && histDate <= endOfDay)) {
+            const editorName = hist.updatedBy || "Staff Member";
+
+            if (checkStaffMatch(editorName)) {
+              const displayTitle = student.category === "project" 
+                ? (student.projectName || student.name || student.formId)
+                : `${student.name || student.formId} (${student.course || student.technologyPreferred || 'Internship'})`;
+
+              updates.push({
+                id: hist._id || `${student._id}-sph-${histDate.getTime()}`,
+                category: student.category === "project" ? "academic_project" : "internship",
+                categoryLabel: student.category === "project" ? "Project Guidance" : "Internship Guidance",
+                title: displayTitle,
+                message: hist.message ? `${hist.message} (${hist.percentage || 0}% Complete)` : `${hist.percentage || 0}% Guidance updated`,
+                status: `${hist.percentage || 0}%`,
+                staffName: editorName,
+                staffId: editorName,
+                staffEmail: "",
+                timestamp: histDate
+              });
+            }
+          }
+        });
+      }
+
+      // Process structural edit history
+      if (student.history && student.history.length > 0) {
+        student.history.forEach(hist => {
+          const histDate = new Date(hist.updatedAt || hist.timestamp || student.updatedAt);
+          if (!filterByDate || (histDate >= startOfDay && histDate <= endOfDay)) {
+            const editorName = hist.updatedByName || hist.updatedBy || "Staff Member";
+            const editorEmail = hist.updatedByEmail || "";
+
+            if (checkStaffMatch(editorName)) {
+              updates.push({
+                id: hist._id || `${student._id}-h-${histDate.getTime()}`,
+                category: student.category === "project" ? "academic_project" : "internship",
+                categoryLabel: student.category === "project" ? "Academic Project" : "Internship",
+                title: `${student.name || 'Student'} (${student.formId || student.category})`,
+                message: hist.changes ? `Updated fields: ${Object.keys(hist.changes).join(", ")}` : "Student details updated",
+                status: student.projectStatus || student.paymentStatus || "Updated",
+                staffName: editorName,
+                staffEmail: editorEmail,
+                timestamp: histDate
+              });
+            }
+          }
+        });
+      }
+    });
+
+    // Sort chronologically (newest updates first)
+    updates.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    res.status(200).json({
+      success: true,
+      date: filterByDate ? startOfDay.toISOString().split("T")[0] : "all",
+      totalUpdates: updates.length,
+      updates
+    });
+
+  } catch (err) {
+    console.error("Error fetching daily staff updates:", err);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };

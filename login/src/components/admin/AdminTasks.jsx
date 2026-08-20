@@ -14,6 +14,7 @@ import {
 } from "react-bootstrap";
 import api from "../../api";
 import { SkeletonStatCards, SkeletonTableRows } from "./SkeletonLoader";
+import DailyStaffUpdatesModal from "../common/DailyStaffUpdatesModal";
 
 function AdminTasks({userData}) {
   const [tasks, setTasks] = useState([]);
@@ -22,7 +23,18 @@ function AdminTasks({userData}) {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showDailyUpdatesModal, setShowDailyUpdatesModal] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
+
+  // Filters state
+  const [selectedStaffFilter, setSelectedStaffFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  // Edit deadline state
+  const [showEditDeadlineModal, setShowEditDeadlineModal] = useState(false);
+  const [editDeadlineDate, setEditDeadlineDate] = useState("");
+  const [editingTaskId, setEditingTaskId] = useState(null);
 
   const formatDate = (dateString) => {
     if (!dateString) return "";
@@ -33,16 +45,33 @@ function AdminTasks({userData}) {
     });
   };
 
+  const formatDateTime = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    return (
+      date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      }) +
+      ', ' +
+      date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      })
+    );
+  };
+
   // Form state
-//   console.log(userData,"----------------------------------------");
-  
   const [taskForm, setTaskForm] = useState({
     title: "",
     description: "",
     assignedTo: "",
     deadline: "",
     priority: "normal",
-    assignedBy: userData.id
+    assignedBy: userData?.id || userData?._id
   });
 
   useEffect(() => {
@@ -56,12 +85,10 @@ function AdminTasks({userData}) {
         api.get("/tasks"),
         api.get("/staff/all")
       ]);
-      // console.log(tasksRes);
-      
       setTasks(tasksRes.data);
       setStaffList(staffRes.data.staff);
     } catch (error) {
-      console.error("Error fetching data:getttttttttttttttttttttttttttttttttttttttttttt", error);
+      console.error("Error fetching data:", error);
       showAlert("Failed to load data", "danger");
     } finally {
       setLoading(false);
@@ -75,8 +102,6 @@ function AdminTasks({userData}) {
 
   const handleAssignTask = async (e) => {
     e.preventDefault();
-    // console.log(taskForm);
-    
     try {
       await api.post("/tasks", taskForm);
       showAlert("Task assigned successfully!", "success");
@@ -87,12 +112,37 @@ function AdminTasks({userData}) {
         assignedTo: "",
         deadline: "",
         priority: "normal",
-        assignedBy: userData.id,
+        assignedBy: userData?.id || userData?._id,
       });
       fetchData();
     } catch (error) {
       console.error("Error assigning task:", error);
       showAlert("Failed to assign task", "danger");
+    }
+  };
+
+  const handleOpenEditDeadline = (task, e) => {
+    if (e) e.stopPropagation();
+    setEditingTaskId(task._id);
+    const dateStr = task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '';
+    setEditDeadlineDate(dateStr);
+    setShowEditDeadlineModal(true);
+  };
+
+  const handleSaveDeadline = async (e) => {
+    e.preventDefault();
+    if (!editDeadlineDate || !editingTaskId) return;
+    try {
+      await api.put(`/tasks/${editingTaskId}`, { dueDate: editDeadlineDate });
+      showAlert("Task deadline updated successfully!", "success");
+      setShowEditDeadlineModal(false);
+      if (selectedTask && selectedTask._id === editingTaskId) {
+        setSelectedTask((prev) => ({ ...prev, dueDate: editDeadlineDate }));
+      }
+      fetchData();
+    } catch (error) {
+      console.error("Error updating deadline:", error);
+      showAlert("Failed to update deadline", "danger");
     }
   };
 
@@ -102,9 +152,9 @@ function AdminTasks({userData}) {
       "Ongoing": "primary",
       "Completed": "success",
       "Blocked": "danger",
-      "Overdue": "warning"
+      "Overdue": "danger"
     };
-    return <Badge bg={variants[status]}>{status}</Badge>;
+    return <Badge bg={variants[status] || "secondary"}>{status}</Badge>;
   };
 
   const getPriorityBadge = (priority) => {
@@ -141,6 +191,27 @@ function AdminTasks({userData}) {
     }
   };
 
+  const filteredTasks = tasks.filter((task) => {
+    if (selectedStaffFilter && task.assignedTo?._id !== selectedStaffFilter) {
+      return false;
+    }
+
+    if (statusFilter) {
+      const overdue = isOverdue(task.dueDate, task.status);
+      if (statusFilter === "Overdue" && !overdue) return false;
+      if (statusFilter !== "Overdue" && task.status !== statusFilter) return false;
+    }
+
+    if (dateFilter) {
+      const taskDueDate = task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '';
+      const taskCreatedDate = task.createdAt ? new Date(task.createdAt).toISOString().split('T')[0] : '';
+      if (taskDueDate !== dateFilter && taskCreatedDate !== dateFilter) {
+        return false;
+      }
+    }
+
+    return true;
+  });
 
   return (
     <Container fluid>
@@ -159,14 +230,22 @@ function AdminTasks({userData}) {
               <h2 className="text-white mb-1">Task Management</h2>
               <p className="text-light mb-0">Assign tasks and track progress across all staff</p>
             </div>
-            <Button 
-              variant="primary" 
-              onClick={() => setShowAssignModal(true)}
-              className="mt-2 mt-md-0"
-            >
-              <i className="bi bi-plus-circle me-2"></i>
-              Assign New Task
-            </Button>
+            <div className="mt-2 mt-md-0 d-flex gap-2">
+              <Button 
+                variant="outline-info" 
+                onClick={() => setShowDailyUpdatesModal(true)}
+              >
+                <i className="bi bi-activity me-2"></i>
+                Daily Activity Feed
+              </Button>
+              <Button 
+                variant="primary" 
+                onClick={() => setShowAssignModal(true)}
+              >
+                <i className="bi bi-plus-circle me-2"></i>
+                Assign New Task
+              </Button>
+            </div>
           </div>
         </Col>
       </Row>
@@ -241,12 +320,94 @@ function AdminTasks({userData}) {
         </Col>
       </Row>
 
+      {/* Filters Section */}
+      <Card className="bg-dark text-white border-secondary mb-4">
+        <Card.Body className="py-3 px-3">
+          <Row className="g-3 align-items-end">
+            <Col xs={12} sm={4} md={3}>
+              <Form.Group className="mb-0">
+                <Form.Label className="small text-light mb-1">
+                  <i className="bi bi-person-badge me-1"></i>Filter by Staff
+                </Form.Label>
+                <Form.Select
+                  size="sm"
+                  className="bg-secondary bg-opacity-25 text-white border-secondary"
+                  value={selectedStaffFilter}
+                  onChange={(e) => setSelectedStaffFilter(e.target.value)}
+                >
+                  <option value="">All Staff Members</option>
+                  {staffList.map((staff) => (
+                    <option key={staff._id} value={staff._id}>
+                      {staff.name}
+                    </option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+            <Col xs={12} sm={4} md={3}>
+              <Form.Group className="mb-0">
+                <Form.Label className="small text-light mb-1">
+                  <i className="bi bi-calendar-event me-1"></i>Filter by Date
+                </Form.Label>
+                <Form.Control
+                  type="date"
+                  size="sm"
+                  className="bg-secondary bg-opacity-25 text-white border-secondary"
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                />
+              </Form.Group>
+            </Col>
+            <Col xs={12} sm={4} md={3}>
+              <Form.Group className="mb-0">
+                <Form.Label className="small text-light mb-1">
+                  <i className="bi bi-funnel me-1"></i>Filter by Status
+                </Form.Label>
+                <Form.Select
+                  size="sm"
+                  className="bg-secondary bg-opacity-25 text-white border-secondary"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="Ongoing">Ongoing</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Overdue">Overdue</option>
+                </Form.Select>
+              </Form.Group>
+            </Col>
+            <Col xs={12} md={3} className="d-flex align-items-end">
+              {(selectedStaffFilter || dateFilter || statusFilter) && (
+                <Button
+                  size="sm"
+                  variant="outline-secondary"
+                  onClick={() => {
+                    setSelectedStaffFilter("");
+                    setDateFilter("");
+                    setStatusFilter("");
+                  }}
+                  className="w-100"
+                >
+                  <i className="bi bi-x-circle me-1"></i>Clear Filters
+                </Button>
+              )}
+            </Col>
+          </Row>
+        </Card.Body>
+      </Card>
+
       {/* Tasks Table */}
       <Row>
         <Col>
           <Card className="bg-dark text-white border-secondary">
-            <Card.Header className="bg-secondary bg-opacity-25 border-secondary">
+            <Card.Header className="bg-secondary bg-opacity-25 border-secondary d-flex justify-content-between align-items-center">
               <h5 className="mb-0">All Tasks</h5>
+              {(selectedStaffFilter || dateFilter || statusFilter) && (
+                <Badge bg="info">
+                  Showing {filteredTasks.length} of {tasks.length} tasks
+                </Badge>
+              )}
             </Card.Header>
             <Card.Body className="p-0">
               <div className="table-responsive">
@@ -267,20 +428,27 @@ function AdminTasks({userData}) {
                       <SkeletonTableRows rows={6} cols={7} />
                     ) : (
                       <>
-                        {tasks.map((task) => {
+                        {filteredTasks.map((task) => {
                           const overdue = isOverdue(task.dueDate, task.status);
                           return (
                             <tr 
                               key={task._id} 
-                              className={overdue ? "table-warning" : ""}
-                              style={{ cursor: "pointer" }}
+                              style={{ 
+                                cursor: "pointer",
+                                borderLeft: overdue ? "4px solid #dc3545" : "none",
+                                background: overdue ? "rgba(220, 53, 69, 0.08)" : "transparent"
+                              }}
                               onClick={() => viewTaskDetails(task)}
                             >
-                              <td>
-                                <div>
-                                  <strong className={overdue ? "text-dark" : "text-white"}>{task.title}</strong>
+                              <td style={{maxWidth: '220px'}}>
+                                <div className="min-w-0">
+                                  <strong className="d-block text-truncate text-white" title={task.title || ""}>
+                                    {task.title}
+                                  </strong>
                                 </div>
-                                <small className={overdue ? "text-secondary" : "text-white"}>{task.description.substring(0, 50)}...</small>
+                                <small className="d-block text-truncate text-muted" title={task.description || ""}>
+                                  {task.description ? task.description.substring(0, 50) + '...' : ''}
+                                </small>
                               </td>
                               <td>
                                 {task.assignedTo && (
@@ -291,9 +459,11 @@ function AdminTasks({userData}) {
                               </td>
                               <td>{getPriorityBadge(task.priority)}</td>
                               <td>
-                                <div className={overdue ? "text-dark" : "text-white"}>{new Date(task.dueDate).toLocaleDateString()}</div>
-                                <small className={overdue ? "text-danger" : "text-white"}>
-                                  {overdue ? "Past due" : "Due"}
+                                <div className={overdue ? "text-danger fw-bold" : "text-white"}>
+                                  {new Date(task.dueDate).toLocaleDateString()}
+                                </div>
+                                <small className={overdue ? "text-danger" : "text-muted"}>
+                                  {overdue ? "⚠️ Past due" : "Due"}
                                 </small>
                               </td>
                               <td>{getStatusBadge(overdue ? "Overdue" : task.status)}</td>
@@ -306,7 +476,16 @@ function AdminTasks({userData}) {
                                 <div className="d-flex gap-1 flex-wrap">
                                   <Button
                                     size="sm"
+                                    variant="outline-warning"
+                                    title="Edit Deadline"
+                                    onClick={(e) => handleOpenEditDeadline(task, e)}
+                                  >
+                                    <i className="bi bi-calendar-event me-1"></i> Edit
+                                  </Button>
+                                  <Button
+                                    size="sm"
                                     variant="outline-danger"
+                                    title="Delete Task"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       deleteTask(task._id);
@@ -319,11 +498,11 @@ function AdminTasks({userData}) {
                             </tr>
                           );
                         })}
-                        {tasks.length === 0 && (
+                        {filteredTasks.length === 0 && (
                           <tr>
                             <td colSpan="7" className="text-center py-4">
                               <i className="bi bi-inbox display-4 text-white d-block mb-2"></i>
-                              <span className="text-white">No tasks assigned yet</span>
+                              <span className="text-white">No matching tasks found</span>
                             </td>
                           </tr>
                         )}
@@ -438,6 +617,40 @@ function AdminTasks({userData}) {
         </Form>
       </Modal>
 
+      {/* Edit Deadline Modal */}
+      <Modal
+        show={showEditDeadlineModal}
+        onHide={() => setShowEditDeadlineModal(false)}
+        centered
+        className="text-white"
+      >
+        <Modal.Header closeButton className="bg-dark border-secondary">
+          <Modal.Title className="text-white fs-5">Edit Task Deadline</Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={handleSaveDeadline}>
+          <Modal.Body className="bg-dark text-white">
+            <Form.Group className="mb-3">
+              <Form.Label className="text-white">New Deadline Date</Form.Label>
+              <Form.Control
+                type="date"
+                value={editDeadlineDate}
+                onChange={(e) => setEditDeadlineDate(e.target.value)}
+                required
+                className="bg-secondary border-secondary text-white"
+              />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer className="bg-dark border-secondary">
+            <Button variant="secondary" onClick={() => setShowEditDeadlineModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="warning" type="submit" className="fw-bold">
+              Save New Deadline
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
       {/* Task Details Modal */}
       <Modal
         show={showDetailsModal}
@@ -475,21 +688,31 @@ function AdminTasks({userData}) {
                     </Col>
                   </Row>
                   
-                  <Row className="mt-3">
+                  <Row className="mt-3 align-items-center">
                     <Col sm={6}>
                       <strong>Deadline:</strong>
-                      <div className={isOverdue(selectedTask.dueDate, selectedTask.status) ? "text-warning" : "text-light"}>
-                        {formatDate(selectedTask.dueDate)}
+                      <div className="d-flex align-items-center gap-2 mt-1">
+                        <span className={isOverdue(selectedTask.dueDate, selectedTask.status) ? "text-warning fw-bold" : "text-light"}>
+                          {formatDate(selectedTask.dueDate)}
+                        </span>
                         {isOverdue(selectedTask.dueDate, selectedTask.status) && (
-                          <Badge bg="warning" text="dark" className="ms-2">
+                          <Badge bg="warning" text="dark">
                             Overdue
                           </Badge>
                         )}
+                        <Button
+                          size="sm"
+                          variant="outline-warning"
+                          className="py-0 px-2 ms-2"
+                          onClick={(e) => handleOpenEditDeadline(selectedTask, e)}
+                        >
+                          <i className="bi bi-pencil me-1"></i> Edit Date
+                        </Button>
                       </div>
                     </Col>
                     <Col sm={6}>
                       <strong>Created:</strong>
-                      <div className="text-light">
+                      <div className="text-light mt-1">
                         {formatDate(selectedTask.createdAt)}
                       </div>
                     </Col>
@@ -499,7 +722,7 @@ function AdminTasks({userData}) {
 
               <hr className="border-secondary" />
 
-              <h5 className="text-white">Daily Updates</h5>
+              <h5 className="text-white mb-3">Daily Updates</h5>
               {selectedTask.progressUpdates && selectedTask.progressUpdates.length > 0 ? (
                 <div style={{ maxHeight: "300px", overflowY: "auto", color: "white" }}>
                   {selectedTask.progressUpdates.slice().reverse().map((update, index) => (
@@ -514,7 +737,8 @@ function AdminTasks({userData}) {
                             {update.status}
                           </Badge>
                           <small className="text-white">
-                            {formatDate(update.date)}
+                            <i className="bi bi-clock me-1"></i>
+                            {formatDateTime(update.date)}
                           </small>
                         </div>
                         <p className="mb-0 text-light">{update.message}</p>
@@ -532,6 +756,13 @@ function AdminTasks({userData}) {
           )}
         </Modal.Body>
       </Modal>
+
+      {/* Daily Staff Updates Overview Modal */}
+      <DailyStaffUpdatesModal
+        show={showDailyUpdatesModal}
+        onHide={() => setShowDailyUpdatesModal(false)}
+        staffList={staffList}
+      />
     </Container>
   );
 }

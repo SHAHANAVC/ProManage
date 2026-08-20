@@ -2,7 +2,7 @@ import Task from "../models/Task.js";
 import Staff from "../models/staff.js";
 import { createNotificationInternal } from "./notificationController.js";
 
-// ✅ Create Task (by Super Admin)
+// ✅ Create Task
 export const createTask = async (req, res) => {
   try {
     const { title, description, assignedTo, deadline, assignedBy, priority } = req.body;
@@ -16,11 +16,14 @@ export const createTask = async (req, res) => {
     const staff = await Staff.findById(assignedTo);
     if (!staff) return res.status(404).json({ message: "Staff not found" });
 
+    // Store creator ID (prefer req.user._id from protect middleware)
+    const creatorId = req.user?._id || assignedBy;
+
     const newTask = new Task({
       title,
       description,
       assignedTo,
-      assignedBy: assignedBy || req.user?._id, // Prefer provided assignedBy, fallback to logged-in user
+      assignedBy: creatorId,
       dueDate: deadline,
       priority: priority || "normal",
     });
@@ -71,13 +74,37 @@ export const getDashboardTasks = async (req, res) => {
   }
 };
 
-// ✅ Get all tasks (Admin view)
+// ✅ Get all tasks (Role-based view: TL & Admin see their created tasks, SuperAdmin sees all)
 export const getAllTasks = async (req, res) => {
   try {
-    const tasks = await Task.find()
-      .populate('assignedBy', 'name email')
-      .populate("assignedTo", "name email")
+    let query = {};
+    const user = req.user;
+
+    if (user) {
+      if (user.role === "superAdmin") {
+        // Super Admin sees all tasks created by everyone
+        query = {};
+      } else if (user.role === "teamlead") {
+        // Team Lead sees tasks created by them OR assigned to them
+        query = { $or: [{ assignedBy: user._id }, { assignedTo: user._id }] };
+      } else if (user.role === "admin") {
+        // Admin sees tasks created by them
+        query = { assignedBy: user._id };
+      } else if (user.role === "staff" || user.role === "administrative") {
+        // Staff sees tasks assigned to them
+        query = { assignedTo: user._id };
+      } else {
+        query = { $or: [{ assignedBy: user._id }, { assignedTo: user._id }] };
+      }
+    } else if (req.query.assignedBy) {
+      query = { assignedBy: req.query.assignedBy };
+    }
+
+    const tasks = await Task.find(query)
+      .populate('assignedBy', 'name email role')
+      .populate("assignedTo", "name email role")
       .sort({ createdAt: -1 });
+
     res.status(200).json(tasks);
   } catch (err) {
     console.log(err);
@@ -101,17 +128,44 @@ export const getTasksByStaff = async (req, res) => {
   }
 };
 
-// ✅ Update task status or details
+// ✅ Update task status or details (with audit log for deadline changes ONLY)
 export const updateTask = async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
 
-    const task = await Task.findByIdAndUpdate(id, updates, { new: true });
+    const task = await Task.findById(id);
     if (!task) return res.status(404).json({ message: "Task not found" });
+
+    // Track deadline (dueDate) changes ONLY for audit log
+    const changes = {};
+    if (updates.dueDate !== undefined) {
+      let oldVal = task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "";
+      let newVal = updates.dueDate ? new Date(updates.dueDate).toISOString().split("T")[0] : "";
+
+      if (oldVal !== newVal) {
+        changes["dueDate"] = { from: oldVal, to: newVal };
+      }
+    }
+
+    Object.assign(task, updates);
+
+    if (Object.keys(changes).length > 0) {
+      if (!task.editHistory) task.editHistory = [];
+      task.editHistory.push({
+        editedBy: req.user?._id,
+        editedByName: req.user?.name || "User",
+        editedByEmail: req.user?.email || "",
+        timestamp: new Date(),
+        changes,
+      });
+    }
+
+    await task.save();
 
     res.status(200).json({ message: "Task updated successfully", task });
   } catch (err) {
+    console.error("Error updating task:", err);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -128,8 +182,7 @@ export const deleteTask = async (req, res) => {
   }
 };
 export const updateTaskProgress = async (req, res) => {
-    console.log(req);
- try {
+  try {
     const { id } = req.params; // task ID
     const { status, message } = req.body;
     const staffId = req.user?._id; // if using authentication
@@ -146,11 +199,13 @@ export const updateTaskProgress = async (req, res) => {
     if (staffId && task.assignedTo.toString() !== staffId.toString()) {
       return res.status(403).json({ message: "Not authorized to update this task" });
     }
+
     // Add daily message
     if (message) {
       task.progressUpdates.push({ message, status: status || task.status });
     }
-  // Update status if provided
+
+    // Update status if provided
     if (status) {
       task.status = status;
     }

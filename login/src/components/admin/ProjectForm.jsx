@@ -1306,10 +1306,11 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
   ];
 
   // College list data (same as your existing list)
-  const collegeList = useMemo(() => [
-    "AWH ENGG KUTTIKKATTOOR",
-    "KMCT ENGG KALLANTHODE",
-    "MANIYOOR ENGG",
+  const collegeList = useMemo(() => {
+    const list = [
+      "AWH ENGG KUTTIKKATTOOR",
+      "KMCT ENGG KALLANTHODE",
+      "MANIYOOR ENGG",
       "UNIVERSITY ENGG",
       "MDIT ULLIYERI",
       "VEDAVYASA KARAD",
@@ -1507,8 +1508,14 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
       "SAFI College",
       "KGPTC ",
       "VEDAVYASA COLLEGE KARADPARAMBA",
-    "Other"
-  ], []);
+      "Other"
+    ];
+    return [...list].sort((a, b) => {
+      if (a.trim().toLowerCase() === "other") return 1;
+      if (b.trim().toLowerCase() === "other") return -1;
+      return a.localeCompare(b, undefined, { sensitivity: 'base' });
+    });
+  }, []);
 
   // Filter colleges based on search input
   const filteredColleges = useMemo(() => {
@@ -1613,8 +1620,8 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
          newErrors[`memberEmail_${index}`] = `Member ${index + 1} email is required`
         }
        else if (!/\S+@\S+\.\S+/.test(member.email)) {
-      newErrors.email = 'Please enter a valid email address';
-    }
+        newErrors[`memberEmail_${index}`] = `Member ${index + 1} must have a valid email address`;
+      }
       
 if (!member.phone) {
     newErrors[`memberPhone_${index}`] = `Member ${index + 1} phone is required`;

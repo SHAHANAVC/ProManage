@@ -565,10 +565,10 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
                         style={{ cursor: 'pointer' }}
                         onClick={() => handleView(staff)}
                       >
-                        <td className="fw-semibold">
-                          <div className="d-flex flex-column">
-                            <span className="text-uppercase">{staff.name}</span>
-                            <small className="text-muted d-lg-none">{staff.phone}</small>
+                        <td className="fw-semibold" style={{maxWidth: '200px'}}>
+                          <div className="d-flex flex-column min-w-0">
+                            <span className="text-uppercase text-truncate" title={staff.name || ""}>{staff.name}</span>
+                            <small className="text-muted d-lg-none text-truncate" title={staff.phone || ""}>{staff.phone}</small>
                             {staff.role === 'superAdmin' && (
                               <Badge bg="danger" className="mt-1 align-self-start" title="Super Admin">
                                 SA

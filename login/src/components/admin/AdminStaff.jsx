@@ -350,27 +350,27 @@ const AdminStaff = () => {
                     <th className="border-secondary d-none d-lg-table-cell">Qualification</th>
                     <th className="border-secondary d-none d-sm-table-cell">Join Date</th>
                     <th className="border-secondary">Role</th>
-                    {/* <th className="border-secondary">Status</th> */}
-                    {/* <th className="border-secondary text-center">Actions</th> */}
+                    <th className="border-secondary">Status</th>
+                    <th className="border-secondary text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
-                    <SkeletonTableRows rows={8} cols={5} />
+                    <SkeletonTableRows rows={8} cols={7} />
                   ) : currentStaff.length > 0 ? (
                     currentStaff.map((staff) => (
                       <tr 
-                        key={staff.id} 
+                        key={staff._id || staff.id} 
                         className="align-middle cursor-pointer"
                         style={{ cursor: 'pointer' }}
                         onClick={() => handleViewDetails(staff)}
                       >
-                        <td className="border-secondary">
-                          <div>
-                            <strong className="text-white d-block text-capitalize">{staff.name}</strong>
-                            <small className="text-light opacity-75 d-block">{staff.phone}</small>
-                            <small className="text-light opacity-75 d-block d-md-none">{staff.department}</small>
-                            <small className="text-light opacity-75 d-block d-sm-none text-capitalize">{staff.designation}</small>
+                        <td className="border-secondary" style={{maxWidth: '200px'}}>
+                          <div className="min-w-0">
+                            <strong className="text-white d-block text-capitalize text-truncate" title={staff.name || ""}>{staff.name}</strong>
+                            <small className="text-light opacity-75 d-block text-truncate" title={staff.phone || ""}>{staff.phone}</small>
+                            <small className="text-light opacity-75 d-block d-md-none text-truncate" title={staff.department || ""}>{staff.department}</small>
+                            <small className="text-light opacity-75 d-block d-sm-none text-capitalize text-truncate" title={staff.designation || ""}>{staff.designation}</small>
                           </div>
                         </td>
                         <td className="border-secondary d-none d-md-table-cell">
@@ -388,58 +388,24 @@ const AdminStaff = () => {
                             {staff.role === 'teamlead' ? 'Team Lead' : (staff.role || 'Staff').toUpperCase()}
                           </Badge>
                         </td>
-                        {/* <td className="border-secondary text-center">
-                          <Dropdown>
-                            <Dropdown.Toggle 
-                              variant="outline-light" 
-                              size="sm" 
-                              id="dropdown-basic"
-                              className="d-flex align-items-center gap-1"
-                            >
-                              <i className="bi bi-three-dots"></i>
-                            </Dropdown.Toggle>
-
-                            <Dropdown.Menu variant="dark">
-                              <Dropdown.Item 
-                                onClick={() => handleViewDetails(staff)}
-                                className="d-flex align-items-center gap-2"
-                              >
-                                <i className="bi bi-eye"></i>
-                                View Details
-                              </Dropdown.Item>
-                              <Dropdown.Item 
-                                className="d-flex align-items-center gap-2"
-                              onClick={() => {}}
-                              >
-                                <i className="bi bi-pencil"></i>
-                                Edit Staff
-                              </Dropdown.Item>
-                              <Dropdown.Divider />
-                              <Dropdown.Item 
-                                onClick={() => handleStatusChange(staff.id, 'active')}
-                                className="d-flex align-items-center gap-2"
-                              >
-                                <i className="bi bi-person-check"></i>
-                                Set Active
-                              </Dropdown.Item>
-                              <Dropdown.Item 
-                                onClick={() => handleStatusChange(staff.id, 'probation')}
-                                className="d-flex align-items-center gap-2"
-                              >
-                                <i className="bi bi-person-dash"></i>
-                                Set Probation
-                              </Dropdown.Item>
-                              <Dropdown.Divider />
-                              <Dropdown.Item 
-                                onClick={() => handleDeleteStaff(staff.id)}
-                                className="d-flex align-items-center gap-2 text-danger"
-                              >
-                                <i className="bi bi-trash"></i>
-                                Delete Staff
-                              </Dropdown.Item>
-                            </Dropdown.Menu>
-                          </Dropdown>
-                        </td> */}
+                        <td className="border-secondary">
+                          <Badge bg={getStatusVariant(staff.status || 'active')}>
+                            {(staff.status || 'active').toUpperCase()}
+                          </Badge>
+                        </td>
+                        <td className="border-secondary text-center" onClick={(e) => e.stopPropagation()}>
+                          <Button
+                            size="sm"
+                            variant="outline-warning"
+                            title="Edit Staff Member"
+                            onClick={() => {
+                              setEditingStaff(staff);
+                              setShowEditModal(true);
+                            }}
+                          >
+                            <i className="bi bi-pencil me-1"></i> Edit
+                          </Button>
+                        </td>
                       </tr>
                     ))
                   ) : !loading ? (

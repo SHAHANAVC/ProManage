@@ -419,36 +419,61 @@ const fetchData = async ()=>{
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
           <code className="small">{student.groupNo || student.formId}</code>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={() => handleViewDetails(student)}>
+        <td style={{borderColor: 'rgba(255,255,255,0.1)', maxWidth: '220px'}} onClick={() => handleViewDetails(student)}>
           <div className="d-flex align-items-center">
-            <div className="min-w-0">
-              <div className="fw-bold text-truncate small text-capitalize">
+            <div className="min-w-0" style={{maxWidth: '200px'}}>
+              <div 
+                className="fw-bold text-truncate small text-capitalize"
+                title={student.category === 'internship' || student.category === 'academic internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
+              >
                 {student.category === 'internship' || student.category === 'academic internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
               </div>
               {student.category === 'project' && (
-                <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
+                <small 
+                  className="text-light opacity-75 d-block text-truncate" 
+                  style={{fontSize: '0.7rem'}}
+                  title={`Lead: ${student.groupMembers?.[0]?.name || "N/A"}`}
+                >
                   Lead: {student.groupMembers?.[0]?.name || "N/A"}
                 </small>
               )}
               {student.assignedStaff && student.assignedStaff.length > 0 && (
-                <small className="text-info d-block" style={{fontSize: '0.7rem'}}>
+                <small 
+                  className="text-info d-block text-truncate" 
+                  style={{fontSize: '0.7rem'}}
+                  title={`Assigned: ${student.assignedStaff.map(s => s.staffName).join(', ')}`}
+                >
                   Assigned: {student.assignedStaff.map(s => s.staffName).join(', ')}
                 </small>
               )}
-              <small className="text-light opacity-75 d-none d-md-block" style={{fontSize: '0.7rem'}}>
+              <small 
+                className="text-light opacity-75 d-none d-md-block text-truncate" 
+                style={{fontSize: '0.7rem'}}
+                title={student.regNumber || ""}
+              >
                 {student.regNumber}
               </small>
             </div>
           </div>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-          <div className="text-truncate text-capitalize" style={{maxWidth: '120px'}}>{student.college || student.qualification}</div>
+          <div 
+            className="text-truncate text-capitalize" 
+            style={{maxWidth: '140px'}}
+            title={student.college || student.qualification || ""}
+          >
+            {student.college || student.qualification}
+          </div>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
           <span className="small text-uppercase">{student.modeOfCourse}</span>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-          <div className="text-truncate small text-capitalize" style={{maxWidth: '120px'}}>
+          <div 
+            className="text-truncate small text-capitalize" 
+            style={{maxWidth: '130px'}}
+            title={student.category === 'project' ? student.technology : student.course}
+          >
             {student.category === 'project' ? student.technology : student.course}
           </div>
         </td>

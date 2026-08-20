@@ -695,7 +695,9 @@ function Admindash() {
                       <tbody>
                         {data.recentRegistrations.map((reg, idx) => (
                           <tr key={idx}>
-                            <td>{reg.name || reg.leaderName || "Student Group"}</td>
+                            <td style={{maxWidth: '180px'}}>
+                              <div className="text-truncate" title={reg.name || reg.leaderName || "Student Group"}>{reg.name || reg.leaderName || "Student Group"}</div>
+                            </td>
                             <td>
                               <Badge bg={reg.category === "project" ? "success" : "primary"} className="text-capitalize">{reg.category}</Badge>
                             </td>
@@ -732,7 +734,9 @@ function Admindash() {
                       <tbody>
                         {data.recentPayments.map((pay, idx) => (
                           <tr key={idx}>
-                            <td>{pay.memberName || pay.memberEmail}</td>
+                            <td style={{maxWidth: '160px'}}>
+                              <div className="text-truncate" title={pay.memberName || pay.memberEmail || ""}>{pay.memberName || pay.memberEmail}</div>
+                            </td>
                             <td>
                               <Badge bg="secondary" className="text-capitalize">{pay.paymentMethod}</Badge>
                             </td>
@@ -773,8 +777,12 @@ function Admindash() {
                           const badgeColor = statusColors[task.status?.toLowerCase()] || "secondary";
                           return (
                             <tr key={idx}>
-                              <td>{task.title}</td>
-                              <td>{task.assignedTo?.name || "Unassigned"}</td>
+                              <td style={{maxWidth: '180px'}}>
+                                <div className="text-truncate" title={task.title || ""}>{task.title}</div>
+                              </td>
+                              <td style={{maxWidth: '140px'}}>
+                                <div className="text-truncate" title={task.assignedTo?.name || "Unassigned"}>{task.assignedTo?.name || "Unassigned"}</div>
+                              </td>
                               <td>
                                 <Badge bg={badgeColor} className="text-capitalize">{task.status}</Badge>
                               </td>

@@ -124,6 +124,10 @@ const StaffRegistrationForm = ({
       newErrors.phone = 'Please enter a valid 10-digit phone number';
     }
 
+    if (staffData.emergencyContact?.phone && !/^\d{10}$/.test(staffData.emergencyContact.phone)) {
+      newErrors['emergencyContact.phone'] = 'Please enter a valid 10-digit phone number';
+    }
+
     if (staffData.password && staffData.password.length < 6) {
       newErrors.password = 'Password must be at least 6 characters long';
     }

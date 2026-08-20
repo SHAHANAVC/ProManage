@@ -152,6 +152,23 @@ const ClientList = () => {
   };
 
   const handleSave = async () => {
+    if (!formData.clientName?.trim()) {
+      alert('Client Name is required');
+      return;
+    }
+    if (!formData.projectName?.trim()) {
+      alert('Project Name is required');
+      return;
+    }
+    if (!formData.phoneNumber?.trim()) {
+      alert('Phone Number is required');
+      return;
+    }
+    if (!/^\d{10}$/.test(formData.phoneNumber.trim())) {
+      alert('Please enter a valid 10-digit phone number');
+      return;
+    }
+
     try {
       const payload = {
         clientName: formData.clientName,
@@ -338,11 +355,13 @@ const ClientList = () => {
               <tbody>
                 {paginatedClients.map(client => (
                   <tr key={client._id}>
-                    <td>
-                      <div className="fw-bold text-capitalize">{client.clientName}</div>
-                      <small className="text-muted">{client.phoneNumber}</small>
+                    <td style={{maxWidth: '180px'}}>
+                      <div className="fw-bold text-capitalize text-truncate" title={client.clientName || ""}>{client.clientName}</div>
+                      <small className="text-muted d-block text-truncate" title={client.phoneNumber || ""}>{client.phoneNumber}</small>
                     </td>
-                    <td className="text-capitalize">{client.projectName}</td>
+                    <td style={{maxWidth: '200px'}}>
+                      <div className="text-capitalize text-truncate" title={client.projectName || ""}>{client.projectName}</div>
+                    </td>
                     <td className="text-capitalize">{client.type}</td>
                     <td>{new Date(client.joiningDate).toLocaleDateString()}</td>
                     <td className="text-capitalize">

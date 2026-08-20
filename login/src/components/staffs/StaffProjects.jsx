@@ -670,48 +670,6 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                 </Accordion.Body>
               </Accordion.Item>
 
-              {/* Item 1: Staff Guidance Updates */}
-              <Accordion.Item eventKey="1" className="bg-dark text-white border-secondary">
-                <Accordion.Header>
-                  <div className="d-flex justify-content-between align-items-center w-100 me-2">
-                    <span className="fw-semibold text-info" style={{ fontSize: '0.85rem' }}>
-                      <i className="bi bi-person-workspace me-2"></i>
-                      Staff Guidance Update History
-                    </span>
-                    <Badge bg="info" text="dark" style={{ fontSize: '0.7rem' }}>
-                      {selectedStudent?.staffProgressHistory?.length || 0} Update(s)
-                    </Badge>
-                  </div>
-                </Accordion.Header>
-                <Accordion.Body className="bg-dark text-white p-2">
-                  {!selectedStudent?.staffProgressHistory || selectedStudent.staffProgressHistory.length === 0 ? (
-                    <div className="text-center py-3 text-muted small">
-                      No staff guidance updates recorded yet.
-                    </div>
-                  ) : (
-                    <div className="d-flex flex-column gap-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                      {selectedStudent.staffProgressHistory.slice().reverse().map((item, idx) => (
-                        <div key={idx} className="p-2 rounded bg-dark border border-secondary border-opacity-50">
-                          <div className="d-flex justify-content-between align-items-center mb-1">
-                            <span className="badge bg-info text-dark" style={{ fontSize: '0.65rem' }}>
-                              {item.percentage}% Complete
-                            </span>
-                            <small className="text-light opacity-75" style={{ fontSize: '0.7rem' }}>
-                              {item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ''}
-                            </small>
-                          </div>
-                          <p className="text-light mb-1 small" style={{ fontSize: '0.8rem', whiteSpace: 'pre-wrap' }}>{item.message}</p>
-                          {item.updatedBy && (
-                            <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>
-                              <i className="bi bi-person me-1"></i>Updated by: {item.updatedBy}
-                            </small>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Accordion.Body>
-              </Accordion.Item>
             </Accordion>
           </div>
         </Modal.Body>

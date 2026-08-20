@@ -86,6 +86,11 @@ function Login() {
     setResetError('')
     setResetSuccess('')
 
+    if (newPassword.length < 6) {
+      setResetError('Password must be at least 6 characters long')
+      return
+    }
+
     if (newPassword !== confirmPassword) {
       setResetError('Passwords do not match')
       return

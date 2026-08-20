@@ -408,19 +408,19 @@ const Adminstudent = () => {
               </code>
             )}
           </td>
-          <td style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
-            <div className="fw-bold text-truncate small text-warning" style={{ maxWidth: '140px' }}>{student.projectName || "N/A"}</div>
-            <small className="text-light opacity-75 d-block text-truncate" style={{ fontSize: '0.7rem', maxWidth: '140px' }}>
+          <td style={{ borderColor: 'rgba(255,255,255,0.1)', maxWidth: '200px' }}>
+            <div className="fw-bold text-truncate small text-warning" style={{ maxWidth: '180px' }} title={student.projectName || "N/A"}>{student.projectName || "N/A"}</div>
+            <small className="text-light opacity-75 d-block text-truncate" style={{ fontSize: '0.7rem', maxWidth: '180px' }} title={`Lead: ${student.groupMembers?.[0]?.name || student.leaderName || "N/A"}`}>
               Lead: {student.groupMembers?.[0]?.name || student.leaderName || "N/A"}
             </small>
             {student.assignedStaff && student.assignedStaff.length > 0 && (
-              <small className="text-info d-block text-truncate" style={{ fontSize: '0.7rem', maxWidth: '140px' }}>
+              <small className="text-info d-block text-truncate" style={{ fontSize: '0.7rem', maxWidth: '180px' }} title={`Assigned: ${student.assignedStaff.map(s => s.staffName).join(', ')}`}>
                 Assigned: {student.assignedStaff.map(s => s.staffName).join(', ')}
               </small>
             )}
           </td>
           <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} className="d-none d-lg-table-cell">
-            <div className="text-truncate" style={{ maxWidth: '120px' }}>{student.college || "N/A"}</div>
+            <div className="text-truncate" style={{ maxWidth: '140px' }} title={student.college || "N/A"}>{student.college || "N/A"}</div>
           </td>
           <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} className="d-none d-md-table-cell">
             <div className="text-truncate small opacity-90" style={{ maxWidth: '120px' }} title={student.department || student.qualification || student.course || "N/A"}>

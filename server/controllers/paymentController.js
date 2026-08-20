@@ -274,20 +274,21 @@ export const getAllPayments = async (req, res) => {
     Object.keys(paymentsByStudent).forEach(key => {
       const student = studentMap[key];
       const client = clientMap[key];
+      const firstPayment = paymentsByStudent[key][0];
       
       let totalFees = 25000;
-      let remaining = 25000;
-
       if (student) {
         totalFees = student.fees;
-        remaining = totalFees;
       } else if (client) {
         totalFees = client.projectCost || 0;
-        remaining = totalFees;
+      } else if (firstPayment && firstPayment.fees) {
+        totalFees = firstPayment.fees;
       }
+
+      let remaining = totalFees;
       
       paymentsByStudent[key].forEach(p => {
-        if (student || client) remaining = Math.max(remaining - p.paidAmount - (p.discount || 0), 0);
+        remaining = Math.max(remaining - (p.paidAmount || 0) - (p.discount || 0), 0);
         
         computedBalances[p._id.toString()] = remaining;
         computedFees[p._id.toString()] = totalFees;

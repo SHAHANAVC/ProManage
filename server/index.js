@@ -1,5 +1,10 @@
 import dns from "dns";
 dns.setDefaultResultOrder("ipv4first");
+try {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+} catch (e) {
+  // Use default OS DNS if setServers fails
+}
 
 import express from "express";
 import dotenv from "dotenv";

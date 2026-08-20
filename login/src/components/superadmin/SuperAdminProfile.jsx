@@ -55,6 +55,14 @@ function SuperAdminProfile({ userData }) {
       setAlert({ show: true, message: 'Name and Email are required', type: 'danger' });
       return;
     }
+    if (!/\S+@\S+\.\S+/.test(editData.email)) {
+      setAlert({ show: true, message: 'Please enter a valid email address', type: 'danger' });
+      return;
+    }
+    if (editData.phone && !/^\d{10}$/.test(editData.phone)) {
+      setAlert({ show: true, message: 'Please enter a valid 10-digit phone number', type: 'danger' });
+      return;
+    }
     setEditLoading(true);
     try {
       const res = await api.put(`/staff/${staffID}`, editData);

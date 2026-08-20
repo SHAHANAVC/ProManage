@@ -144,21 +144,32 @@ export const createStudent = async (req, res) => {
         };
 
         const academicYear = getAcademicYear();
+        const prefixAndYearLength = prefix.length + academicYear.length;
 
-        // Find last entry with same prefix and academic year
-        const last = await Student.findOne({
-            formId: new RegExp(`^${prefix}${academicYear}`),
-        }).sort({ createdAt: -1 });
+        // Find all entries with same prefix and academic year to determine maximum sequence number
+        const matchingStudents = await Student.find({
+            formId: new RegExp(`^${prefix}${academicYear}`)
+        });
 
         let nextNumber = 1;
+        if (matchingStudents.length > 0) {
+            const numbers = matchingStudents.map(s => {
+                const numPart = s.formId.slice(prefixAndYearLength);
+                const match = numPart.match(/\d+$/);
+                if (match) {
+                    // Extract last 3 digits to avoid corrupt repeated digits
+                    const cleanNum = match[0].length > 3 ? match[0].slice(-3) : match[0];
+                    return parseInt(cleanNum, 10);
+                }
+                return 0;
+            }).filter(n => !isNaN(n));
 
-        if (last) {
-            // Extract the number part from formId (e.g., "TRY26001" -> 1)
-            const lastNumber = parseInt(last.formId.slice(5), 10); // Skip prefix(3) + year(2)
-            nextNumber = lastNumber + 1;
+            if (numbers.length > 0) {
+                nextNumber = Math.max(...numbers) + 1;
+            }
         }
 
-        // Format: TRY26001, NEX26001 (3-digit serial)
+        // Format: TRY26001, NEX26001, ACIT26001 (3-digit serial)
         const formId = `${prefix}${academicYear}${String(nextNumber).padStart(
             3,
             "0"

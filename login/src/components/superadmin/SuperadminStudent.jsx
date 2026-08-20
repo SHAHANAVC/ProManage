@@ -273,21 +273,42 @@ const SuperadminStudent = () => {
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
         <code className="small">{student.groupNo || student.formId}</code>
       </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+      <td style={{borderColor: 'rgba(255,255,255,0.1)', maxWidth: '220px'}}>
         <div className="d-flex align-items-center">
-          <div className="min-w-0">
-            <div className="fw-bold text-truncate small">{student.name || student.projectName||student.leaderName}</div>
-            <small className="text-light opacity-75 d-none d-md-block" style={{fontSize: '0.7rem'}}>
+          <div className="min-w-0" style={{maxWidth: '200px'}}>
+            <div 
+              className="fw-bold text-truncate small"
+              title={student.name || student.projectName || student.leaderName || ""}
+            >
+              {student.name || student.projectName || student.leaderName}
+            </div>
+            <small 
+              className="text-light opacity-75 d-none d-md-block text-truncate" 
+              style={{fontSize: '0.7rem'}}
+              title={student.regNumber || ""}
+            >
               {student.regNumber}
             </small>
           </div>
         </div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-        <div className="text-truncate text-uppercase" style={{maxWidth: '150px'}}>{student.institution}</div>
+        <div 
+          className="text-truncate text-uppercase" 
+          style={{maxWidth: '120px'}}
+          title={student.institution || ""}
+        >
+          {student.institution}
+        </div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-        <div className="text-truncate" style={{maxWidth: '120px'}}>{student.college||student.qualification}</div>
+        <div 
+          className="text-truncate" 
+          style={{maxWidth: '140px'}}
+          title={student.college || student.qualification || ""}
+        >
+          {student.college || student.qualification}
+        </div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-md-table-cell">
         <span className="small">{student.dateOfJoining ? student.dateOfJoining.slice(0, 10) : 'N/A'}</span>
@@ -296,7 +317,11 @@ const SuperadminStudent = () => {
         <span className="small text-uppercase">{student.modeOfCourse}</span>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-        <div className="text-truncate small" style={{maxWidth: '120px'}}>
+        <div 
+          className="text-truncate small" 
+          style={{maxWidth: '130px'}}
+          title={student.category === 'project' ? student.technology : student.course}
+        >
           {student.category === 'project' ? student.technology : student.course}
         </div>
       </td>

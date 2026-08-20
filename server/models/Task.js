@@ -46,6 +46,17 @@ const taskSchema = new mongoose.Schema(
 
     // 🆕 New: daily staff progress updates
     progressUpdates: [progressSchema],
+
+    // 🆕 Audit log for task edits
+    editHistory: [
+      {
+        editedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Staff" },
+        editedByName: String,
+        editedByEmail: String,
+        timestamp: { type: Date, default: Date.now },
+        changes: Object,
+      }
+    ],
   },
   { timestamps: true }
 );

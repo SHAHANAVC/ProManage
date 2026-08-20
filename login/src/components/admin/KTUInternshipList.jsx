@@ -118,21 +118,21 @@ const KTUInternshipList = () => {
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
         <code className="small">{student.formId}</code>
       </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+      <td style={{borderColor: 'rgba(255,255,255,0.1)', maxWidth: '220px'}}>
         <div className="d-flex align-items-center">
           <div className="rounded-circle d-flex align-items-center justify-content-center me-2 me-md-3 flex-shrink-0" style={{ width: '36px', height: '36px', background: 'rgba(255,255,255,0.1)', fontSize: '0.875rem' }}>
             <i className="bi bi-person-fill"></i>
           </div>
-          <div className="min-w-0">
-            <div className="fw-bold text-truncate small capitalize">{student.name}</div>
-            <small className="text-light opacity-75 d-none d-md-block" style={{fontSize: '0.7rem'}}>
+          <div className="min-w-0" style={{maxWidth: '180px'}}>
+            <div className="fw-bold text-truncate small capitalize" title={student.name || ""}>{student.name}</div>
+            <small className="text-light opacity-75 d-none d-md-block text-truncate" style={{fontSize: '0.7rem'}} title={student.examRegistrationNumber || student.regNumber || 'N/A'}>
               {student.examRegistrationNumber || student.regNumber || 'N/A'}
             </small>
           </div>
         </div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-        <div className="text-truncate capitalize" style={{maxWidth: '140px'}}>{student.college || 'N/A'}</div>
+        <div className="text-truncate capitalize" style={{maxWidth: '140px'}} title={student.college || 'N/A'}>{student.college || 'N/A'}</div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
         <span className="badge bg-info small">{student.internshipOption || 'N/A'}</span>

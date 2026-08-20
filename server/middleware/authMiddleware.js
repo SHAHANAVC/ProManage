@@ -24,8 +24,6 @@ export const protect = async (req, res, next) => {
     next();
 
   } catch (error) {
-    console.error('Auth middleware error:', error.message);
-    
     if (error.name === 'TokenExpiredError') {
       const refreshToken = req.cookies?.refreshToken || req.headers['x-refresh-token'];
       
@@ -58,6 +56,7 @@ export const protect = async (req, res, next) => {
       return res.status(401).json({ message: "Invalid token" });
     }
     
+    console.error('Auth middleware error:', error.message);
     res.status(401).json({ message: "Not authorized" });
   }
 };

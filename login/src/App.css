@@ -108,6 +108,29 @@ div.force-text-white,
   word-break: break-word !important;
 }
 
+/* Global Table Cell & Column Text Truncation */
+.cell-truncate,
+.table td .text-truncate,
+.table th .text-truncate {
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.table-cell-name {
+  max-width: 220px;
+  min-width: 120px;
+}
+
+.table-cell-text {
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 
 .card {
   background-color: var(--card-bg) !important;
