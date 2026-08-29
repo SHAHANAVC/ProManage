@@ -110,8 +110,23 @@ function StaffViewTasks({ userData }) {
   };
 
   const isOverdue = (deadline, status) => {
-    if (status === "Completed") return false;
-    return new Date(deadline) < new Date();
+    if (!deadline || status === "Completed") return false;
+    const due = new Date(deadline);
+    if (isNaN(due.getTime())) return false;
+
+    let year = due.getFullYear();
+    let month = due.getMonth();
+    let date = due.getDate();
+
+    if (typeof deadline === "string" && /^\d{4}-\d{2}-\d{2}/.test(deadline)) {
+      const parts = deadline.substring(0, 10).split("-").map(Number);
+      year = parts[0];
+      month = parts[1] - 1;
+      date = parts[2];
+    }
+
+    const endOfDueDay = new Date(year, month, date, 23, 59, 59, 999);
+    return new Date() > endOfDueDay;
   };
 
   const formatDate = (dateString) => {

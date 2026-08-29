@@ -14,17 +14,19 @@ const toTitleCase = (val) => {
 const formatStudentPayload = (data) => {
     if (!data) return data;
     const formatted = { ...data };
-    if (formatted.name) formatted.name = toTitleCase(formatted.name);
+    if (formatted.name) formatted.name = formatted.name.trim().toUpperCase();
+    if (formatted.examRegistrationNumber) formatted.examRegistrationNumber = formatted.examRegistrationNumber.trim().toUpperCase();
     if (formatted.projectName) formatted.projectName = toTitleCase(formatted.projectName);
     if (formatted.college) formatted.college = toTitleCase(formatted.college);
     if (formatted.department) formatted.department = toTitleCase(formatted.department);
     if (formatted.qualification) formatted.qualification = toTitleCase(formatted.qualification);
-    if (formatted.leaderName) formatted.leaderName = toTitleCase(formatted.leaderName);
+    if (formatted.leaderName) formatted.leaderName = formatted.leaderName ? formatted.leaderName.trim().toUpperCase() : formatted.leaderName;
 
     if (Array.isArray(formatted.groupMembers)) {
         formatted.groupMembers = formatted.groupMembers.map(m => ({
             ...m,
-            name: toTitleCase(m.name)
+            name: m.name ? m.name.trim().toUpperCase() : m.name,
+            regNumber: m.regNumber ? m.regNumber.trim().toUpperCase() : m.regNumber
         }));
     }
     return formatted;

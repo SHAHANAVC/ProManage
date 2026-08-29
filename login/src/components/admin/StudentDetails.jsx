@@ -501,16 +501,19 @@ const StudentDetails = () => {
 
       </Row>
 
-      {/* Group Members Section (Project Only) */}
-      {isProject && student.groupMembers && student.groupMembers.length > 0 && (
+      {/* Group / Batch Members Section */}
+      {student.groupMembers && student.groupMembers.length > 0 && (
         <Row className="mt-4">
           <Col>
-            <Card className="bg-dark text-white">
-              <Card.Header className="border-secondary">
+            <Card className="bg-dark text-white border-secondary">
+              <Card.Header className="border-secondary d-flex justify-content-between align-items-center">
                 <h5 className="mb-0">
-                  <i className="bi bi-people me-2"></i>
-                  Group Members
+                  <i className="bi bi-people-fill me-2 text-primary"></i>
+                  {student.category === 'academic internship' ? 'Enrolled Students in this Batch' : 'Group Members'}
                 </h5>
+                <Badge bg="primary" pill>
+                  {student.groupMembers.length} Student{student.groupMembers.length > 1 ? 's' : ''}
+                </Badge>
               </Card.Header>
               <Card.Body className="p-0">
                 <div className="table-responsive">

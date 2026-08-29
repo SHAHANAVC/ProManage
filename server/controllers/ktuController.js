@@ -4,7 +4,7 @@ import Student from "../models/Student.js";
 export const registerStudent = async (req, res) => {
     try {
         const {
-            name, department, semester, college, phone,
+            name, email, department, semester, college, phone,
             technologyPreferred, preferredDate, laptopAvailable,
             examRegistrationNumber, internshipOption
         } = req.body;
@@ -14,6 +14,17 @@ export const registerStudent = async (req, res) => {
             return res.status(400).json({ success: false, message: "All fields are required." });
         }
 
+        // Phone validation
+        const cleanPhone = String(phone).trim();
+        if (!/^[6-9]\d{9}$/.test(cleanPhone) && !/^\d{10}$/.test(cleanPhone)) {
+            return res.status(400).json({ success: false, message: "Please provide a valid 10-digit mobile number." });
+        }
+
+        // Email validation (if provided or required)
+        const cleanEmail = email ? String(email).trim().toLowerCase() : "";
+        if (cleanEmail && !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+            return res.status(400).json({ success: false, message: "Please provide a valid email address." });
+        }
 
         const currentYear = new Date().getFullYear();
         const prefix = `KTU-${currentYear}-`;
@@ -39,17 +50,14 @@ export const registerStudent = async (req, res) => {
             category: "internship",
             registrationStatus: "pending",
             fees: 0,
-            dateOfJoining: null, // this will be updated on approval but needs to satisfy required if it was required before
-            // We'll set it to a default or omit, but since Student schema requires dateOfJoining, fees:
-            // The existing schema has `dateOfJoining: { type: Date, required: true }`. So we must put a valid Date.
-            // Let's set it to preferredDate for now, and it will be updated by admin upon approval.
             dateOfJoining: preferredDate,
             
             name,
+            email: cleanEmail,
             department,
             semester,
             college,
-            phone,
+            phone: cleanPhone,
             technologyPreferred,
             preferredDate,
             laptopAvailable,
@@ -307,3 +315,55 @@ export const addPayment = async (req, res) => {
         res.status(500).json({ success: false, message: "Server error adding payment." });
     }
 };
+
+// GET /api/ktu/by-college?college=...&department=...&search=...
+export const getStudentsByCollege = async (req, res) => {
+    try {
+        const { college, department, search } = req.query;
+
+        // Base filter: Only online/KTU registered students (not regular direct students)
+        const query = {
+            registrationStatus: { $ne: "rejected" },
+            $or: [
+                { formId: { $regex: /^KTU-/i } },
+                { examRegistrationNumber: { $exists: true, $ne: "" } }
+            ]
+        };
+
+        if (college && college.trim()) {
+            query.college = { $regex: new RegExp(college.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') };
+        }
+
+        if (department && department.trim()) {
+            query.department = { $regex: new RegExp(department.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') };
+        }
+
+        if (search && search.trim()) {
+            const searchRegex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            query.$and = [
+                {
+                    $or: [
+                        { name: searchRegex },
+                        { examRegistrationNumber: searchRegex },
+                        { phone: searchRegex },
+                        { formId: searchRegex }
+                    ]
+                }
+            ];
+        }
+
+        const students = await Student.find(query)
+            .select("formId name phone email college department semester examRegistrationNumber technologyPreferred preferredDate registrationStatus createdAt fees")
+            .sort({ createdAt: -1 });
+
+        res.status(200).json({
+            success: true,
+            data: students
+        });
+    } catch (error) {
+        console.error("Error fetching students by college:", error);
+        res.status(500).json({ success: false, message: "Server error fetching students by college." });
+    }
+};
+
+

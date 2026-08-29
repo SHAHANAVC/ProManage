@@ -120,6 +120,20 @@ export default function StaffProjects({ categoryFilter = "project" }) {
           color: var(--text-primary, #ffffff) !important;
           border-bottom: 1px solid var(--nav-border, rgba(255, 255, 255, 0.06)) !important;
         }
+        .projects-table .progress,
+        .custom-card .progress {
+          background-color: rgba(255, 255, 255, 0.15) !important;
+          border-radius: 4px !important;
+        }
+        .projects-table .progress-bar,
+        .custom-card .progress-bar {
+          background: linear-gradient(90deg, #1e40af, #2563eb) !important;
+          border-radius: 4px !important;
+        }
+        .projects-table .progress-bar.bg-success,
+        .custom-card .progress-bar.bg-success {
+          background: linear-gradient(90deg, #065f46, #059669) !important;
+        }
         .search-container {
           position: relative;
           max-width: 320px;
@@ -151,6 +165,12 @@ export default function StaffProjects({ categoryFilter = "project" }) {
           border-color: #2563eb !important;
           box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
         }
+        .premium-modal {
+          z-index: 1200 !important;
+        }
+        .modal-backdrop {
+          z-index: 1190 !important;
+        }
         .premium-modal .modal-content {
           background: var(--nav-bg, #1e293b) !important;
           backdrop-filter: blur(24px) !important;
@@ -158,6 +178,8 @@ export default function StaffProjects({ categoryFilter = "project" }) {
           border-radius: 16px !important;
           color: var(--text-primary, #ffffff) !important;
           box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45) !important;
+          position: relative;
+          z-index: 1205 !important;
         }
         .premium-modal .modal-header {
           border-bottom: 1px solid var(--nav-border, rgba(255, 255, 255, 0.08)) !important;
@@ -299,10 +321,22 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                             {item.projectStatus || "Pending"}
                           </span>
                         </td>
-                        <td style={{ maxWidth: "220px" }} className="text-truncate text-light opacity-80" title={item.progressHistory && item.progressHistory.length > 0 ? item.progressHistory[item.progressHistory.length - 1].message : ""}>
-                          {item.progressHistory && item.progressHistory.length > 0
-                            ? item.progressHistory[item.progressHistory.length - 1].message
-                            : <span className="text-muted italic">No updates yet</span>}
+                        <td style={{ maxWidth: "240px" }}>
+                          {item.progressHistory && item.progressHistory.length > 0 && (
+                            <small className="text-warning opacity-90 d-block text-truncate mb-0.5" style={{ fontSize: '0.75rem', maxWidth: '220px' }} title={item.progressHistory[item.progressHistory.length - 1].message}>
+                              <i className="bi bi-mortarboard me-1"></i>
+                              {item.progressHistory[item.progressHistory.length - 1].message}
+                            </small>
+                          )}
+                          {item.staffProgressHistory && item.staffProgressHistory.length > 0 && (
+                            <small className="text-info opacity-90 d-block text-truncate" style={{ fontSize: '0.72rem', maxWidth: '220px' }} title={item.staffProgressHistory[item.staffProgressHistory.length - 1].message}>
+                              <i className="bi bi-person-workspace me-1"></i>
+                              {item.staffProgressHistory[item.staffProgressHistory.length - 1].message}
+                            </small>
+                          )}
+                          {(!item.progressHistory || item.progressHistory.length === 0) && (!item.staffProgressHistory || item.staffProgressHistory.length === 0) && (
+                            <span className="text-muted fst-italic small">No updates yet</span>
+                          )}
                         </td>
                         <td className="text-end">
                           <Button 
@@ -341,6 +375,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
               const displayName = item.category === "internship" || item.category === "academic internship" ? item.name : (item.groupMembers?.[0]?.name || "Group");
               const displayCourse = item.category === "internship" || item.category === "academic internship" ? (item.course || "N/A") : (item.projectName || "N/A");
               const latestMsg = item.progressHistory && item.progressHistory.length > 0 ? item.progressHistory[item.progressHistory.length - 1].message : null;
+              const latestStaffMsg = item.staffProgressHistory && item.staffProgressHistory.length > 0 ? item.staffProgressHistory[item.staffProgressHistory.length - 1].message : null;
               
               const status = (item.projectStatus || "").toLowerCase();
               const statusColor = 
@@ -417,11 +452,17 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                       );
                     })()}
 
-                    {/* Latest Progress Update Message */}
+                    {/* Latest Progress Update Messages (Student & Staff) */}
                     {latestMsg && (
-                      <div className="p-2 mb-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-20" style={{ fontSize: '0.75rem' }}>
-                        <i className="bi bi-chat-left-dots text-info me-1.5"></i>
+                      <div className="p-2 mb-2 rounded bg-secondary bg-opacity-10 border border-warning border-opacity-30" style={{ fontSize: '0.75rem' }}>
+                        <i className="bi bi-mortarboard-fill text-warning me-1.5"></i>
                         <span className="text-light opacity-90">{latestMsg}</span>
+                      </div>
+                    )}
+                    {latestStaffMsg && (
+                      <div className="p-2 mb-3 rounded bg-secondary bg-opacity-10 border border-info border-opacity-30" style={{ fontSize: '0.75rem' }}>
+                        <i className="bi bi-person-workspace text-info me-1.5"></i>
+                        <span className="text-light opacity-90">{latestStaffMsg}</span>
                       </div>
                     )}
 
@@ -670,6 +711,48 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                 </Accordion.Body>
               </Accordion.Item>
 
+              {/* Item 1: Staff Guidance / Work Updates */}
+              <Accordion.Item eventKey="1" className="bg-dark text-white border-secondary mb-2">
+                <Accordion.Header>
+                  <div className="d-flex justify-content-between align-items-center w-100 me-2">
+                    <span className="fw-semibold text-info" style={{ fontSize: '0.85rem' }}>
+                      <i className="bi bi-person-workspace me-2"></i>
+                      Staff Update History
+                    </span>
+                    <Badge bg="info" text="dark" style={{ fontSize: '0.7rem' }}>
+                      {selectedStudent?.staffProgressHistory?.length || 0} Update(s)
+                    </Badge>
+                  </div>
+                </Accordion.Header>
+                <Accordion.Body className="bg-dark text-white p-2">
+                  {!selectedStudent?.staffProgressHistory || selectedStudent.staffProgressHistory.length === 0 ? (
+                    <div className="text-center py-3 text-muted small">
+                      No staff guidance updates recorded yet.
+                    </div>
+                  ) : (
+                    <div className="d-flex flex-column gap-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                      {selectedStudent.staffProgressHistory.slice().reverse().map((item, idx) => (
+                        <div key={idx} className="p-2 rounded bg-dark border border-secondary border-opacity-50">
+                          <div className="d-flex justify-content-between align-items-center mb-1">
+                            <span className="badge bg-info text-dark" style={{ fontSize: '0.65rem' }}>
+                              {item.percentage}% Complete
+                            </span>
+                            <small className="text-light opacity-75" style={{ fontSize: '0.7rem' }}>
+                              {item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ''}
+                            </small>
+                          </div>
+                          <p className="text-light mb-1 small" style={{ fontSize: '0.8rem', whiteSpace: 'pre-wrap' }}>{item.message}</p>
+                          {item.updatedBy && (
+                            <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>
+                              <i className="bi bi-person me-1"></i>Updated by: {item.updatedBy}
+                            </small>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Accordion.Body>
+              </Accordion.Item>
             </Accordion>
           </div>
         </Modal.Body>

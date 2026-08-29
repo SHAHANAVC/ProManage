@@ -48,7 +48,8 @@ const PaymentView = ({ staffData }) => {
     institution: 'all',
     startDate: '',
     endDate: '',
-    search: ''
+    search: '',
+    paymentPercentage: 'all'
   });
   const [showPayment, setShowPayment] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -217,11 +218,29 @@ const PaymentView = ({ staffData }) => {
     }
   }, [globalData]);
 
+  const getCompletionInfo = (payment) => {
+    const totalFees = Number(payment.fees) || 0;
+    const balance = (payment.balance !== undefined && payment.balance !== null) ? Number(payment.balance) : totalFees;
+    const paidAmount = Math.max(totalFees - balance, 0);
+    const percentage = totalFees > 0 ? Math.round((paidAmount / totalFees) * 100) : (balance === 0 ? 100 : 0);
+
+    let variant = 'danger';
+    if (percentage >= 100) variant = 'success';
+    else if (percentage >= 90) variant = 'info';
+    else if (percentage >= 50) variant = 'warning';
+    else if (percentage > 0) variant = 'primary';
+
+    return { percentage, variant };
+  };
+
   const applyLocalFilters = (data, currentFilters) => {
     let filteredData = [...data];
 
     if (currentFilters.category !== 'all') {
-      filteredData = filteredData.filter(payment => payment.category === currentFilters.category);
+      filteredData = filteredData.filter(payment => 
+        payment.category?.toLowerCase() === currentFilters.category.toLowerCase() ||
+        (currentFilters.category === 'client' && Boolean(payment.clientId))
+      );
     }
 
     if (currentFilters.paymentMethod !== 'all') {
@@ -230,6 +249,31 @@ const PaymentView = ({ staffData }) => {
 
     if (currentFilters.institution !== 'all') {
       filteredData = filteredData.filter(payment => payment.institution === currentFilters.institution);
+    }
+
+    if (currentFilters.paymentPercentage && currentFilters.paymentPercentage !== 'all') {
+      filteredData = filteredData.filter(payment => {
+        const { percentage } = getCompletionInfo(payment);
+
+        switch (currentFilters.paymentPercentage) {
+          case '0':
+            return percentage === 0;
+          case '<50':
+            return percentage > 0 && percentage < 50;
+          case '50+':
+            return percentage >= 50;
+          case '50-89':
+            return percentage >= 50 && percentage < 90;
+          case '90+':
+            return percentage >= 90;
+          case '90-99':
+            return percentage >= 90 && percentage < 100;
+          case '100':
+            return percentage >= 100;
+          default:
+            return true;
+        }
+      });
     }
 
     if (currentFilters.search) {
@@ -300,7 +344,8 @@ const PaymentView = ({ staffData }) => {
       institution: 'all',
       startDate: '',
       endDate: '',
-      search: ''
+      search: '',
+      paymentPercentage: 'all'
     };
     setFilters(resetFilters);
     fetchPayments(resetFilters);
@@ -353,6 +398,7 @@ const PaymentView = ({ staffData }) => {
         'Category': payment.category,
         'Form ID': payment.formId || payment.groupNo || 'N/A',
         'Amount': payment.paidAmount,
+        'Completion %': `${getCompletionInfo(payment).percentage}%`,
         'Payment Method': payment.paymentMethod,
         'Institution': payment.institution,
         'Remarks': getPaymentRemark(payment)
@@ -530,13 +576,21 @@ const PaymentView = ({ staffData }) => {
               {formatTime(payment.paymentDate)}
             </small>
           </div>
-          <Badge
-            bg={payment.category === 'project' ? 'warning' : 'primary'}
-            className="text-capitalize"
-            style={{ fontSize: '0.7rem' }}
-          >
-            {payment.category}
-          </Badge>
+          <div className="d-flex gap-1">
+            <Badge
+              bg={getCompletionInfo(payment).variant}
+              style={{ fontSize: '0.7rem' }}
+            >
+              {getCompletionInfo(payment).percentage}% Paid
+            </Badge>
+            <Badge
+              bg={payment.category === 'project' ? 'warning' : payment.category === 'client' ? 'info' : 'primary'}
+              className="text-capitalize"
+              style={{ fontSize: '0.7rem' }}
+            >
+              {payment.category}
+            </Badge>
+          </div>
         </div>
 
         <div className="mb-2">
@@ -829,11 +883,38 @@ const PaymentView = ({ staffData }) => {
 
   const uniqueStudents = Array.from(
     new Map(
-      [...payments]
+      [...rawPayments]
         .sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate))
         .map(p => [p.clientId ? p.clientId : (p.formId || p.groupNo), p])
     ).values()
   );
+
+  const getCategoryStats = (categoryName) => {
+    const categoryLower = categoryName.toLowerCase();
+    
+    // Total collected from rawPayments matching category
+    const collected = rawPayments
+      .filter(p => p.category?.toLowerCase() === categoryLower || (categoryLower === 'client' && Boolean(p.clientId)))
+      .reduce((sum, p) => sum + (p.paidAmount || 0), 0);
+
+    let totalFees = 0;
+    let pending = 0;
+
+    if (globalData && globalData.success && categoryLower !== 'client') {
+      const filteredStudents = globalData.data.filter(s => s.category?.toLowerCase() === categoryLower);
+      totalFees = filteredStudents.reduce((sum, s) => sum + (s.fees || 0), 0);
+      pending = filteredStudents.reduce((sum, s) => sum + (s.paymentInfo?.balance ?? (s.fees || 0)), 0);
+    } else {
+      const filteredUnique = uniqueStudents.filter(p => 
+        p.category?.toLowerCase() === categoryLower || 
+        (categoryLower === 'client' && Boolean(p.clientId))
+      );
+      totalFees = filteredUnique.reduce((sum, p) => sum + (p.fees || 0), 0);
+      pending = filteredUnique.reduce((sum, p) => sum + (p.balance !== undefined && p.balance !== null ? p.balance : (p.fees || 0)), 0);
+    }
+
+    return { totalFees, collected, pending };
+  };
 
   return (
     <Container fluid className="px-1 px-sm-2 px-md-3 py-2">
@@ -929,157 +1010,299 @@ const PaymentView = ({ staffData }) => {
         </Col>
       </Row>
 
-      {/* Stats Cards */}
-      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3 row-cols-2 row-cols-sm-3 row-cols-lg-5">
+      {/* Stats Cards Overview */}
+      <Row className="mb-2 g-1 g-sm-2 row-cols-2 row-cols-sm-3 row-cols-lg-5">
         <Col>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
+          <Card 
+            className="bg-dark text-white h-100 border-secondary cursor-pointer"
+            style={{ cursor: 'pointer' }}
+            onClick={handleResetFilters}
+            title="Click to clear filters"
+          >
+            <Card.Body className="p-2">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">{payments.length}</h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Payments</small>
+                  <h6 className="mb-0 fw-bold fs-6">{payments.length}</h6>
+                  <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Payments</small>
                 </div>
-                <i className="bi bi-credit-card text-primary fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-credit-card text-primary fs-6"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
         <Col>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
+          <Card className="bg-dark text-white h-100 border-secondary">
+            <Card.Body className="p-2">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                  <h6 className="mb-0 fw-bold fs-6">
                     {formatAmount(globalStats.totalFees)}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Amount (All Students)</small>
+                  </h6>
+                  <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Amount (All)</small>
                 </div>
-                <i className="bi bi-cash-stack text-success fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-cash-stack text-success fs-6"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
-          {/* Discount & Categories Metrics */}
-        <Col xs={6} sm={2}>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
+        <Col>
+          <Card className="bg-dark text-white h-100 border-secondary">
+            <Card.Body className="p-2">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                  <h6 className="mb-0 fw-bold fs-6">
                     {formatAmount(payments.reduce((sum, p) => sum + (p.discount || 0), 0))}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Discount</small>
+                  </h6>
+                  <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Discount</small>
                 </div>
-                <i className="bi bi-tag text-warning fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-tag text-warning fs-6"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
         <Col>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
+          <Card className="bg-dark text-white h-100 border-secondary">
+            <Card.Body className="p-2">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                  <h6 className="mb-0 fw-bold fs-6">
                     {formatAmount(payments.reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Collected</small>
+                  </h6>
+                  <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Collected</small>
                 </div>
-                <i className="bi bi-wallet2 text-success fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-wallet2 text-success fs-6"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
         <Col>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
+          <Card className="bg-dark text-white h-100 border-secondary">
+            <Card.Body className="p-2">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                  <h6 className="mb-0 fw-bold fs-6">
                     {formatAmount(globalStats.totalPending)}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Total Pending </small>
+                  </h6>
+                  <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Pending</small>
                 </div>
-                <i className="bi bi-hourglass-split text-danger fs-6 fs-sm-5 fs-md-4"></i>
+                <i className="bi bi-hourglass-split text-danger fs-6"></i>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* Category & Institution Breakdown (Row 2 - 6 Cards) */}
+      <Row className="mb-2 g-1 g-sm-2 row-cols-2 row-cols-sm-3 row-cols-lg-6">
+        {/* Project Card */}
+        <Col>
+          <Card 
+            className={`bg-dark text-white h-100 ${filters.category === 'project' ? 'border-warning shadow' : 'border-secondary'}`}
+            style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+            onClick={() => handleFilterChange('category', filters.category === 'project' ? 'all' : 'project')}
+            title="Click to filter Project payments"
+          >
+            <Card.Body className="p-2 d-flex flex-column justify-content-between">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <div className="d-flex align-items-center gap-1.5">
+                  <i className="bi bi-folder-fill text-warning fs-6"></i>
+                  <span className="fw-bold text-warning" style={{ fontSize: '0.78rem' }}>Project</span>
+                </div>
+                {filters.category === 'project' && (
+                  <Badge bg="warning" className="text-dark" style={{ fontSize: '0.6rem', padding: '2px 4px' }}>Active</Badge>
+                )}
+              </div>
+              <div className="mb-1">
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Project Collected</small>
+                <h6 className="mb-0 text-success fw-bold fs-6">
+                  {formatAmount(getCategoryStats('project').collected)}
+                </h6>
+              </div>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
+                <div>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('project').totalFees)}</span>
+                </div>
+                <div className="text-end">
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
+                  <span className="fw-bold text-danger">{formatAmount(getCategoryStats('project').pending)}</span>
+                </div>
               </div>
             </Card.Body>
           </Card>
         </Col>
 
-      
-        <Col xs={6} sm={2}>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {formatAmount(payments.filter(p => p.category?.toLowerCase() === 'project').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Project Collected</small>
-                </div>
-                <i className="bi bi-folder text-info fs-6 fs-sm-5 fs-md-4"></i>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
+        {/* Internship Card */}
         <Col>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {formatAmount(payments.filter(p => p.category?.toLowerCase() === 'internship').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Internship Collected</small>
+          <Card 
+            className={`bg-dark text-white h-100 ${filters.category === 'internship' ? 'border-primary shadow' : 'border-secondary'}`}
+            style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+            onClick={() => handleFilterChange('category', filters.category === 'internship' ? 'all' : 'internship')}
+            title="Click to filter Internship payments"
+          >
+            <Card.Body className="p-2 d-flex flex-column justify-content-between">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <div className="d-flex align-items-center gap-1.5">
+                  <i className="bi bi-briefcase-fill text-primary fs-6"></i>
+                  <span className="fw-bold text-primary" style={{ fontSize: '0.78rem' }}>Internship</span>
                 </div>
-                <i className="bi bi-briefcase text-info fs-6 fs-sm-5 fs-md-4"></i>
+                {filters.category === 'internship' && (
+                  <Badge bg="primary" style={{ fontSize: '0.6rem', padding: '2px 4px' }}>Active</Badge>
+                )}
               </div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
+              <div className="mb-1">
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Internship Collected</small>
+                <h6 className="mb-0 text-success fw-bold fs-6">
+                  {formatAmount(getCategoryStats('internship').collected)}
+                </h6>
+              </div>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
                 <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {formatAmount(payments.filter(p => p.category?.toLowerCase() === 'academic internship').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Academic Internship</small>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('internship').totalFees)}</span>
                 </div>
-                <i className="bi bi-mortarboard text-info fs-6 fs-sm-5 fs-md-4"></i>
+                <div className="text-end">
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
+                  <span className="fw-bold text-danger">{formatAmount(getCategoryStats('internship').pending)}</span>
+                </div>
               </div>
             </Card.Body>
           </Card>
         </Col>
 
-        {/* Institution Specific Collected */}
-        <Col xs={6} sm={2}>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {formatAmount(payments.filter(p => p.institution?.toLowerCase() === 'nexus').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Nexus Collected</small>
+        {/* Academic Internship Card */}
+        <Col>
+          <Card 
+            className={`bg-dark text-white h-100 ${filters.category === 'academic internship' ? 'border-info shadow' : 'border-secondary'}`}
+            style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+            onClick={() => handleFilterChange('category', filters.category === 'academic internship' ? 'all' : 'academic internship')}
+            title="Click to filter Academic Internship payments"
+          >
+            <Card.Body className="p-2 d-flex flex-column justify-content-between">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <div className="d-flex align-items-center gap-1.5">
+                  <i className="bi bi-mortarboard-fill text-info fs-6"></i>
+                  <span className="fw-bold text-info" style={{ fontSize: '0.78rem' }}>Academic Intern</span>
                 </div>
-                <i className="bi bi-building text-info fs-6 fs-sm-5 fs-md-4"></i>
+                {filters.category === 'academic internship' && (
+                  <Badge bg="info" className="text-dark" style={{ fontSize: '0.6rem', padding: '2px 4px' }}>Active</Badge>
+                )}
+              </div>
+              <div className="mb-1">
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Academic Collected</small>
+                <h6 className="mb-0 text-success fw-bold fs-6">
+                  {formatAmount(getCategoryStats('academic internship').collected)}
+                </h6>
+              </div>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
+                <div>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('academic internship').totalFees)}</span>
+                </div>
+                <div className="text-end">
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
+                  <span className="fw-bold text-danger">{formatAmount(getCategoryStats('academic internship').pending)}</span>
+                </div>
               </div>
             </Card.Body>
           </Card>
         </Col>
+
+        {/* Client Card */}
         <Col>
-          <Card className="bg-dark text-white h-100" style={{ border: 'none' }}>
-            <Card.Body className="p-2 p-sm-3">
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {formatAmount(payments.filter(p => p.institution?.toLowerCase() === 'trycode').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
-                  </h4>
-                  <small className="text-light" style={{ fontSize: '0.75rem' }}>Trycode Collected</small>
+          <Card 
+            className={`bg-dark text-white h-100 ${filters.category === 'client' ? 'border-success shadow' : 'border-secondary'}`}
+            style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+            onClick={() => handleFilterChange('category', filters.category === 'client' ? 'all' : 'client')}
+            title="Click to filter Client payments"
+          >
+            <Card.Body className="p-2 d-flex flex-column justify-content-between">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <div className="d-flex align-items-center gap-1.5">
+                  <i className="bi bi-person-badge-fill text-success fs-6"></i>
+                  <span className="fw-bold text-success" style={{ fontSize: '0.78rem' }}>Client</span>
                 </div>
-                <i className="bi bi-building text-info fs-6 fs-sm-5 fs-md-4"></i>
+                {filters.category === 'client' && (
+                  <Badge bg="success" style={{ fontSize: '0.6rem', padding: '2px 4px' }}>Active</Badge>
+                )}
+              </div>
+              <div className="mb-1">
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Client Collected</small>
+                <h6 className="mb-0 text-success fw-bold fs-6">
+                  {formatAmount(getCategoryStats('client').collected)}
+                </h6>
+              </div>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
+                <div>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('client').totalFees)}</span>
+                </div>
+                <div className="text-end">
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
+                  <span className="fw-bold text-danger">{formatAmount(getCategoryStats('client').pending)}</span>
+                </div>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+
+        {/* Nexus Card */}
+        <Col>
+          <Card 
+            className={`bg-dark text-white h-100 ${filters.institution === 'nexus' ? 'border-info shadow' : 'border-secondary'}`}
+            style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+            onClick={() => handleFilterChange('institution', filters.institution === 'nexus' ? 'all' : 'nexus')}
+            title="Click to filter Nexus payments"
+          >
+            <Card.Body className="p-2 d-flex flex-column justify-content-between">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <div className="d-flex align-items-center gap-1.5">
+                  <i className="bi bi-building text-info fs-6"></i>
+                  <span className="fw-bold text-info" style={{ fontSize: '0.78rem' }}>Nexus</span>
+                </div>
+                {filters.institution === 'nexus' && (
+                  <Badge bg="info" className="text-dark" style={{ fontSize: '0.6rem', padding: '2px 4px' }}>Active</Badge>
+                )}
+              </div>
+              <div className="mb-1">
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Nexus Collected</small>
+                <h6 className="mb-0 text-success fw-bold fs-6">
+                  {formatAmount(rawPayments.filter(p => p.institution?.toLowerCase() === 'nexus').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
+                </h6>
+              </div>
+              <div className="pt-1 border-top border-secondary opacity-90 text-center" style={{ fontSize: '0.68rem' }}>
+                <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Institution</span>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+
+        {/* Trycode Card */}
+        <Col>
+          <Card 
+            className={`bg-dark text-white h-100 ${filters.institution === 'trycode' ? 'border-info shadow' : 'border-secondary'}`}
+            style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+            onClick={() => handleFilterChange('institution', filters.institution === 'trycode' ? 'all' : 'trycode')}
+            title="Click to filter Trycode payments"
+          >
+            <Card.Body className="p-2 d-flex flex-column justify-content-between">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <div className="d-flex align-items-center gap-1.5">
+                  <i className="bi bi-building text-info fs-6"></i>
+                  <span className="fw-bold text-info" style={{ fontSize: '0.78rem' }}>Trycode</span>
+                </div>
+                {filters.institution === 'trycode' && (
+                  <Badge bg="info" className="text-dark" style={{ fontSize: '0.6rem', padding: '2px 4px' }}>Active</Badge>
+                )}
+              </div>
+              <div className="mb-1">
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Trycode Collected</small>
+                <h6 className="mb-0 text-success fw-bold fs-6">
+                  {formatAmount(rawPayments.filter(p => p.institution?.toLowerCase() === 'trycode').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
+                </h6>
+              </div>
+              <div className="pt-1 border-top border-secondary opacity-90 text-center" style={{ fontSize: '0.68rem' }}>
+                <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Institution</span>
               </div>
             </Card.Body>
           </Card>
@@ -1122,11 +1345,34 @@ const PaymentView = ({ staffData }) => {
                   size="sm"
                   style={{ fontSize: '0.875rem' }}
                 >
-                  <option value="all">All </option>
+                  <option value="all">All Category</option>
                   <option value="project">Project</option>
                   <option value="internship">Internship</option>
                   <option value="academic internship">Academic Internship</option>
-                  <option value="client">Client</option>
+                  <option value="client">Client Only</option>
+                </Form.Select>
+              </Form.Group>
+            </Col>
+
+            {/* Payment Completion Percentage Filter */}
+            <Col xs={6} sm={4} md={2}>
+              <Form.Group>
+                <Form.Label className="fw-medium mb-1 small">Completion %</Form.Label>
+                <Form.Select
+                  value={filters.paymentPercentage || 'all'}
+                  onChange={(e) => handleFilterChange('paymentPercentage', e.target.value)}
+                  className="bg-dark text-white border-secondary"
+                  size="sm"
+                  style={{ fontSize: '0.875rem' }}
+                >
+                  <option value="all">All %</option>
+                  <option value="0">0% Paid (No Payment)</option>
+                  <option value="<50">&lt; 50% Paid</option>
+                  <option value="50+">50%+ Paid</option>
+                  <option value="50-89">50% - 89% Paid</option>
+                  <option value="90+">90%+ Paid</option>
+                  <option value="90-99">90% - 99% Paid</option>
+                  <option value="100">100% Fully Paid</option>
                 </Form.Select>
               </Form.Group>
             </Col>

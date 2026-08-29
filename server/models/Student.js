@@ -71,7 +71,7 @@ const studentSchema = new Schema({
     },
 
     // 🔹 Internship specific fields
-    name: { type: String, trim: true, set: v => toTitleCase(v) },
+    name: { type: String, trim: true, set: v => v ? v.toUpperCase() : v },
     dob: Date,
     age: Number,
     phone: String,
@@ -114,7 +114,7 @@ const studentSchema = new Schema({
     },
     preferredDate: { type: Date },
     laptopAvailable: { type: Boolean },
-    examRegistrationNumber: { type: String },
+    examRegistrationNumber: { type: String, trim: true, set: v => v ? v.toUpperCase() : v },
     registrationStatus: {
         type: String,
         enum: ["pending", "approved", "rejected"],
@@ -216,16 +216,22 @@ studentSchema.index({
 });
 
 studentSchema.pre("save", function (next) {
-    if (this.name) this.name = toTitleCase(this.name);
+    if (this.name) {
+        this.name = this.name.trim().toUpperCase();
+    }
+    if (this.examRegistrationNumber) {
+        this.examRegistrationNumber = this.examRegistrationNumber.trim().toUpperCase();
+    }
     if (this.projectName) this.projectName = toTitleCase(this.projectName);
     if (this.college) this.college = toTitleCase(this.college);
     if (this.department) this.department = toTitleCase(this.department);
     if (this.qualification) this.qualification = toTitleCase(this.qualification);
-    if (this.leaderName) this.leaderName = toTitleCase(this.leaderName);
+    if (this.leaderName) this.leaderName = this.leaderName ? this.leaderName.trim().toUpperCase() : this.leaderName;
 
     if (Array.isArray(this.groupMembers)) {
         this.groupMembers.forEach(member => {
-            if (member.name) member.name = toTitleCase(member.name);
+            if (member.name) member.name = member.name.trim().toUpperCase();
+            if (member.regNumber) member.regNumber = member.regNumber.trim().toUpperCase();
         });
     }
 

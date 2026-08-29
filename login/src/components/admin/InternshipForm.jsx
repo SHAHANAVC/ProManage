@@ -1,8 +1,9 @@
 import axios from 'axios';
-import React, { useState, useMemo } from 'react';
-import { Form, Button, Row, Col, Alert } from 'react-bootstrap';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Form, Button, Row, Col, Alert, Badge } from 'react-bootstrap';
 import api from '../../api';
 import { useNavigate } from "react-router-dom";
+import COLLEGE_LIST from '../../constants/colleges';
 
 const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) => {
   const navigate = useNavigate();
@@ -37,10 +38,82 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
     feesPerHead: student?.feesPerHead || 0,
     internshipOption: student?.internshipOption || 'B.Tech',
     semester: student?.semester || '',
-    department: student?.department || ''
+    department: student?.department || '',
+    groupMembers: student?.groupMembers || []
   });
 
   const isAcademic = formData.category === 'academic internship';
+
+  // State for online registered students from selected college
+  const [registeredCollegeStudents, setRegisteredCollegeStudents] = useState([]);
+  const [isLoadingStudents, setIsLoadingStudents] = useState(false);
+  const [selectedStudentIds, setSelectedStudentIds] = useState([]);
+  const [studentSearchTerm, setStudentSearchTerm] = useState('');
+  
+  // Student Name Autocomplete Search state
+  const [nameSearchResults, setNameSearchResults] = useState([]);
+  const [showNameDropdown, setShowNameDropdown] = useState(false);
+  const [isSearchingName, setIsSearchingName] = useState(false);
+
+  const [manualMembers, setManualMembers] = useState(
+    student?.groupMembers && student.groupMembers.length > 0 
+      ? student.groupMembers.map(m => ({ name: m.name || '', regNumber: m.regNumber || '', phone: m.phone || '', email: m.email || '' }))
+      : []
+  );
+  const [showManualSection, setShowManualSection] = useState(false);
+
+  // Search registered candidate by name as user types in Student Name field
+  useEffect(() => {
+    if (!isAcademic || !formData.name || formData.name.trim().length < 2) {
+      setNameSearchResults([]);
+      return;
+    }
+
+    let isMounted = true;
+    const searchByName = async () => {
+      setIsSearchingName(true);
+      try {
+        const res = await api.get('/ktu/by-college', {
+          params: { search: formData.name.trim() }
+        });
+        if (isMounted && res.data?.success) {
+          setNameSearchResults(res.data.data || []);
+        }
+      } catch (err) {
+        console.error("Error searching student by name:", err);
+      } finally {
+        if (isMounted) setIsSearchingName(false);
+      }
+    };
+
+    const timer = setTimeout(searchByName, 300);
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [formData.name, isAcademic]);
+
+  const handleSelectStudentFromNameSearch = (stu) => {
+    setShowNameDropdown(false);
+    setSelectedStudentIds(prev => Array.from(new Set([...prev, stu._id])));
+    
+    setFormData(prev => {
+      const perHead = parseFloat(prev.feesPerHead || 0);
+      const newCount = Math.max(1, selectedStudentIds.length + 1);
+      return {
+        ...prev,
+        name: stu.name,
+        email: stu.email || prev.email,
+        phone: stu.phone || prev.phone,
+        college: stu.college || prev.college,
+        department: stu.department || prev.department,
+        semester: stu.semester || prev.semester,
+        course: stu.technologyPreferred || prev.course,
+        studentCount: newCount,
+        fees: (newCount * perHead).toString()
+      };
+    });
+  };
 
   const [showCourseDropdown, setShowCourseDropdown] = useState(false);
   const [courseSearch, setCourseSearch] = useState('');
@@ -109,81 +182,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
   // College dropdown state
   const [showCollegeDropdown, setShowCollegeDropdown] = useState(false);
   const [collegeSearch, setCollegeSearch] = useState('');
-
-  const collegeList = useMemo(() => {
-    const list = [
-      // Thiruvananthapuram
-      "College of Engineering Thiruvananthapuram",
-      "Government Engineering College Barton Hill",
-      "TKM College of Engineering",
-      "Mar Baselios College of Engineering and Technology",
-      "Sree Buddha College of Engineering",
-      "Rajiv Gandhi Institute of Technology Kottayam",
-      "Government College of Engineering Kannur",
-      "Government Engineering College Thrissur",
-      "NSS College of Engineering Palakkad",
-      "Government Engineering College Wayanad",
-      "LBS College of Engineering Kasaragod",
-      "MES College of Engineering Kuttippuram",
-      "Muthoot Institute of Technology and Science",
-      "Saintgits College of Engineering",
-      "Mangalam College of Engineering",
-      "Toc H Institute of Science and Technology",
-      "Viswajyothi College of Engineering",
-      "Federal Institute of Science and Technology",
-      "SCMS School of Engineering and Technology",
-      "Adi Shankara Institute of Engineering and Technology",
-      "Mahatma Gandhi University",
-      "Kerala Technological University",
-      "APJ Abdul Kalam Technological University",
-      "University of Kerala",
-      "University of Calicut",
-      "Cochin University of Science and Technology",
-      "Kerala University of Fisheries and Ocean Studies",
-      "Kerala Agricultural University",
-      "Central University of Kerala",
-      "National Institute of Technology Calicut",
-      "National Institute of Technology Tiruchirappalli",
-      "Indian Institute of Information Technology Kottayam",
-      "Indian Institute of Science Education and Research Thiruvananthapuram",
-      "College of Engineering Kidangoor",
-      "Model Engineering College",
-      "RIT College of Engineering",
-      "Amal Jyothi College of Engineering",
-      "BMS College of Engineering",
-      "Jyothi Engineering College",
-      "MEA Engineering College",
-      "Malabar College of Engineering and Technology",
-      "Travancore Engineering College",
-      "Ilahia College of Engineering and Technology",
-      "Excel Engineering College",
-      "Ahalia School of Engineering and Technology",
-      "AWH Engineering College",
-      "KMCT College of Engineering",
-      "Parisutham Institute of Technology and Science",
-      "Sri Vellappally Natesan College of Engineering",
-      "Albertian Institute of Science and Technology",
-      "Providence College of Engineering",
-      "DePaul Institute of Science and Technology",
-      "Younus College of Engineering and Technology",
-      "College of Engineering Munnar",
-      "Nirmala College of Engineering",
-      "Sree Narayana Gurukulam College of Engineering",
-      "Government Polytechnic College Thiruvananthapuram",
-      "Government Polytechnic College Kalamassery",
-      "Government Polytechnic College Shoranur",
-      "Government Polytechnic College Kozhikode",
-      "SAFI College",
-      "KGPTC",
-      "VEDAVYASA COLLEGE KARADPARAMBA",
-      "Other"
-    ];
-    return [...list].sort((a, b) => {
-      if (a.trim().toLowerCase() === "other") return 1;
-      if (b.trim().toLowerCase() === "other") return -1;
-      return a.localeCompare(b, undefined, { sensitivity: 'base' });
-    });
-  }, []);
+  const collegeList = COLLEGE_LIST;
 
   const filteredColleges = useMemo(() => {
     if (!collegeSearch) return collegeList;
@@ -193,6 +192,147 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
   }, [collegeSearch, collegeList]);
 
   const [errors, setErrors] = useState({});
+
+  // Fetch online registered students whenever college changes
+  useEffect(() => {
+    if (!isAcademic || !formData.college || formData.college.trim().length < 2) {
+      setRegisteredCollegeStudents([]);
+      return;
+    }
+
+    let isMounted = true;
+    const fetchCollegeStudents = async () => {
+      setIsLoadingStudents(true);
+      try {
+        const response = await api.get('/ktu/by-college', {
+          params: { college: formData.college.trim() }
+        });
+        if (isMounted && response.data?.success) {
+          setRegisteredCollegeStudents(response.data.data || []);
+        }
+      } catch (err) {
+        console.error("Error fetching students by college:", err);
+      } finally {
+        if (isMounted) setIsLoadingStudents(false);
+      }
+    };
+
+    const timer = setTimeout(fetchCollegeStudents, 400);
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [formData.college, isAcademic]);
+
+  // Filter registered students by live search input
+  const filteredRegisteredStudents = useMemo(() => {
+    if (!studentSearchTerm) return registeredCollegeStudents;
+    const term = studentSearchTerm.toLowerCase();
+    return registeredCollegeStudents.filter(s =>
+      (s.name || '').toLowerCase().includes(term) ||
+      (s.examRegistrationNumber || '').toLowerCase().includes(term) ||
+      (s.department || '').toLowerCase().includes(term) ||
+      (s.phone || '').includes(term)
+    );
+  }, [registeredCollegeStudents, studentSearchTerm]);
+
+  // Toggle single student selection
+  const handleToggleStudentSelection = (stu) => {
+    setSelectedStudentIds(prev => {
+      const exists = prev.includes(stu._id);
+      const nextIds = exists ? prev.filter(id => id !== stu._id) : [...prev, stu._id];
+      
+      const totalCount = nextIds.length + manualMembers.filter(m => m.name && m.name.trim()).length;
+      const count = Math.max(1, totalCount);
+      const perHead = parseFloat(formData.feesPerHead || 0);
+
+      const selectedList = registeredCollegeStudents.filter(s => nextIds.includes(s._id));
+      const firstStudent = selectedList[0];
+
+      setFormData(f => ({
+        ...f,
+        studentCount: count,
+        fees: (count * perHead).toString(),
+        name: (!f.name || !prev.length) && firstStudent ? firstStudent.name : f.name,
+        phone: (!f.phone || !prev.length) && firstStudent ? firstStudent.phone : f.phone,
+        department: !f.department && firstStudent?.department ? firstStudent.department : f.department,
+        semester: !f.semester && firstStudent?.semester ? firstStudent.semester : f.semester,
+        course: !f.course && firstStudent?.technologyPreferred ? firstStudent.technologyPreferred : f.course
+      }));
+
+      return nextIds;
+    });
+  };
+
+  // Select all / Deselect all students
+  const handleSelectAllStudents = () => {
+    const allFilteredSelected = filteredRegisteredStudents.length > 0 &&
+      filteredRegisteredStudents.every(s => selectedStudentIds.includes(s._id));
+
+    let nextIds;
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filteredRegisteredStudents.map(s => s._id));
+      nextIds = selectedStudentIds.filter(id => !filteredSet.has(id));
+    } else {
+      const combined = new Set([...selectedStudentIds, ...filteredRegisteredStudents.map(s => s._id)]);
+      nextIds = Array.from(combined);
+    }
+
+    setSelectedStudentIds(nextIds);
+    const totalCount = nextIds.length + manualMembers.filter(m => m.name && m.name.trim()).length;
+    const count = Math.max(1, totalCount);
+    const perHead = parseFloat(formData.feesPerHead || 0);
+
+    const selectedList = registeredCollegeStudents.filter(s => nextIds.includes(s._id));
+    const firstStudent = selectedList[0];
+
+    setFormData(f => ({
+      ...f,
+      studentCount: count,
+      fees: (count * perHead).toString(),
+      name: !f.name && firstStudent ? firstStudent.name : f.name,
+      phone: !f.phone && firstStudent ? firstStudent.phone : f.phone,
+      department: !f.department && firstStudent?.department ? firstStudent.department : f.department,
+      semester: !f.semester && firstStudent?.semester ? firstStudent.semester : f.semester,
+      course: !f.course && firstStudent?.technologyPreferred ? firstStudent.technologyPreferred : f.course
+    }));
+  };
+
+  // Manual Member Helpers
+  const handleAddManualMember = () => {
+    setManualMembers(prev => [...prev, { name: '', regNumber: '', phone: '', email: '' }]);
+  };
+
+  const handleRemoveManualMember = (index) => {
+    setManualMembers(prev => {
+      const updated = prev.filter((_, idx) => idx !== index);
+      const totalCount = selectedStudentIds.length + updated.filter(m => m.name && m.name.trim()).length;
+      const count = Math.max(1, totalCount);
+      const perHead = parseFloat(formData.feesPerHead || 0);
+      setFormData(f => ({
+        ...f,
+        studentCount: count,
+        fees: (count * perHead).toString()
+      }));
+      return updated;
+    });
+  };
+
+  const handleManualMemberChange = (index, field, value) => {
+    setManualMembers(prev => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      const totalCount = selectedStudentIds.length + updated.filter(m => m.name && m.name.trim()).length;
+      const count = Math.max(1, totalCount);
+      const perHead = parseFloat(formData.feesPerHead || 0);
+      setFormData(f => ({
+        ...f,
+        studentCount: count,
+        fees: (count * perHead).toString()
+      }));
+      return updated;
+    });
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -317,12 +457,12 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
       }
     });
 
-    if (!isAcademic && formData.email && !/\S+@\S+\.\S+/.test(formData.email)) {
+    if (formData.email && !/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Please enter a valid email address';
     }
 
-    if (formData.phone && !/^\d{10}$/.test(formData.phone)) {
-      newErrors.phone = 'Please enter a valid 10-digit phone number';
+    if (formData.phone && !/^[6-9]\d{9}$/.test(formData.phone) && !/^\d{10}$/.test(formData.phone)) {
+      newErrors.phone = 'Please enter a valid 10-digit mobile number';
     }
 
     if (!isAcademic && formData.pin && !/^\d{6}$/.test(formData.pin)) {
@@ -343,8 +483,39 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
         let response;
         const payload = { ...formData };
 
-        // For academic internship, calculate total fees on submit to be extra safe
+        // For academic internship, compile groupMembers and calculate fees
         if (isAcademic) {
+          const selectedOnlineMembers = registeredCollegeStudents
+            .filter(s => selectedStudentIds.includes(s._id))
+            .map(s => ({
+              name: s.name ? s.name.trim().toUpperCase() : '',
+              regNumber: s.examRegistrationNumber ? s.examRegistrationNumber.trim().toUpperCase() : '',
+              phone: s.phone || '',
+              email: s.email || ''
+            }));
+
+          const validManualMembers = manualMembers
+            .filter(m => m.name && m.name.trim())
+            .map(m => ({
+              name: m.name.trim().toUpperCase(),
+              regNumber: (m.regNumber || '').trim().toUpperCase(),
+              phone: (m.phone || '').trim(),
+              email: (m.email || '').trim()
+            }));
+
+          const allMembers = [...selectedOnlineMembers, ...validManualMembers];
+          payload.groupMembers = allMembers;
+
+          if (allMembers.length > 0) {
+            payload.studentCount = allMembers.length;
+            if (!payload.name) {
+              payload.name = allMembers[0].name;
+            }
+            if (!payload.phone) {
+              payload.phone = allMembers[0].phone;
+            }
+          }
+
           payload.fees = (parseInt(payload.studentCount || 0, 10) * parseFloat(payload.feesPerHead || 0)).toString();
         }
 
@@ -474,17 +645,75 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
             <>
               {/* Academic Internship Form Fields */}
               <Col md={6}>
-                <Form.Group>
-                  <Form.Label>Student Name *</Form.Label>
+                <Form.Group style={{ position: 'relative' }}>
+                  <div className="d-flex justify-content-between align-items-center">
+                    <Form.Label>Student Name *</Form.Label>
+                    {isSearchingName && (
+                      <small className="text-info" style={{ fontSize: '0.75rem' }}>
+                        <i className="bi bi-arrow-repeat spinner me-1"></i>Searching candidates...
+                      </small>
+                    )}
+                  </div>
                   <Form.Control
                     type="text"
                     name="name"
                     value={formData.name}
-                    onChange={handleChange}
+                    onChange={(e) => {
+                      handleChange(e);
+                      setShowNameDropdown(true);
+                    }}
+                    onFocus={() => setShowNameDropdown(true)}
+                    onBlur={() => setTimeout(() => setShowNameDropdown(false), 250)}
+                    placeholder="Search candidate name or type directly..."
                     isInvalid={!!errors.name}
                     className="bg-dark text-white border-secondary"
                     disabled={isLoading}
+                    autoComplete="off"
                   />
+                  {showNameDropdown && nameSearchResults.length > 0 && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      zIndex: 1060,
+                      background: '#1e293b',
+                      border: '1px solid #475569',
+                      borderRadius: '6px',
+                      maxHeight: '220px',
+                      overflowY: 'auto',
+                      boxShadow: '0 8px 24px rgba(0,0,0,0.5)'
+                    }}>
+                      <div className="px-3 py-1.5 bg-dark text-muted border-bottom border-secondary small fw-semibold" style={{ fontSize: '0.72rem' }}>
+                        ONLINE REGISTERED CANDIDATES ({nameSearchResults.length})
+                      </div>
+                      {nameSearchResults.map((stu, idx) => (
+                        <div
+                          key={idx}
+                          onMouseDown={() => handleSelectStudentFromNameSearch(stu)}
+                          style={{
+                            padding: '8px 12px',
+                            cursor: 'pointer',
+                            color: '#e2e8f0',
+                            fontSize: '0.82rem',
+                            borderBottom: idx < nameSearchResults.length - 1 ? '1px solid #334155' : 'none'
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = '#334155'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                        >
+                          <div className="d-flex justify-content-between align-items-center">
+                            <span className="fw-bold text-white">{stu.name}</span>
+                            <span className="badge bg-primary" style={{ fontSize: '0.65rem' }}>{stu.formId || 'KTU'}</span>
+                          </div>
+                          <div className="text-light opacity-75 small d-flex gap-2 mt-0.5" style={{ fontSize: '0.75rem' }}>
+                            <span><i className="bi bi-building me-1"></i>{stu.college}</span>
+                            {stu.examRegistrationNumber && <span>• Reg: {stu.examRegistrationNumber}</span>}
+                            {stu.phone && <span>• Ph: {stu.phone}</span>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <Form.Control.Feedback type="invalid">
                     {errors.name}
                   </Form.Control.Feedback>
@@ -500,11 +729,31 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
                     value={formData.phone}
                     onChange={handleChange}
                     isInvalid={!!errors.phone}
+                    placeholder="10 digit mobile number"
                     className="bg-dark text-white border-secondary"
                     disabled={isLoading}
                   />
                   <Form.Control.Feedback type="invalid">
                     {errors.phone}
+                  </Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label>Email Address</Form.Label>
+                  <Form.Control
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    isInvalid={!!errors.email}
+                    placeholder="e.g. student@gmail.com"
+                    className="bg-dark text-white border-secondary"
+                    disabled={isLoading}
+                  />
+                  <Form.Control.Feedback type="invalid">
+                    {errors.email}
                   </Form.Control.Feedback>
                 </Form.Group>
               </Col>
@@ -849,6 +1098,239 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
                     readOnly
                   />
                 </Form.Group>
+              </Col>
+
+              {/* Online Registered Students Selection Section */}
+              <Col md={12}>
+                <div className="p-3 rounded-3 border border-secondary border-opacity-50 mt-2" style={{ background: 'rgba(15, 23, 42, 0.65)' }}>
+                  <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <div>
+                      <h6 className="fw-bold text-white mb-0 d-flex align-items-center gap-2" style={{ fontSize: '0.95rem' }}>
+                        <i className="bi bi-mortarboard-fill text-primary"></i>
+                        Online Registered Students from College
+                      </h6>
+                      <small className="text-light opacity-75">
+                        {formData.college ? `Showing candidates registered for "${formData.college}"` : 'Select a college above to automatically load registered students'}
+                      </small>
+                    </div>
+                    <div className="d-flex align-items-center gap-2">
+                      {formData.college && (
+                        <Badge bg="primary" pill style={{ fontSize: '0.75rem' }}>
+                          {registeredCollegeStudents.length} Found
+                        </Badge>
+                      )}
+                      <Badge bg="success" pill style={{ fontSize: '0.75rem' }}>
+                        {selectedStudentIds.length} Selected
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {/* Search within registered students */}
+                  {registeredCollegeStudents.length > 0 && (
+                    <div className="mb-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                      <div style={{ position: 'relative', maxWidth: '320px', width: '100%' }}>
+                        <i className="bi bi-search" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}></i>
+                        <input
+                          type="text"
+                          placeholder="Search by name, reg no, department..."
+                          value={studentSearchTerm}
+                          onChange={e => setStudentSearchTerm(e.target.value)}
+                          className="form-control form-control-sm bg-dark text-white border-secondary ps-4"
+                          style={{ fontSize: '0.8rem', borderRadius: '6px' }}
+                        />
+                      </div>
+                      <Button
+                        variant="outline-info"
+                        size="sm"
+                        className="py-1 px-3 rounded-pill fw-semibold"
+                        style={{ fontSize: '0.75rem' }}
+                        onClick={handleSelectAllStudents}
+                      >
+                        <i className={`bi ${filteredRegisteredStudents.length > 0 && filteredRegisteredStudents.every(s => selectedStudentIds.includes(s._id)) ? 'bi-dash-square' : 'bi-check-all'} me-1`}></i>
+                        {filteredRegisteredStudents.length > 0 && filteredRegisteredStudents.every(s => selectedStudentIds.includes(s._id)) ? 'Deselect All' : 'Select All'}
+                      </Button>
+                    </div>
+                  )}
+
+                  {/* Registered Students Table / Feedback */}
+                  {isLoadingStudents ? (
+                    <div className="text-center py-4 text-light opacity-75">
+                      <i className="bi bi-arrow-repeat spinner me-2 fs-5"></i>
+                      Loading registered candidates from {formData.college}...
+                    </div>
+                  ) : !formData.college ? (
+                    <div className="text-center py-4 text-muted small border border-secondary border-dashed rounded-3">
+                      <i className="bi bi-building-exclamation fs-3 d-block mb-1 opacity-50 text-warning"></i>
+                      Please type or select a <strong>College Name</strong> above to automatically load registered students.
+                    </div>
+                  ) : registeredCollegeStudents.length === 0 ? (
+                    <div className="text-center py-4 text-muted small border border-secondary border-dashed rounded-3">
+                      <i className="bi bi-people fs-3 d-block mb-1 opacity-50"></i>
+                      No online registrations found for "{formData.college}".
+                      <div className="mt-1 text-light opacity-75">
+                        You can manually enter the count above or add student members below.
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="table-responsive rounded-3 border border-secondary border-opacity-40" style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                      <table className="table table-dark table-hover align-middle mb-0" style={{ fontSize: '0.8rem' }}>
+                        <thead className="table-dark text-uppercase sticky-top" style={{ fontSize: '0.7rem', letterSpacing: '0.5px' }}>
+                          <tr>
+                            <th style={{ width: '40px' }} className="text-center">
+                              <input
+                                type="checkbox"
+                                className="form-check-input"
+                                checked={filteredRegisteredStudents.length > 0 && filteredRegisteredStudents.every(s => selectedStudentIds.includes(s._id))}
+                                onChange={handleSelectAllStudents}
+                              />
+                            </th>
+                            <th>Student Name</th>
+                            <th>Exam Reg No</th>
+                            <th>Phone</th>
+                            <th>Department</th>
+                            <th>Semester</th>
+                            <th>Preferred Tech</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredRegisteredStudents.map(stu => {
+                            const isChecked = selectedStudentIds.includes(stu._id);
+                            return (
+                              <tr
+                                key={stu._id}
+                                onClick={() => handleToggleStudentSelection(stu)}
+                                style={{ cursor: 'pointer', background: isChecked ? 'rgba(37, 99, 235, 0.15)' : 'transparent' }}
+                              >
+                                <td className="text-center" onClick={e => e.stopPropagation()}>
+                                  <input
+                                    type="checkbox"
+                                    className="form-check-input"
+                                    checked={isChecked}
+                                    onChange={() => handleToggleStudentSelection(stu)}
+                                  />
+                                </td>
+                                <td className="fw-bold text-white">
+                                  {stu.name}
+                                  {stu.formId && (
+                                    <span className="badge bg-secondary ms-1.5" style={{ fontSize: '0.65rem' }}>
+                                      {stu.formId}
+                                    </span>
+                                  )}
+                                </td>
+                                <td>
+                                  {stu.examRegistrationNumber ? (
+                                    <span className="badge bg-dark border border-secondary text-warning" style={{ fontSize: '0.7rem' }}>
+                                      {stu.examRegistrationNumber}
+                                    </span>
+                                  ) : (
+                                    <span className="text-muted fst-italic">-</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {stu.phone ? (
+                                    <span className="text-info">
+                                      <i className="bi bi-telephone me-1"></i>
+                                      {stu.phone}
+                                    </span>
+                                  ) : (
+                                    <span className="text-muted">-</span>
+                                  )}
+                                </td>
+                                <td>{stu.department || '-'}</td>
+                                <td>{stu.semester || '-'}</td>
+                                <td>
+                                  <span className="badge bg-primary bg-opacity-20 text-primary border border-primary border-opacity-30" style={{ fontSize: '0.68rem' }}>
+                                    {stu.technologyPreferred || 'General'}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Manual / Extra Members section */}
+                  <div className="mt-3 pt-3 border-top border-secondary border-opacity-40">
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="p-0 text-decoration-none text-info d-flex align-items-center gap-1"
+                        style={{ fontSize: '0.8rem' }}
+                        onClick={() => setShowManualSection(!showManualSection)}
+                      >
+                        <i className={`bi ${showManualSection ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
+                        {showManualSection ? 'Hide Extra Student Members' : '+ Add / Edit Extra Student Members Manually'}
+                        {manualMembers.length > 0 && (
+                          <Badge bg="secondary" className="ms-1">{manualMembers.length}</Badge>
+                        )}
+                      </Button>
+                      {showManualSection && (
+                        <Button
+                          variant="outline-primary"
+                          size="sm"
+                          className="py-0.5 px-2"
+                          style={{ fontSize: '0.75rem' }}
+                          onClick={handleAddManualMember}
+                        >
+                          <i className="bi bi-plus me-1"></i>Add Row
+                        </Button>
+                      )}
+                    </div>
+
+                    {showManualSection && (
+                      <div className="d-flex flex-column gap-2 mt-2">
+                        {manualMembers.map((member, idx) => (
+                          <div key={idx} className="p-2 rounded bg-dark border border-secondary border-opacity-40 d-flex gap-2 align-items-center flex-wrap">
+                            <span className="text-muted small fw-bold" style={{ width: '20px' }}>#{idx + 1}</span>
+                            <div style={{ flex: '1 1 180px' }}>
+                              <input
+                                type="text"
+                                placeholder="Student Name *"
+                                value={member.name}
+                                onChange={e => handleManualMemberChange(idx, 'name', e.target.value)}
+                                className="form-control form-control-sm bg-dark text-white border-secondary"
+                              />
+                            </div>
+                            <div style={{ flex: '1 1 140px' }}>
+                              <input
+                                type="text"
+                                placeholder="Exam Reg No"
+                                value={member.regNumber}
+                                onChange={e => handleManualMemberChange(idx, 'regNumber', e.target.value)}
+                                className="form-control form-control-sm bg-dark text-white border-secondary"
+                              />
+                            </div>
+                            <div style={{ flex: '1 1 130px' }}>
+                              <input
+                                type="tel"
+                                placeholder="Phone"
+                                value={member.phone}
+                                onChange={e => handleManualMemberChange(idx, 'phone', e.target.value)}
+                                className="form-control form-control-sm bg-dark text-white border-secondary"
+                              />
+                            </div>
+                            <Button
+                              variant="outline-danger"
+                              size="sm"
+                              className="py-1 px-2"
+                              onClick={() => handleRemoveManualMember(idx)}
+                            >
+                              <i className="bi bi-trash"></i>
+                            </Button>
+                          </div>
+                        ))}
+                        {manualMembers.length === 0 && (
+                          <div className="text-center py-2 text-muted small">
+                            No manual members added. Click "+ Add Row" if you wish to add extra students manually.
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </Col>
             </>
           ) : (

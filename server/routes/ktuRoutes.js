@@ -6,7 +6,8 @@ import {
     getStudentById,
     updateStudentDetails,
     updateStatus,
-    addPayment
+    addPayment,
+    getStudentsByCollege
 } from "../controllers/ktuController.js";
 
 const router = express.Router();
@@ -27,6 +28,7 @@ router.post("/register", registerStudent);
 router.use(protect);
 router.use(requireAdminOrSuperAdmin);
 
+router.get("/by-college", getStudentsByCollege);
 router.get("/registrations", getRegistrations);
 router.get("/registrations/:id", getStudentById);
 router.patch("/registrations/:id", updateStudentDetails);

@@ -5,14 +5,16 @@ import * as z from "zod";
 import { registerStudent } from "../api/ktuApi";
 import { Container, Card, Form, Button, Row, Col, Alert } from "react-bootstrap";
 import PremiumBackground from "../components/PremiumBackground";
+import COLLEGE_LIST from "../constants/colleges";
 
 // Zod Schema
 const schema = z.object({
   name: z.string().min(1, "Name is required"),
+  email: z.string().min(1, "Email is required").email("Please enter a valid email address"),
   department: z.string().min(1, "Department is required"),
   semester: z.string().min(1, "Semester is required"),
   college: z.string().min(1, "College is required"),
-  phone: z.string().regex(/^\d{10}$/, "Mobile No must be exactly 10 digits"),
+  phone: z.string().regex(/^[6-9]\d{9}$/, "Mobile No must be a valid 10-digit number starting with 6-9"),
   technologyPreferred: z.enum([
     "AI & Machine Learning",
     "AI & Robotics",
@@ -32,11 +34,31 @@ const schema = z.object({
   examRegistrationNumber: z.string().min(1, "Exam Registration Number is required"),
 });
 
+const departmentList = [
+  "Computer Science & Engineering",
+  "Information Technology",
+  "Electronics & Communication Engineering",
+  "Electrical & Electronics Engineering",
+  "Mechanical Engineering",
+  "Civil Engineering",
+  "Artificial Intelligence & Data Science",
+  "Master of Computer Applications (MCA)",
+  "BSc Computer Science",
+  "BCA",
+  "B.Com",
+  "Biomedical Engineering",
+  "Automobile Engineering",
+  "Chemical Engineering",
+  "Robotics & Automation",
+  "Other"
+];
+
 const KTURegister = () => {
   const [successData, setSuccessData] = useState(null);
   const [serverError, setServerError] = useState("");
   const [internshipOption, setInternshipOption] = useState("");
   const [showCollegeDropdown, setShowCollegeDropdown] = useState(false);
+  const [showDepartmentDropdown, setShowDepartmentDropdown] = useState(false);
 
   const {
     register,
@@ -50,57 +72,7 @@ const KTURegister = () => {
   });
 
   const collegeValue = watch("college");
-
-  const collegeList = useMemo(() => {
-    const list = [
-      "AWH ENGG KUTTIKKATTOOR", "KMCT ENGG KALLANTHODE", "MANIYOOR ENGG", "UNIVERSITY ENGG", "MDIT ULLIYERI",
-      "VEDAVYASA KARAD", "KMCT WOMENS KALLANTHODE", "GEC CALICUT WESTHILL", "MGM VALANCHERY", "EKC MANJERY",
-      "MEA PERINTHALMANNA", "MES KUTTIPPURAM", "GEC WAYANAD", "GEC IDUKKI", "THEJUS", "IES CHITTILAPPILI",
-      "AXIS", "UNIVERSAL VALLIVATTOM", "MALABAR PALLUR", "JYOTHI CHERUTHURUTHI", "NIRMALA COLLEGE KUNNAPPILLI",
-      "SAHRDAYA KODAKARA", "MET MALA", "FOCUS POOMALA", "ICCS NADIPPARA", "HOLY GRACE THIRUVILLAMALA",
-      "CHRIST IRINGALAKKUDA", "CYRIX", "SCMS KARUKUTTY", "VIDHYA", "NEHRU THRISSUR", "GEC THRISSUR",
-      "ROYAL ENGG", "IMT POTTORE", "SREE ERNAKULATHAPPAN COLLEGE", "GEC KANNUR", "LBS KAZARGOD",
-      "THRIKKARIPUR ENGG", "THALASSERY ENGG", "MIT ANJARAKKANDI", "VIMAL JYOTHI", "NSS PALAKKAD",
-      "GEC PALAKKAD", "AL AMEEN", "AMMINI", "ARYANET", "AHALYA", "JAWAHARLAL COLLEGE", "PRIME COLLEGE",
-      "SREEPATHI PATAMBI", "IHRD KOOTHPARAMBA", "IHRD PINARAY", "IHRD NERUVAMBRAM", "IHRD PATTUVAM",
-      "IHRD MANANTHAVADI", "IHRD CHEEMENI", "IHRD MANJESWARAM", "THALIPARAMB ARTS", "OUR COLLEGE",
-      "FAROOK COLLEGE", "PROVIDENCE COLLEGE", "DEVAGIRI MEDICAL COLLEGE", "SNDP KOLLAM", "SD SABOO VELLANNOOR",
-      "AWH SPECIAL KALLAI", "SALAFI MEPPAYYUR", "MES VADAKARA", "DAYAPURAM MUKKAM", "MET NADAPURAM", "SAFI College","KGPTC","VEDAVYASA COLLEGE KARADPARAMBA",
-      "SN COLLEGE VADAKARA", "BAITHUL IZA NARIKKUNI", "MHES CHERANDATHUR", "JDT VELLIMADUKUNN", "MES MUKKOM",
-      "NATIONAL PULIYAV", "DARUL HUDA NADAPURAM", "SILVER ARTS PERAMBRA", "PEE KEY NALLALAM", "MALABAR MOODADI",
-      "IHRD NADAPURAM", "IHRD MUKKOM", "IHRD THAMARASSERY", "HI-TECH NADAPURAM", "SMI ARTS & SCIENCE CHOMBALA",
-      "GURUDEV KOYILANDI", "CCSIT VADAKARA", "MAPS VADAKARA", "ILAHIYA KOYILANDI", "MES PONNANI",
-      "MARTHOMA CHUNGATHARA", "UNITY MANJERY", "MES KAVEEYAM VALANCHERY", "EMEA KONDOTTY", "SULLAMUSSALAM ARECODE",
-      "AMAL COLLEGE NILAMBUR", "MAJILIS VALANCHERY", "SNDP PERINTHALMANNA", "HM MANJEY", "REGIONAL COLLEGE KUZHIMANNA",
-      "JAMIYA NADAWIYA EDAVANNA", "GRACE VALLEY KADAMPUZHA", "ASSABAH VALAYAMKULAM", "KHIDMATH THIRUNAVAYA",
-      "GEMS PERINTHALMANNA", "SAFA EDAYUR", "IDEAL KUTTIPPURAM", "AL JAMIA PATTIKKAD", "ST MARYS ANGADIPURAM",
-      "BLOSSOM PULIKAL", "NOBLE WOMENS MANJERI", "PRIYADARSHINI MELMURI", "MIC VALLUVAMBRAM", "NASRA THIRURKAD",
-      "ISS PERINTHALMANNA", "TANUR ARTS MALAPPURAM", "SAHYA ARTS WANDOOR", "PANAKKAD POOKOYA THANGAL MEMORIAL VENGARA",
-      "MALABAR, MANUR, CHEGANUR ROAD", "EXTER COLLEGE MANJERI", "MAULANA COLLEGE TIRUR", "FATHIMA ARTS NILAMBUR",
-      "IHRD - MALAPPURAM", "IHRD -EDAPAL", "IHRD - VAZHAKKAD", "IHRD MUTHUVALLUR", "BYK PUTHANATHANI",
-      "KR SREENARAYANA VALANCHERI", "MODEL IHRD PARAPPANANGADI", "MALABAR VENGARA", "NMSM COLLEGE KALPETTA",
-      "ST MARYS BATHERY", "WMO MUTTIL", "DONBOSCO BATHERY", "CM PANAMARAM", "SNDP PULPALLY", "ALPHONSA BATHERY",
-      "IHRD - MEENANGADI", "LIZA KAITHAPPOYIL", "GREEN MOUNT PADINHARATHARA", "GOV VICTORIA COLLEGE ,PALAKKAD",
-      "GOV COLLEGE , CHITTUR", "NSS COLLEGE ,OTTAPPALAM", "GLOBAL", "BHARATH", "MERCY COLLEGE PALAKKAD",
-      "NSS COLLEGE NENMARA", "MES KALADI", "SREEKRISHNAPURAM BTB", "VV COLLEGE KANJIKODE", "THUNCHATH EZHUTHACHAN CLG",
-      "YUVAKSHETHRA INSTITUTE", "MOUNT SEENA COLLEGE OTTAPALAM", "IDEAL CHERPULASSERY", "CHERPULASSERY COLLEGE KARALMANNA",
-      "ASPIRE THRITHALA", "SADANAM KUMARAN MANKARA", "SNES KALLYANI OTTAPPALAM", "NETHAJI MEMORIAL NENMARA",
-      "SREENARAYANA GURU COLLEGE ALATHUR", "KSHM EDATHANATTUKARA", "NAJATH NELLIPPUZHA", "UNIVERSAL COLLEGE MANNARKKAD",
-      "BARATHAMATHA KOZHINJAMPARA", "LEMENT PATAMBI", "LIONS ALATHUR", "IHRD VADAKKANCHERY", "IHRD MALAMBUZHA",
-      "IHRD KOTTAYI", "IHRD ATTAPPADI", "IHRD AVALUR", "SRI ATHUTHAMENON KUTTANELLUR", "ST THOMAS", "ASPIRE PATTAMBI",
-      "VIMALA COLLEGE", "ST MARRYS", "SREEKERALA VARMA", "LITTLE FLOWER GURUVAYOOR", "ST JOSEPH IRINGALAKKUDA",
-      "CHRIST IRINGALAKKUDA", "MES ASMABI VEMBALLOOR", "CARMEL MALA", "MAR DIONYSIUS PAZHANJI", "NAIPUNYA KORATTY",
-      "MOTHER ARTS AND SCIENCE , POOVATHUR", "ICA THOZHIYUR", "ANSAR PERUMBILAV", "DONBOSCO MANNUTHY", "SN NATTIKA",
-      "THRANANELLUR ARTS AND SCIENCE IRINGALAKKUDA", "PARAMEKKAV AYYANTHOLE", "MAR OSTHATHEOUS PERUMBILAV",
-      "ELIMS COLLEGE", "NIRMALA COLLEGE KUNNAPPILLY", "MET KURIVILLASERY MALA", "IHRD NATTIKA", "IHRD KODUNGALLUR",
-      "IHRD CHELAKKARA", "Other"
-    ];
-    return [...rawList].sort((a, b) => {
-      if (a.toLowerCase() === "other") return 1;
-      if (b.toLowerCase() === "other") return -1;
-      return a.localeCompare(b, undefined, { sensitivity: 'base' });
-    });
-  }, []);
+  const collegeList = COLLEGE_LIST;
 
   const filteredColleges = useMemo(() => {
     if (!collegeValue) return collegeList;
@@ -112,6 +84,20 @@ const KTURegister = () => {
   const handleCollegeSelect = (college) => {
     setValue("college", college, { shouldValidate: true });
     setShowCollegeDropdown(false);
+  };
+
+  const departmentValue = watch("department");
+
+  const filteredDepartments = useMemo(() => {
+    if (!departmentValue) return departmentList;
+    return departmentList.filter(dept =>
+      dept.toLowerCase().includes(departmentValue.toLowerCase())
+    );
+  }, [departmentValue]);
+
+  const handleDepartmentSelect = (dept) => {
+    setValue("department", dept, { shouldValidate: true });
+    setShowDepartmentDropdown(false);
   };
 
 
@@ -256,12 +242,13 @@ const KTURegister = () => {
                       {/* Mobile */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-muted">Mobile No</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">Mobile No *</Form.Label>
                           <Form.Control
-                            type="text"
+                            type="tel"
+                            maxLength={10}
                             {...register("phone")}
                             isInvalid={!!errors.phone}
-                            placeholder="10 digit mobile number"
+                            placeholder="10 digit mobile number (e.g. 9876543210)"
                             className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
@@ -270,10 +257,27 @@ const KTURegister = () => {
                         </Form.Group>
                       </Col>
 
+                      {/* Email */}
+                      <Col xs={12} md={6}>
+                        <Form.Group>
+                          <Form.Label className="small fw-semibold text-muted">Email Address *</Form.Label>
+                          <Form.Control
+                            type="email"
+                            {...register("email")}
+                            isInvalid={!!errors.email}
+                            placeholder="e.g. student@gmail.com"
+                            className="premium-input"
+                          />
+                          <Form.Control.Feedback type="invalid">
+                            {errors.email?.message}
+                          </Form.Control.Feedback>
+                        </Form.Group>
+                      </Col>
+
                       {/* College */}
                       <Col xs={12} md={6}>
                         <Form.Group className="position-relative">
-                          <Form.Label className="small fw-semibold text-muted">College</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">College *</Form.Label>
                           <Form.Control
                             type="text"
                             {...(() => {
@@ -290,7 +294,7 @@ const KTURegister = () => {
                             })()}
                             onFocus={() => setShowCollegeDropdown(true)}
                             isInvalid={!!errors.college}
-                            placeholder="Type to search or enter manually..."
+                            placeholder="Type to search or select college..."
                             autoComplete="off"
                             className="premium-input"
                           />
@@ -301,31 +305,44 @@ const KTURegister = () => {
                           {/* College Dropdown */}
                           {showCollegeDropdown && (
                             <div
-                              className="position-absolute w-100 bg-white border border-secondary mt-1 rounded shadow-lg z-3"
+                              className="position-absolute w-100 mt-1 rounded shadow-lg z-3"
                               style={{
-                                maxHeight: '200px',
+                                background: '#0f172a',
+                                border: '1px solid #334155',
+                                maxHeight: '220px',
                                 overflowY: 'auto',
-                                scrollbarWidth: 'none',
-                                msOverflowStyle: 'none',
+                                boxShadow: '0 12px 28px rgba(0,0,0,0.6)'
                               }}
                             >
                               {filteredColleges.length > 0 ? (
                                 filteredColleges.map((college, index) => (
                                   <div
                                     key={index}
-                                    className="dropdown-item text-dark p-2 border-bottom"
-                                    style={{ cursor: 'pointer' }}
+                                    style={{
+                                      cursor: 'pointer',
+                                      padding: '10px 14px',
+                                      color: '#f8fafc',
+                                      fontSize: '0.875rem',
+                                      borderBottom: index < filteredColleges.length - 1 ? '1px solid #1e293b' : 'none',
+                                      transition: 'background 0.15s ease'
+                                    }}
                                     onMouseDown={(e) => e.preventDefault()}
                                     onClick={() => handleCollegeSelect(college)}
-                                    onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
-                                    onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background = '#2563eb';
+                                      e.currentTarget.style.color = '#ffffff';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background = 'transparent';
+                                      e.currentTarget.style.color = '#f8fafc';
+                                    }}
                                   >
                                     {college}
                                   </div>
                                 ))
                               ) : (
-                                <div className="dropdown-item text-muted p-2 text-center bg-light">
-                                  Type to add manually
+                                <div className="p-3 text-center" style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+                                  No matching college. Type to enter manually.
                                 </div>
                               )}
                             </div>
@@ -335,18 +352,77 @@ const KTURegister = () => {
 
                       {/* Department */}
                       <Col xs={12} md={6}>
-                        <Form.Group>
-                          <Form.Label className="small fw-semibold text-muted">Department</Form.Label>
+                        <Form.Group className="position-relative">
+                          <Form.Label className="small fw-semibold text-muted">Department *</Form.Label>
                           <Form.Control
                             type="text"
-                            {...register("department")}
+                            {...(() => {
+                              const { onChange, onBlur, name, ref } = register("department");
+                              return {
+                                onChange,
+                                name,
+                                ref,
+                                onBlur: (e) => {
+                                  onBlur(e);
+                                  setTimeout(() => setShowDepartmentDropdown(false), 200);
+                                }
+                              };
+                            })()}
+                            onFocus={() => setShowDepartmentDropdown(true)}
                             isInvalid={!!errors.department}
-                            placeholder="e.g. Computer Science"
+                            placeholder="Type to search or select department..."
+                            autoComplete="off"
                             className="premium-input"
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.department?.message}
                           </Form.Control.Feedback>
+
+                          {/* Department Dropdown */}
+                          {showDepartmentDropdown && (
+                            <div
+                              className="position-absolute w-100 mt-1 rounded shadow-lg z-3"
+                              style={{
+                                background: '#0f172a',
+                                border: '1px solid #334155',
+                                maxHeight: '220px',
+                                overflowY: 'auto',
+                                boxShadow: '0 12px 28px rgba(0,0,0,0.6)'
+                              }}
+                            >
+                              {filteredDepartments.length > 0 ? (
+                                filteredDepartments.map((dept, index) => (
+                                  <div
+                                    key={index}
+                                    style={{
+                                      cursor: 'pointer',
+                                      padding: '10px 14px',
+                                      color: '#f8fafc',
+                                      fontSize: '0.875rem',
+                                      borderBottom: index < filteredDepartments.length - 1 ? '1px solid #1e293b' : 'none',
+                                      transition: 'background 0.15s ease'
+                                    }}
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => handleDepartmentSelect(dept)}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background = '#2563eb';
+                                      e.currentTarget.style.color = '#ffffff';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background = 'transparent';
+                                      e.currentTarget.style.color = '#f8fafc';
+                                    }}
+                                  >
+                                    {dept}
+                                  </div>
+                                ))
+                              ) : (
+                                <div className="p-3 text-center" style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+                                  No matching department. Type to enter manually.
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </Form.Group>
                       </Col>
 

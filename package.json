@@ -1,0 +1,11 @@
+{
+  "name": "promanage-root",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/verify.js",
+    "check": "node scripts/verify.js",
+    "verify": "node scripts/verify.js"
+  }
+}
