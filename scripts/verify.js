@@ -12,7 +12,7 @@ console.log("🔍 Running Pre-Push Project Verification...");
 console.log("==========================================\n");
 
 // 1. Frontend verification (Vite production build across all modules)
-console.log("📦 1/2 Checking Frontend (Vite Production Build)...");
+console.log("📦 1/3 Checking Frontend (Vite Production Build)...");
 try {
   const loginDir = path.join(rootDir, "login");
   const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -27,7 +27,7 @@ try {
 }
 
 // 2. Backend verification (Node syntax check on all JS files)
-console.log("⚙️  2/2 Checking Backend JS Syntax...");
+console.log("⚙️  2/3 Checking Backend JS Syntax...");
 try {
   const serverDir = path.join(rootDir, "server");
   const directoriesToCheck = [
@@ -36,6 +36,8 @@ try {
     path.join(serverDir, "routes"),
     path.join(serverDir, "models"),
     path.join(serverDir, "middleware"),
+    path.join(serverDir, "services"),
+    path.join(serverDir, "validators"),
     path.join(serverDir, "utils"),
   ];
 
@@ -54,6 +56,21 @@ try {
   console.log(`✅ Backend syntax check PASSED (${checkedCount} files checked)!\n`);
 } catch (error) {
   console.error("\n❌ Backend syntax check FAILED in file:", error.message, "\n");
+  process.exit(1);
+}
+
+// 3. Backend Integration & Security Tests
+console.log("🧪 3/3 Running Backend API & Security Tests...");
+try {
+  const serverDir = path.join(rootDir, "server");
+  execSync(`node --test tests/api.test.js`, {
+    cwd: serverDir,
+    stdio: "inherit",
+    env: { ...process.env, NODE_ENV: "test" },
+  });
+  console.log("✅ Backend API & Security Tests PASSED!\n");
+} catch (error) {
+  console.error("\n❌ Backend API & Security Tests FAILED!\n");
   process.exit(1);
 }
 

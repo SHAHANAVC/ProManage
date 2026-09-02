@@ -42,15 +42,10 @@ export const registerStaff = async (req, res) => {
     //   employeeId = newId.toString().padStart(4, "0");
     // }
 
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-    
     const newStaff = new Staff({
-      
       name,
       email,
-      password: hashedPassword,
+      password,
       address,
       phone,
       dob,
@@ -65,12 +60,22 @@ export const registerStaff = async (req, res) => {
     await newStaff.save();
 
     res.status(201).json({ 
+      success: true,
       message: "Staff registered successfully", 
-      staff: newStaff 
+      staff: {
+        _id: newStaff._id,
+        name: newStaff.name,
+        email: newStaff.email,
+        role: newStaff.role,
+        department: newStaff.department,
+        designation: newStaff.designation,
+        phone: newStaff.phone,
+        status: newStaff.status,
+      } 
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("Staff registration error:", err);
+    res.status(500).json({ success: false, message: err.message || "Server error" });
   }
 };
 
@@ -217,40 +222,34 @@ export const changeStaffPassword = async (req, res) => {
   try {
     const { id } = req.params;
     const { currentPassword, newPassword } = req.body;
-console.log(req.body);
 
     // Validate input
-    if (!currentPassword || !newPassword ) {
+    if (!currentPassword || !newPassword) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
-    
-
-    const staff = await Staff.findById(id);
+    const staff = await Staff.findById(id).select("+password");
     if (!staff) return res.status(404).json({ message: "Staff not found" });
 
     // Prevent normal staff from changing other staff's password
-    // if (req.user.role !== "superAdmin" && req.user.id !== staff._id.toString()) {
-    //   return res.status(403).json({ message: "You are not authorized to change this password" });
-    // }
+    if (req.user && req.user.role !== "superAdmin" && req.user._id?.toString() !== staff._id?.toString()) {
+      return res.status(403).json({ message: "You are not authorized to change this password" });
+    }
 
-    // Verify current password
-    const isMatch = await bcrypt.compare(currentPassword, staff.password);
+    // Verify current password using model method
+    const isMatch = await staff.comparePassword(currentPassword);
     if (!isMatch) {
       return res.status(400).json({ message: "Current password is incorrect" });
     }
 
-    // Hash new password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(newPassword, salt);
-
-    staff.password = hashedPassword;
+    // Set new password (pre-save hook will hash it)
+    staff.password = newPassword;
     await staff.save();
 
-    res.status(200).json({ message: "Password changed successfully" });
+    res.status(200).json({ success: true, message: "Password changed successfully" });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("Change password error:", err);
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };
 

@@ -24,6 +24,16 @@ const clientSchema = new mongoose.Schema({
     type: String, 
     required: true 
   },
+  email: {
+    type: String,
+    trim: true,
+    default: ""
+  },
+  gstNumber: {
+    type: String,
+    trim: true,
+    default: ""
+  },
   companyAddress: { 
     type: String 
   },
@@ -31,6 +41,19 @@ const clientSchema = new mongoose.Schema({
     type: String, 
     enum: ["Ongoing", "Paused", "Dropped", "Completed"], 
     default: "Ongoing" 
+  },
+  billingType: {
+    type: String,
+    enum: ["one_time", "monthly"],
+    default: "one_time"
+  },
+  monthlyAmount: {
+    type: Number,
+    default: 0
+  },
+  billingCycleDay: {
+    type: Number,
+    default: 1
   },
   projectCost: { 
     type: Number, 

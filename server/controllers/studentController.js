@@ -1,242 +1,85 @@
 import Staff from "../models/staff.js";
 import Student from "../models/Student.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
+import { escapeRegex } from "../utils/sanitize.js";
+import { notifySuperAdmins } from "./notificationController.js";
+import {
+  toTitleCase,
+  formatStudentPayload,
+  createStudent as createStudentService,
+} from "../services/studentService.js";
 
-/** Title Case Helper (Capitalize First Letter of Each Word) */
-const toTitleCase = (val) => {
-    if (!val || typeof val !== 'string') return val;
-    return val
-        .trim()
-        .toLowerCase()
-        .replace(/(?:^|\s|-)\S/g, (char) => char.toUpperCase());
-};
-
-const formatStudentPayload = (data) => {
-    if (!data) return data;
-    const formatted = { ...data };
-    if (formatted.name) formatted.name = formatted.name.trim().toUpperCase();
-    if (formatted.examRegistrationNumber) formatted.examRegistrationNumber = formatted.examRegistrationNumber.trim().toUpperCase();
-    if (formatted.projectName) formatted.projectName = toTitleCase(formatted.projectName);
-    if (formatted.college) formatted.college = toTitleCase(formatted.college);
-    if (formatted.department) formatted.department = toTitleCase(formatted.department);
-    if (formatted.qualification) formatted.qualification = toTitleCase(formatted.qualification);
-    if (formatted.leaderName) formatted.leaderName = formatted.leaderName ? formatted.leaderName.trim().toUpperCase() : formatted.leaderName;
-
-    if (Array.isArray(formatted.groupMembers)) {
-        formatted.groupMembers = formatted.groupMembers.map(m => ({
-            ...m,
-            name: m.name ? m.name.trim().toUpperCase() : m.name,
-            regNumber: m.regNumber ? m.regNumber.trim().toUpperCase() : m.regNumber
-        }));
-    }
-    return formatted;
-};
-
-// // 🟢 Create new student (internship or project)
-// export const createStudent = async (req, res) => {
-//   try {
-//     const { institution, category } = req.body;
-// console.log(req.body);
-
-//     // Generate prefix (TRY/NEX)
-//     const prefix = institution === "nexus" ? "NEX" : "TRY";
-
-//     // Find last entry with same prefix
-//     const last = await Student.findOne({ formId: new RegExp(`^${prefix}`) }).sort({ createdAt: -1 });
-//     const nextNumber = last ? parseInt(last.formId.slice(prefix.length), 10) + 1 : 1;
-//     const formId = `${prefix}${String(nextNumber).padStart(4, "0")}`;
-
-//     const newStudent = new Student({ ...req.body, formId });
-//     await newStudent.save();
-
-//     res.status(201).json({
-//       success: true,
-//       message: "Student registered successfully",
-//       data: { formId },
-//     });
-//   } catch (err) {
-//     console.error("❌ Error creating student:", err);
-//     res.status(500).json({ success: false, message: "Server Error" });
-//   }
-// };
-// 🟢 Create new student (internship or project)
-// export const createStudent = async (req, res) => {
-//   try {
-//     const { institution, category } = req.body;
-//     console.log(req.body);
-
-//     // Generate prefix (TRY/NEX)
-//     const prefix = institution === "nexus" ? "NEX" : "TRY";
-
-//     // Get academic year (June to May)
-//     const getAcademicYear = () => {
-//       const now = new Date();
-//       const year = now.getFullYear();
-//       const month = now.getMonth() + 1; // January is 1, December is 12
-
-//       // Academic year: June 2024 to May 2025 = "24"
-//       // Academic year: June 2025 to May 2026 = "25"
-//       if (month >= 6) {
-//         // June to December - use current year
-//         return year.toString().slice(-2);
-//       } else {
-//         // January to May - use previous year
-//         return (year - 1).toString().slice(-2);
-//       }
-//     };
-
-//     const academicYear = getAcademicYear();
-
-//     // Find last entry with same prefix and academic year
-//     const last = await Student.findOne({
-//       formId: new RegExp(`^${prefix}${academicYear}`)
-//     }).sort({ createdAt: -1 });
-
-//     let nextNumber = 1;
-
-//     if (last) {
-//       // Extract the number part from formId (e.g., "TRY24001" -> 1)
-//       const lastNumber = parseInt(last.formId.slice(5), 10); // Skip prefix(3) + year(2)
-//       nextNumber = lastNumber + 1;
-//     }
-
-//     // Format: TRY24001, NEX24001 (3-digit serial)
-//     const formId = `${prefix}${academicYear}${String(nextNumber).padStart(3, "0")}`;
-
-//     const newStudent = new Student({ ...req.body, formId });
-//     await newStudent.save();
-
-//     res.status(201).json({
-//       success: true,
-//       message: "Student registered successfully",
-//       data: { formId },
-//     });
-//   } catch (err) {
-//     console.error("❌ Error creating student:", err);
-//     res.status(500).json({ success: false, message: "Server Error" });
-//   }
-// };
-// 🟢 Create new student (internship or project)
+// 🟢 Create new student (internship or project) with atomic sequence generation
 export const createStudent = async (req, res) => {
-    try {
-        const { institution, category } = req.body;
-        console.log(req.body);
+  try {
+    const savedStudent = await createStudentService(req.body);
 
-        // Generate prefix (TRY/NEX)
-        let prefix = institution === "nexus" ? "NEX" : "TRY";
-        if (category === "academic internship") {
-            prefix = "ACIT";
-        }
+    // Notify SuperAdmins
+    await notifySuperAdmins({
+      title: `New Student Registered: ${savedStudent.name || savedStudent.formId} 🎓`,
+      message: `${req.user?.name || 'Staff'} registered student "${savedStudent.name || ''}" (${savedStudent.formId}) - ${(savedStudent.category || 'internship').toUpperCase()}`,
+      type: "student",
+      link: "/admin/students"
+    });
 
-        // Get academic year (June to May) - NEXT year from June
-        const getAcademicYear = () => {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = now.getMonth() + 1; // January is 1, December is 12
-
-            // Academic year: June 2024 to May 2025 = "25" (NEXT year)
-            // Academic year: June 2025 to May 2026 = "26" (NEXT year)
-            if (month >= 6) {
-                // June to December - use NEXT year
-                return (year + 1).toString().slice(-2);
-            } else {
-                // January to May - use CURRENT year
-                return year.toString().slice(-2);
-            }
-        };
-
-        const academicYear = getAcademicYear();
-        const prefixAndYearLength = prefix.length + academicYear.length;
-
-        // Find all entries with same prefix and academic year to determine maximum sequence number
-        const matchingStudents = await Student.find({
-            formId: new RegExp(`^${prefix}${academicYear}`)
-        });
-
-        let nextNumber = 1;
-        if (matchingStudents.length > 0) {
-            const numbers = matchingStudents.map(s => {
-                const numPart = s.formId.slice(prefixAndYearLength);
-                const match = numPart.match(/\d+$/);
-                if (match) {
-                    // Extract last 3 digits to avoid corrupt repeated digits
-                    const cleanNum = match[0].length > 3 ? match[0].slice(-3) : match[0];
-                    return parseInt(cleanNum, 10);
-                }
-                return 0;
-            }).filter(n => !isNaN(n));
-
-            if (numbers.length > 0) {
-                nextNumber = Math.max(...numbers) + 1;
-            }
-        }
-
-        // Format: TRY26001, NEX26001, ACIT26001 (3-digit serial)
-        const formId = `${prefix}${academicYear}${String(nextNumber).padStart(
-            3,
-            "0"
-        )}`;
-
-        const formattedBody = formatStudentPayload(req.body);
-        const newStudent = new Student({ ...formattedBody, formId });
-        await newStudent.save();
-
-        res.status(201).json({
-            success: true,
-            message: "Student registered successfully",
-            data: { formId },
-        });
-    } catch (err) {
-        console.error("❌ Error creating student:", err);
-        res.status(500).json({ success: false, message: "Server Error" });
-    }
+    res.status(201).json({
+      success: true,
+      message: "Student registered successfully",
+      data: { formId: savedStudent.formId },
+    });
+  } catch (err) {
+    console.error("❌ Error creating student:", err);
+    res.status(500).json({ success: false, message: err.message || "Server Error" });
+  }
 };
+
 export const getStudents = async (req, res) => {
-    try {
-        const { category, institution, search, page, limit } = req.query;
-        const filter = {};
-        if (category) filter.category = category;
-        if (institution) filter.institution = institution;
+  try {
+    const { category, institution, search, page, limit } = req.query;
+    const filter = {};
+    if (category) filter.category = category;
+    if (institution) filter.institution = institution;
 
-        const { role, _id } = req.user || {};
-        if (role === "staff") {
-            filter["assignedStaff.staffId"] = _id;
-        }
+    const { role, _id } = req.user || {};
+    if (role === "staff") {
+      filter["assignedStaff.staffId"] = _id;
+    }
 
-        // Exclude KTU internships from general student list
-        filter.formId = { $not: /^KTU-/ };
+    // Exclude KTU internships from general student list
+    filter.formId = { $not: /^KTU-/ };
 
-        if (search) {
-            filter.$or = [
-                { name: { $regex: search, $options: "i" } },
-                { formId: { $regex: search, $options: "i" } },
-                { college: { $regex: search, $options: "i" } },
-                { phone: { $regex: search, $options: "i" } },
-                { examRegistrationNumber: { $regex: search, $options: "i" } }
-            ];
-        }
+    if (search && search.trim()) {
+      const safeSearch = escapeRegex(search.trim());
+      filter.$or = [
+        { name: { $regex: safeSearch, $options: "i" } },
+        { formId: { $regex: safeSearch, $options: "i" } },
+        { college: { $regex: safeSearch, $options: "i" } },
+        { phone: { $regex: safeSearch, $options: "i" } },
+        { examRegistrationNumber: { $regex: safeSearch, $options: "i" } },
+      ];
+    }
 
-        let query = Student.find(filter)
-            .populate({ path: "assignedStaff.staffId", select: "name email phone phoneNumber role" })
-            .sort({ createdAt: -1 });
+    let query = Student.find(filter)
+      .populate({ path: "assignedStaff.staffId", select: "name email phone phoneNumber role" })
+      .sort({ createdAt: -1 });
 
-        if (page || limit) {
-            const pageNum = parseInt(page, 10) || 1;
-            const limitNum = parseInt(limit, 10) || 10;
-            const skip = (pageNum - 1) * limitNum;
+    if (page || limit) {
+      const pageNum = parseInt(page, 10) || 1;
+      const limitNum = parseInt(limit, 10) || 10;
+      const skip = (pageNum - 1) * limitNum;
 
-            const total = await Student.countDocuments(filter);
-            const students = await query.skip(skip).limit(limitNum).lean();
+      const total = await Student.countDocuments(filter);
+      const students = await query.skip(skip).limit(limitNum).lean();
 
-            return res.status(200).json({
-                success: true,
-                count: students.length,
-                total,
-                totalPages: Math.ceil(total / limitNum),
-                currentPage: pageNum,
-                data: students,
-            });
-        }
+      return res.status(200).json({
+        success: true,
+        count: students.length,
+        total,
+        totalPages: Math.ceil(total / limitNum),
+        currentPage: pageNum,
+        data: students,
+      });
+    }
 
         const students = await query.lean();
 
@@ -493,6 +336,18 @@ export const updateStudent = async (req, res) => {
             { new: true, runValidators: true }
         );
 
+        // Notify SuperAdmins about student edit
+        const changeSummary = changes && changes.length > 0
+            ? changes.map(c => `${c.field}: ${c.oldValue !== undefined ? c.oldValue : 'none'} → ${c.newValue}`).join(", ")
+            : "Details updated";
+
+        await notifySuperAdmins({
+            title: `Student Updated: ${updated.name || updated.formId} 🎓`,
+            message: `${req.user?.name || req.user?.email || 'Staff'} updated student "${updated.name}" (${updated.formId}). Changes: ${changeSummary}`,
+            type: "student",
+            link: "/admin/students"
+        });
+
         res.status(200).json({
             success: true,
             message: "Student updated successfully",
@@ -517,6 +372,14 @@ export const deleteStudent = async (req, res) => {
             return res
                 .status(404)
                 .json({ success: false, message: "Student not found" });
+
+        // Notify SuperAdmins about student deletion
+        await notifySuperAdmins({
+            title: `Student Deleted: ${deleted.name || deleted.formId} 🗑️`,
+            message: `${req.user?.name || req.user?.email || 'Staff'} deleted student "${deleted.name}" (${deleted.formId})`,
+            type: "student",
+            link: "/admin/students"
+        });
 
         res
             .status(200)

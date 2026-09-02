@@ -1,165 +1,37 @@
-// import Payment from "../models/Payment.js";
 import Payment from "../models/Payment.js";
 import Student from "../models/Student.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
-
-
-
- 
+import { recordPaymentTransaction } from "../services/paymentService.js";
+import { notifySuperAdmins } from "./notificationController.js";
 
 export const recordPayment = async (req, res) => {
-  console.log(req.body);
-  
   try {
-    const { id, groupMember, paidAmount, paymentMethod ,staffname,staffemail, discount, discountReason, remarks} = req.body;
+    const { id, paidAmount, paymentMethod } = req.body;
 
     if (!id || !paidAmount || !paymentMethod) {
-      return res.status(400).json({ message: "Missing required fields" });
+      return res.status(400).json({ success: false, message: "Missing required fields" });
     }
 
-    const discountVal = discount ? Number(discount) : 0;
-    if (discountVal > 0 && !discountReason) {
-      return res.status(400).json({ message: "Discount reason is mandatory when discount is applied" });
-    }
+    const result = await recordPaymentTransaction(req.body);
 
-    let fees = 0;
-    let balance = 0;
-    let memberEmail = null;
-    let memberName = null;
-    
-    // 🧩 CASE 1: Client Payments
-    if (req.body.category === 'client') {
-       const client = await import('../models/Client.js').then(m => m.default).catch(e => null);
-       if (!client) return res.status(500).json({ message: "Client model not found" });
-       
-       const clientRecord = await client.findById(id);
-       if (!clientRecord) return res.status(404).json({ message: "Client not found" });
-       
-       memberEmail = clientRecord.phoneNumber; // Or store email if client has it
-       memberName = clientRecord.clientName;
-       
-       const totalPaid = (clientRecord.paymentInfo?.totalPaid || 0) + paidAmount;
-       const totalDiscount = (clientRecord.paymentInfo?.totalDiscount || 0) + discountVal;
-       const clientBalance = Math.max(clientRecord.projectCost - totalPaid - totalDiscount, 0);
-
-       fees = clientRecord.projectCost;
-       balance = clientBalance;
-       
-       // Update Client Payment Info
-       clientRecord.paymentInfo = {
-          totalPaid,
-          totalDiscount,
-          balance: clientBalance,
-          lastPaymentDate: new Date()
-       };
-       await clientRecord.save();
-       
-       // Create Payment record
-       const payment = await Payment.create({
-          category: 'client',
-          institution: 'trycode', // or pass it
-          clientId: clientRecord._id,
-          memberEmail,
-          memberName,
-          paidAmount,
-          paymentMethod,
-          discount: discountVal,
-          discountReason,
-          remarks,
-          staffname,
-          staffemail,
-          fees,
-          balance
-       });
-       
-       return res.status(201).json({
-          message: "Payment recorded successfully",
-          payment,
-          paymentInfo: clientRecord.paymentInfo
-       });
-    }
-
-    // Find registration by formId or groupNo (for non-client payments)
-    const registration = await Student.findOne({
-      $or: [{ formId: id }, { groupNo: id }]
-    });
-    console.log(registration,'------------------------');
-
-    if (!registration) {
-      return res.status(404).json({ message: "Registration not found" });
-    }
-
-    // If project payment and groupMember ID is provided
-    if (registration.category === "project" && groupMember) {
-      const member = registration.groupMembers.find(m => m._id.toString() === groupMember);
-      if (!member) return res.status(404).json({ message: "Group member not found" });
-
-      memberEmail = member.email;
-      memberName = member.name;
-
-      // Use total project fees (not split per member)
-      fees = registration.fees;
-      const totalPaidSoFar = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
-      const totalDiscountSoFar = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
-      balance = Math.max(registration.fees - totalPaidSoFar - totalDiscountSoFar, 0);
-    }
-   // 🧩 CASE 2: Non-project categories (Internship, Academic Internship, KTU, etc.)
-    else if (registration.category !== "project") {
-      memberEmail = registration.email;
-      memberName = registration.name;
-
-      const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
-      const totalDiscount = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
-      const internshipBalance = Math.max(registration.fees - totalPaid - totalDiscount, 0);
-
-      fees = registration.fees;
-      balance = internshipBalance;
-    }
-    // Create Payment record using info from registration/member
-    const payment = await Payment.create({
-      category: registration.category,
-      institution: registration.institution,
-      formId: registration.formId,
-      groupNo: registration.groupNo,
-      memberEmail,
-      memberName,
-      paidAmount,
-      paymentMethod,
-      discount: discountVal,
-      discountReason,
-      remarks,
-      staffname,
-      staffemail,
-      fees,
-      balance
+    const targetDesc = result.payment?.formId || result.payment?.groupNo || req.body.id || 'Client';
+    await notifySuperAdmins({
+      title: `Payment Recorded: ₹${paidAmount} 💰`,
+      message: `${req.user?.name || req.body.staffname || 'Staff'} recorded payment of ₹${paidAmount} (${paymentMethod}) for ${targetDesc}`,
+      type: "payment",
+      link: "/admin/students"
     });
 
-    // Update overall registration payment info
-    const totalPaid = (registration.paymentInfo?.totalPaid || 0) + paidAmount;
-    const totalDiscount = (registration.paymentInfo?.totalDiscount || 0) + discountVal;
-    const regBalance = Math.max(registration.fees - totalPaid - totalDiscount, 0);
-
-    registration.paymentInfo = {
-      totalPaid,
-      totalDiscount,
-      balance: regBalance,
-      lastPaymentDate: new Date()
-    };
-    if (totalPaid + totalDiscount < registration.fees) {
-      registration.paymentStatus = "pending";
-    } else {
-      registration.paymentStatus = "completed";
-    }
-    await registration.save();
     res.status(201).json({
+      success: true,
       message: "Payment recorded successfully",
-      payment,
-      registrationPaymentInfo: registration.paymentInfo,
-      groupMembers: registration.groupMembers
+      payment: result.payment,
+      paymentInfo: result.paymentInfo,
+      registrationPaymentInfo: result.paymentInfo,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: error.message });
+    console.error("Payment recording error:", error);
+    res.status(500).json({ success: false, message: error.message || "Server Error" });
   }
 };
 
@@ -369,7 +241,21 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
       const payments = await Payment.find({ clientId });
       const totalPaid = payments.reduce((sum, p) => sum + (p.paidAmount || 0), 0);
       const totalDiscount = payments.reduce((sum, p) => sum + (p.discount || 0), 0);
-      const balance = Math.max((clientRecord.projectCost || 0) - totalPaid - totalDiscount, 0);
+
+      let balance = 0;
+      if (clientRecord.billingType === "monthly") {
+        const monthlyFee = Number(clientRecord.monthlyAmount) || Number(clientRecord.projectCost) || 0;
+        const startDate = new Date(clientRecord.joiningDate || clientRecord.createdAt || Date.now());
+        const endDate = clientRecord.status === "Completed" && clientRecord.expectedCompletionDate
+          ? new Date(clientRecord.expectedCompletionDate)
+          : new Date();
+        let months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + (endDate.getMonth() - startDate.getMonth()) + 1;
+        if (months < 1) months = 1;
+        const expectedTotal = monthlyFee * months;
+        balance = Math.max(0, expectedTotal - totalPaid - totalDiscount);
+      } else {
+        balance = Math.max(0, (clientRecord.projectCost || 0) - totalPaid - totalDiscount);
+      }
 
       clientRecord.paymentInfo = {
         totalPaid,
@@ -510,6 +396,14 @@ export const updatePayment = async (req, res) => {
       await recalculateTargetPaymentInfo(oldTarget);
     }
 
+    // Notify SuperAdmins about payment update
+    await notifySuperAdmins({
+      title: `Payment Updated: ₹${paidAmount} 💳`,
+      message: `${req.user?.name || 'Staff'} updated payment #${id} (New Amount: ₹${paidAmount}, Method: ${paymentMethod}) for ${payment.formId || payment.groupNo || 'Client'}`,
+      type: "payment",
+      link: "/admin/students"
+    });
+
     return res.status(200).json({
       success: true,
       message: "Payment updated successfully",
@@ -542,9 +436,20 @@ export const deletePayment = async (req, res) => {
       category: payment.category
     };
 
+    const deletedAmount = payment.paidAmount;
+    const targetDesc = payment.formId || payment.groupNo || 'Client';
+
     await Payment.findByIdAndDelete(id);
 
     await recalculateTargetPaymentInfo(targetInfo);
+
+    // Notify SuperAdmins about payment deletion
+    await notifySuperAdmins({
+      title: `Payment Deleted: ₹${deletedAmount} ⚠️`,
+      message: `${req.user?.name || 'Staff'} deleted payment #${id} of ₹${deletedAmount} for ${targetDesc}`,
+      type: "payment",
+      link: "/admin/students"
+    });
 
     return res.status(200).json({
       success: true,

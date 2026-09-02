@@ -6,8 +6,7 @@ import Student from "../models/Student.js";
 import Payment from "../models/Payment.js";
 import Task from "../models/Task.js";
 import nodemailer from "nodemailer";
-
-
+import { escapeRegex } from "../utils/sanitize.js";
 
 export const loginStaff = async (req, res) => {
   try {
@@ -17,14 +16,14 @@ export const loginStaff = async (req, res) => {
       return res.status(400).json({ message: "Email and password required" });
     }
 
-    const staff = await Staff.findOne({ email: { $regex: new RegExp(`^${email}$`, 'i') } });
+    const staff = await Staff.findOne({ email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') } }).select("+password");
     if (!staff) {
-      return res.status(400).json({ message: "Invalid email " });
+      return res.status(400).json({ message: "Invalid email or password" });
     }
 
     const isMatch = await bcrypt.compare(password, staff.password);
     if (!isMatch) {
-      return res.status(400).json({ message: "Invalid password" });
+      return res.status(400).json({ message: "Invalid email or password" });
     }
 
     // Generate tokens
@@ -329,7 +328,7 @@ export const forgotPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: "Email is required" });
     }
 
-    const staff = await Staff.findOne({ email: { $regex: new RegExp(`^${email}$`, 'i') } });
+    const staff = await Staff.findOne({ email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') } });
     if (!staff) {
       return res.status(404).json({ success: false, message: "No registered account found with this email" });
     }
@@ -340,20 +339,18 @@ export const forgotPassword = async (req, res) => {
     staff.resetPasswordExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
     await staff.save();
 
-    console.log(`🔑 [OTP DEBUG] Password reset OTP for ${email} is: ${otp}`);
-
     // Try to send email
     try {
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST || "smtp.gmail.com",
         port: parseInt(process.env.SMTP_PORT || "587"),
-        secure: process.env.SMTP_SECURE === "true", // true for 465, false for other ports
+        secure: process.env.SMTP_SECURE === "true",
         auth: {
           user: process.env.EMAIL_USER,
           pass: process.env.EMAIL_PASS,
         },
-        family: 4, // Force IPv4 to avoid ENETUNREACH on IPv6 in hosting environments like Railway
-        connectionTimeout: 10000, // 10 seconds timeout
+        family: 4,
+        connectionTimeout: 10000,
       });
 
       const mailOptions = {
@@ -380,7 +377,7 @@ export const forgotPassword = async (req, res) => {
         await transporter.sendMail(mailOptions);
       }
     } catch (mailError) {
-      console.error("✉️ Email sending failed, falling back to console debug:", mailError.message);
+      console.error("✉️ Email sending failed:", mailError.message);
     }
 
     res.json({ success: true, message: "Verification code sent to your email" });
@@ -397,7 +394,7 @@ export const verifyOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: "Email and verification code are required" });
     }
 
-    const staff = await Staff.findOne({ email: { $regex: new RegExp(`^${email}$`, 'i') } });
+    const staff = await Staff.findOne({ email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') } }).select("+resetPasswordOTP +resetPasswordExpires");
     if (!staff) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
@@ -424,7 +421,7 @@ export const resetPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: "All fields are required" });
     }
 
-    const staff = await Staff.findOne({ email: { $regex: new RegExp(`^${email}$`, 'i') } });
+    const staff = await Staff.findOne({ email: { $regex: new RegExp(`^${escapeRegex(email)}$`, 'i') } }).select("+resetPasswordOTP +resetPasswordExpires");
     if (!staff) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
@@ -437,9 +434,8 @@ export const resetPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: "Verification code has expired" });
     }
 
-    // Hash the new password
-    const salt = await bcrypt.genSalt(10);
-    staff.password = await bcrypt.hash(newPassword, salt);
+    // Set new password (pre-save hook will hash it automatically)
+    staff.password = newPassword;
 
     // Clear the OTP fields
     staff.resetPasswordOTP = undefined;

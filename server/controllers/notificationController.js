@@ -20,6 +20,28 @@ export const createNotificationInternal = async ({ recipient, title, message, ty
   }
 };
 
+// Helper to broadcast edit/audit notifications to all SuperAdmins
+export const notifySuperAdmins = async ({ title, message, type = 'general', link = '' }) => {
+  try {
+    const superAdmins = await Staff.find({
+      role: { $in: ['superAdmin', 'superadmin'] }
+    }).select('_id email name');
+
+    for (const sa of superAdmins) {
+      await Notification.create({
+        recipient: sa._id,
+        title,
+        message,
+        type,
+        link,
+        isRead: false
+      });
+    }
+  } catch (error) {
+    console.error("Error notifying super admins:", error);
+  }
+};
+
 // @desc    Get user notifications
 // @route   GET /api/notifications
 // @access  Private

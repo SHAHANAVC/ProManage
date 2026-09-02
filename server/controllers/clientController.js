@@ -1,14 +1,32 @@
 import Client from "../models/Client.js";
-import { createNotificationInternal } from "./notificationController.js";
+import { createNotificationInternal, notifySuperAdmins } from "./notificationController.js";
 
 // @desc    Create a new client
 // @route   POST /api/clients
 // @access  Admin, SuperAdmin
 export const createClient = async (req, res) => {
   try {
-    const { clientName, projectName, type, joiningDate, expectedCompletionDate, phoneNumber, companyAddress, assignedTo, projectCost } = req.body;
+    const {
+      clientName,
+      projectName,
+      type,
+      joiningDate,
+      expectedCompletionDate,
+      phoneNumber,
+      email,
+      gstNumber,
+      companyAddress,
+      assignedTo,
+      billingType = "one_time",
+      monthlyAmount = 0,
+      billingCycleDay = 1,
+      projectCost = 0
+    } = req.body;
     
     const assignedStaffIds = Array.isArray(assignedTo) ? assignedTo.filter(Boolean) : (assignedTo ? [assignedTo] : []);
+    const isMonthly = billingType === "monthly";
+    const monthlyVal = Number(monthlyAmount) || Number(projectCost) || 0;
+    const costVal = isMonthly ? monthlyVal : (Number(projectCost) || 0);
 
     const client = new Client({
       clientName,
@@ -17,13 +35,18 @@ export const createClient = async (req, res) => {
       joiningDate,
       expectedCompletionDate,
       phoneNumber,
+      email: email ? email.trim().toLowerCase() : "",
+      gstNumber: gstNumber ? gstNumber.trim().toUpperCase() : "",
       companyAddress,
       assignedTo: assignedStaffIds,
-      projectCost: projectCost ? Number(projectCost) : 0,
+      billingType: isMonthly ? "monthly" : "one_time",
+      monthlyAmount: monthlyVal,
+      billingCycleDay: Number(billingCycleDay) || 1,
+      projectCost: costVal,
       paymentInfo: {
         totalPaid: 0,
         totalDiscount: 0,
-        balance: projectCost ? Number(projectCost) : 0
+        balance: isMonthly ? monthlyVal : costVal
       }
     });
 
@@ -39,6 +62,14 @@ export const createClient = async (req, res) => {
         link: 'clients'
       });
     }
+
+    // Notify SuperAdmins about new client registration
+    await notifySuperAdmins({
+      title: "New Client Registered 🏢",
+      message: `${req.user?.name || 'Staff'} registered new client "${clientName}" (${projectName})${email ? ` - Email: ${email}` : ''}`,
+      type: "client",
+      link: "clients"
+    });
 
     res.status(201).json(createdClient);
   } catch (error) {
@@ -118,8 +149,20 @@ export const updateClient = async (req, res) => {
       client.joiningDate = req.body.joiningDate || client.joiningDate;
       client.expectedCompletionDate = req.body.expectedCompletionDate !== undefined ? req.body.expectedCompletionDate : client.expectedCompletionDate;
       client.phoneNumber = req.body.phoneNumber || client.phoneNumber;
+      client.email = req.body.email !== undefined ? req.body.email.trim().toLowerCase() : client.email;
+      if (req.body.gstNumber !== undefined) client.gstNumber = req.body.gstNumber ? req.body.gstNumber.trim().toUpperCase() : "";
       client.companyAddress = req.body.companyAddress !== undefined ? req.body.companyAddress : client.companyAddress;
       
+      if (req.body.billingType !== undefined) {
+        client.billingType = req.body.billingType === "monthly" ? "monthly" : "one_time";
+      }
+      if (req.body.monthlyAmount !== undefined) {
+        client.monthlyAmount = Number(req.body.monthlyAmount) || 0;
+      }
+      if (req.body.billingCycleDay !== undefined) {
+        client.billingCycleDay = Number(req.body.billingCycleDay) || 1;
+      }
+
       if (req.body.assignedTo !== undefined) {
         const oldStaffIds = (client.assignedTo || []).map(id => typeof id === 'object' && id._id ? id._id.toString() : id.toString());
         const newStaffIds = Array.isArray(req.body.assignedTo) ? req.body.assignedTo.filter(Boolean) : (req.body.assignedTo ? [req.body.assignedTo] : []);
@@ -139,19 +182,33 @@ export const updateClient = async (req, res) => {
         }
       }
       
+      if (req.body.status) client.status = req.body.status;
       if (req.body.projectCost !== undefined) {
         client.projectCost = Number(req.body.projectCost);
-        // Adjust balance if cost changes
-        client.paymentInfo.balance = Math.max(client.projectCost - (client.paymentInfo.totalPaid || 0) - (client.paymentInfo.totalDiscount || 0), 0);
+      }
+
+      // Recalculate client balance
+      const totalPaid = client.paymentInfo?.totalPaid || 0;
+      const totalDiscount = client.paymentInfo?.totalDiscount || 0;
+
+      if (client.billingType === "monthly") {
+        const monthlyFee = Number(client.monthlyAmount) || Number(client.projectCost) || 0;
+        const startDate = new Date(client.joiningDate || client.createdAt || Date.now());
+        const endDate = client.status === "Completed" && client.expectedCompletionDate
+          ? new Date(client.expectedCompletionDate)
+          : new Date();
+        let months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + (endDate.getMonth() - startDate.getMonth()) + 1;
+        if (months < 1) months = 1;
+        const expectedTotal = monthlyFee * months;
+        client.paymentInfo.balance = Math.max(0, expectedTotal - totalPaid - totalDiscount);
+      } else {
+        client.paymentInfo.balance = Math.max(0, (client.projectCost || 0) - totalPaid - totalDiscount);
       }
     }
-    
-    // Only Admin / SuperAdmin can update project status
-    if (req.body.status && ['admin', 'superAdmin'].includes(req.user?.role)) {
-       client.status = req.body.status;
-    }
 
-    if (req.body.note) {
+    if (req.body.notes) {
+      client.notes = req.body.notes;
+    } else if (req.body.note) {
        client.notes.push({
           text: req.body.note,
           addedBy: req.user._id
@@ -159,6 +216,15 @@ export const updateClient = async (req, res) => {
     }
 
     const updatedClient = await client.save();
+
+    // Notify SuperAdmins about client update
+    await notifySuperAdmins({
+      title: "Client Details Updated 🏢",
+      message: `${req.user?.name || 'Staff'} updated details for client "${updatedClient.clientName}" (${updatedClient.projectName})`,
+      type: "client",
+      link: "clients"
+    });
+
     res.json(updatedClient);
   } catch (error) {
     res.status(400).json({ message: "Invalid data", error: error.message });
@@ -176,8 +242,20 @@ export const deleteClient = async (req, res) => {
       return res.status(404).json({ message: "Client not found" });
     }
 
-    await client.deleteOne();
-    res.json({ message: "Client removed" });
+    const clientName = client.clientName;
+    const projectName = client.projectName;
+
+    await Client.findByIdAndDelete(req.params.id);
+
+    // Notify SuperAdmins about client deletion
+    await notifySuperAdmins({
+      title: "Client Deleted 🗑️",
+      message: `${req.user?.name || 'Staff'} deleted client "${clientName}" (${projectName})`,
+      type: "client",
+      link: "clients"
+    });
+
+    res.json({ message: "Client removed successfully" });
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
   }

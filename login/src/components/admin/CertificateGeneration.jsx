@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Container,
   Row,
@@ -10,6 +10,9 @@ import {
   Spinner,
   InputGroup,
   Modal,
+  Badge,
+  Table,
+  Nav
 } from "react-bootstrap";
 import api from "../../api";
 import html2canvas from "html2canvas";
@@ -17,46 +20,119 @@ import jsPDF from "jspdf";
 import { QRCodeCanvas } from "qrcode.react";
 
 function CertificateGeneration() {
-  // State management
+  // Helper to format date as DD/MM/YYYY
+  const getTodayFormatted = () => {
+    const d = new Date();
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
+  // Format date helper from Date / string to readable form (e.g. 18th May 2026)
+  const formatReadableDate = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    const day = date.getDate();
+    const month = date.toLocaleString('default', { month: 'long' });
+    const year = date.getFullYear();
+    const suffix = (day % 10 === 1 && day !== 11) ? 'st' : (day % 10 === 2 && day !== 12) ? 'nd' : (day % 10 === 3 && day !== 13) ? 'rd' : 'th';
+    return `${day}${suffix} ${month} ${year}`;
+  };
+
+  // Navigation tab: 'generate' or 'history'
+  const [activeTab, setActiveTab] = useState("generate");
+
+  // Certificate Template Preset: "fyugp" | "diploma_ktu" | "project" | "normal"
+  const [certTemplate, setCertTemplate] = useState("diploma_ktu");
+
+  // Search and registration state
   const [searchId, setSearchId] = useState("");
   const [formData, setFormData] = useState(null);
   const [groupMembers, setGroupMembers] = useState([]);
-  const [selectedMember, setSelectedMember] = useState("");
+  const [selectedMemberId, setSelectedMemberId] = useState("");
+  const [certMode, setCertMode] = useState("individual"); // "individual" | "group"
+  
+  // Loading & notification states
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [showCertificateModal, setShowCertificateModal] = useState(false);
-  const [theme, setTheme] = useState("nexus");
   const [searchAttempted, setSearchAttempted] = useState(false);
-  
-  // Manual input states
+  const [showCertificateModal, setShowCertificateModal] = useState(false);
+  const [isSavingCert, setIsSavingCert] = useState(false);
+
+  // Certificate customization fields
+  const [customIssueDate, setCustomIssueDate] = useState(getTodayFormatted());
   const [manualStudentName, setManualStudentName] = useState("");
   const [manualRegNumber, setManualRegNumber] = useState("");
+  const [manualCollege, setManualCollege] = useState("");
   const [manualDepartment, setManualDepartment] = useState("");
+  const [projectTitle, setProjectTitle] = useState("");
+  const [programTitle, setProgramTitle] = useState("INTERNSHIP TRAINING");
+  const [techCourse, setTechCourse] = useState("");
+  const [periodText, setPeriodText] = useState("");
+  const [manualDuration, setManualDuration] = useState("60 Hours");
   const [manualGender, setManualGender] = useState("male");
-  const [manualDuration, setManualDuration] = useState("");
+  const [signatoryName, setSignatoryName] = useState("NIKHIL P");
+  const [signatoryRole, setSignatoryRole] = useState("Technical Head");
+  const [theme, setTheme] = useState("trycode");
+  const [generatedCertId, setGeneratedCertId] = useState("");
 
-  // Reset form function
+  // History state
+  const [certificateHistory, setCertificateHistory] = useState([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyInstitution, setHistoryInstitution] = useState("all");
+
+  // Reset generator form
   const resetForm = () => {
     setSearchId("");
     setFormData(null);
     setGroupMembers([]);
-    setSelectedMember("");
+    setSelectedMemberId("");
+    setCertMode("individual");
+    setCertTemplate("diploma_ktu");
     setSearchAttempted(false);
     setError("");
     setSuccess("");
+    setCustomIssueDate(getTodayFormatted());
     setManualStudentName("");
     setManualRegNumber("");
+    setManualCollege("");
     setManualDepartment("");
+    setProjectTitle("");
+    setProgramTitle("INTERNSHIP TRAINING");
+    setTechCourse("");
+    setPeriodText("");
+    setManualDuration("60 Hours");
     setManualGender("male");
-    setManualDuration("");
+    setSignatoryName("NIKHIL P");
+    setSignatoryRole("Technical Head");
+    setGeneratedCertId("");
   };
 
-  // Helper when selecting a group member for project registrations
+  // Helper to format group members string: "Student1 (RegNo), Student2 (RegNo)..."
+  const getFormattedGroupNames = useCallback((members) => {
+    if (!members || members.length === 0) return "";
+    return members
+      .map(m => {
+        const name = (m.name || "").trim();
+        const reg = (m.regNumber || m.registrationNumber || "").trim();
+        if (name && reg) return `${name} (${reg})`;
+        if (name) return name;
+        if (reg) return `(${reg})`;
+        return "";
+      })
+      .filter(Boolean)
+      .join(", ");
+  }, []);
+
+  // Update member selection in Individual mode
   const handleMemberSelect = (memberId, membersList = groupMembers) => {
-    setSelectedMember(memberId);
+    setSelectedMemberId(memberId);
     const member = membersList.find(
-      m => m._id === memberId || m.regNumber === memberId || m.name === memberId
+      m => String(m._id) === String(memberId) || m.regNumber === memberId || m.name === memberId
     );
     if (member) {
       setManualStudentName(member.name || "");
@@ -67,12 +143,53 @@ function CertificateGeneration() {
     }
   };
 
-  // Handle ID search
+  // Switch between Individual and Group certificate modes
+  const handleModeChange = (mode) => {
+    setCertMode(mode);
+    if (mode === "group") {
+      const groupStr = getFormattedGroupNames(groupMembers);
+      setManualStudentName(groupStr || formData?.name || "");
+      setManualRegNumber("");
+    } else {
+      if (groupMembers.length > 0) {
+        const first = groupMembers[0];
+        handleMemberSelect(first._id || first.regNumber || first.name, groupMembers);
+      } else {
+        setManualStudentName(formData?.name || formData?.studentName || "");
+        setManualRegNumber(formData?.regNumber || formData?.examRegistrationNumber || "");
+      }
+    }
+  };
+
+  // Apply a template preset
+  const applyTemplatePreset = (presetKey, currentForm = formData) => {
+    setCertTemplate(presetKey);
+
+    if (presetKey === "project") {
+      setProgramTitle("INTERNSHIP AND ACADEMIC PROJECT");
+      setProjectTitle(currentForm?.projectName || projectTitle || "");
+      setSignatoryRole("Project Manager");
+      setSignatoryName("NIKHIL P");
+    } else if (presetKey === "fyugp") {
+      setProgramTitle("FYUGP Internship Training");
+      setSignatoryRole("Technical Head");
+      setSignatoryName("Nikhil P");
+    } else if (presetKey === "diploma_ktu") {
+      setProgramTitle("INTERNSHIP TRAINING");
+      setSignatoryRole("Technical Head");
+      setSignatoryName("NIKHIL P");
+    } else if (presetKey === "normal") {
+      setProgramTitle("INTERNSHIP");
+      setSignatoryRole("Technical Head");
+      setSignatoryName("NIKHIL P");
+    }
+  };
+
+  // Search Form ID / Phone
   const handleSearch = async () => {
     setSearchAttempted(true);
-    
     if (!searchId.trim()) {
-      alert("Please enter an ID to search");
+      setError("Please enter a valid Form ID or Phone to search");
       return;
     }
 
@@ -81,186 +198,166 @@ function CertificateGeneration() {
     setSuccess("");
 
     try {
-      console.log("Searching for ID:", searchId);
       const response = await api.get(`/registrations/names?id=${searchId.trim()}`);
-      
       const data = response.data.data;
 
       if (!data || data.length === 0) {
-        alert("No data found for this ID");
+        setError(`No registration found for "${searchId.trim()}". Please check the ID.`);
+        setFormData(null);
+        setGroupMembers([]);
         setLoading(false);
         return;
       }
 
       const form = data[0];
-      console.log("Form Data received:", form);
       setFormData(form);
 
-      // Pre-fill manual fields from fetched registration data
-      setManualStudentName(form.name || form.studentName || "");
-      setManualRegNumber(form.regNumber || form.examRegistrationNumber || "");
-      setManualDepartment(form.category === "internship" ? "" : (form.department || ""));
-      setManualGender(form.gender || "male");
-      setManualDuration(form.preferredDuration || form.duration || "");
-
-      // Set group members for project registrations
-      if (form.category === "project" && form.groupMembers && form.groupMembers.length > 0) {
-        const members = form.groupMembers.map(member => ({
-          ...member,
-          phone: member.phone || "",
-          _id: member._id || member.id || Math.random().toString(),
-          regNumber: member.regNumber || member.registrationNumber || "",
-          name: member.name || ""
-        }));
-        setGroupMembers(members);
-        
-        // Default select first group member
-        if (members.length > 0) {
-          const firstMember = members[0];
-          const memberId = firstMember._id || firstMember.regNumber || firstMember.name;
-          handleMemberSelect(memberId, members);
-        }
+      // Auto-set theme based on institution
+      if (form.institution === "nexus") {
+        setTheme("nexus");
       } else {
-        setGroupMembers([]);
-        setSelectedMember("");
-        if (form.category === "academic internship") {
-          setManualStudentName("");
-          setManualRegNumber("");
-        }
+        setTheme("trycode");
       }
 
+      setManualCollege(form.college || "");
+      setManualDepartment(form.department || "");
+      setTechCourse(form.technology || form.course || form.technologyPreferred || "");
+      setProjectTitle(form.projectName || "");
+      setManualDuration(form.preferredDuration || form.duration || "60 Hours");
+      setManualGender(form.gender || "male");
+
+      // Auto-detect template preset
+      if (form.category === "project" || form.projectName) {
+        applyTemplatePreset("project", form);
+      } else if (form.internshipOption === "FYUG") {
+        applyTemplatePreset("fyugp", form);
+      } else if (form.category === "academic internship" || ["Diploma", "KTU", "B.Tech"].includes(form.internshipOption)) {
+        applyTemplatePreset("diploma_ktu", form);
+      } else {
+        applyTemplatePreset("normal", form);
+      }
+
+      // Format Period Text
+      if (form.dateOfJoining) {
+        const startStr = formatReadableDate(form.dateOfJoining);
+        setPeriodText(startStr);
+      }
+
+      // Group members handling
+      let members = [];
+      if (form.groupMembers && form.groupMembers.length > 0) {
+        members = form.groupMembers.map((m, idx) => ({
+          ...m,
+          _id: m._id || `mem-${idx}`,
+          name: m.name || "",
+          regNumber: m.regNumber || m.registrationNumber || "",
+          phone: m.phone || "",
+          department: m.department || form.department || ""
+        }));
+      } else if (form.name || form.studentName) {
+        members = [{
+          _id: form._id || "single-mem",
+          name: form.name || form.studentName || "",
+          regNumber: form.regNumber || form.examRegistrationNumber || "",
+          phone: form.phone || "",
+          department: form.department || ""
+        }];
+      }
+
+      setGroupMembers(members);
+
+      if (members.length > 1) {
+        if (form.category === "project") {
+          setCertMode("group");
+          setManualStudentName(getFormattedGroupNames(members));
+          setManualRegNumber("");
+        } else {
+          setCertMode("individual");
+          const first = members[0];
+          setSelectedMemberId(first._id);
+          setManualStudentName(first.name);
+          setManualRegNumber(first.regNumber);
+        }
+      } else {
+        setCertMode("individual");
+        setSelectedMemberId(members[0]?._id || "");
+        setManualStudentName(form.name || form.studentName || "");
+        setManualRegNumber(form.regNumber || form.examRegistrationNumber || "");
+      }
+
+      setSuccess(`Registration found for ${form.formId} (${form.category.toUpperCase()})`);
     } catch (err) {
       console.error("Search error:", err);
-      alert(err.response?.data?.message || "Failed to fetch data. Please check the ID and try again.");
+      setError(err.response?.data?.message || "Failed to fetch data. Please check the ID and try again.");
+      setFormData(null);
     } finally {
       setLoading(false);
     }
   };
 
-  // Get current selected member data
-  const getSelectedMemberData = () => {
-    if (formData?.category === "project" && selectedMember) {
-      return groupMembers.find(member => 
-        member._id === selectedMember || 
-        member.regNumber === selectedMember ||
-        member.name === selectedMember
-      ) || null;
-    }
-    return null;
-  };
-
-  // Generate certificate data object from form data & inputs
-  const generateCertificateData = () => {
-    if (!formData) return null;
-
-    const memberData = getSelectedMemberData();
+  // Generate unique Certificate ID
+  const computeCertificateId = useCallback(() => {
+    if (!formData?.formId) return `CERT-${Date.now().toString(36).toUpperCase()}`;
     
-    // Extract student name
-    const name = manualStudentName.trim() || 
-                memberData?.name || 
-                formData.name || 
-                formData.studentName || 
-                "";
+    if (certMode === "group") {
+      return `CERT-${formData.formId.toUpperCase()}-GRP`;
+    }
 
-    // Extract registration number
-    const regno = manualRegNumber.trim() ||
-                 memberData?.regNumber || 
-                 memberData?.registrationNumber ||
-                 formData.regNumber || 
-                 "";
+    let memberIndex = 1;
+    if (groupMembers.length > 0) {
+      const idx = groupMembers.findIndex(m => String(m._id) === String(selectedMemberId));
+      if (idx !== -1) memberIndex = idx + 1;
+    }
+    return `CERT-${formData.formId.toUpperCase()}-${String(memberIndex).padStart(3, "0")}`;
+  }, [formData, certMode, groupMembers, selectedMemberId]);
 
-    // Extract college (omit for normal internship)
-    const college = formData.category === "internship" ? "" : (formData.college || "");
-
-    // Extract department (omit for normal internship)
-    const department = formData.category === "internship" 
-      ? "" 
-      : (manualDepartment.trim() || memberData?.department || formData.department || "");
-
-    // Extract gender
-    const gender = manualGender || "male";
-
-    // Extract type/category
-    const type = formData.category || "";
-
-    // Extract technology / course title
-    const techTitle = formData.projectName || 
-                     formData.technology || 
-                     formData.course || 
-                     "";
-
-    // Extract duration
-    const duration = manualDuration.trim() || 
-                    formData.preferredDuration || 
-                    formData.duration || 
-                    "the program duration";
-
-    return {
-      name: name,
-      regno: regno,
-      college: college,
-      department: department,
-      gender: gender,
-      type: type,
-      techTitle: techTitle,
-      duration: duration,
-      startDate: formData.dateOfJoining || "",
-      endDate: "",
-      institution: formData.institution || "nexus"
-    };
-  };
-
-  // Generate certificate modal trigger
-  const handleGenerateCertificate = () => {
+  // Save certificate to DB and trigger preview modal
+  const handleGenerateCertificate = async () => {
     if (!formData) {
-      alert("Please search and select a valid ID first");
+      setError("Please search and select a valid registration first");
       return;
     }
 
-    const category = formData.category;
-
-    if (category === "project" && !selectedMember) {
-      alert("Please select a group member for certificate generation");
-      return;
-    }
-
-    const certificateData = generateCertificateData();
-
-    // Student Name check
-    if (!certificateData || !certificateData.name.trim()) {
+    if (!manualStudentName.trim()) {
       alert("Please enter Student Name");
       return;
     }
 
-    // Registration Number check for Project & Academic Internship
-    if ((category === "project" || category === "academic internship") && !certificateData.regno.trim()) {
-      alert("Please enter Registration Number for the student");
-      return;
-    }
+    const uniqueId = computeCertificateId();
+    setGeneratedCertId(uniqueId);
 
-    // Department check for Project & Academic Internship (NOT required for Internship)
-    if ((category === "project" || category === "academic internship") && !certificateData.department.trim()) {
-      alert("Please enter Department for the student");
-      return;
+    // Save to Database
+    setIsSavingCert(true);
+    try {
+      await api.post("/certificates/generate", {
+        studentId: formData._id,
+        formId: formData.formId,
+        category: formData.category,
+        certificateType: certMode,
+        studentName: manualStudentName.trim(),
+        regNumber: certMode === "individual" ? manualRegNumber.trim() : "",
+        gender: manualGender,
+        department: manualDepartment || formData.department || "",
+        duration: manualDuration.trim(),
+        theme: theme,
+        institution: formData.institution || "trycode",
+        certificateId: uniqueId
+      });
+      setSuccess(`Certificate ${uniqueId} recorded in database!`);
+    } catch (err) {
+      console.warn("Could not record certificate in DB:", err);
+    } finally {
+      setIsSavingCert(false);
+      setShowCertificateModal(true);
     }
-
-    // Duration check for all
-    if (!certificateData.duration.trim()) {
-      alert("Please enter Duration (e.g., 3 months, 6 weeks)");
-      return;
-    }
-
-    setShowCertificateModal(true);
-    setSuccess("Certificate preview generated successfully!");
   };
 
-  // Download certificate as PDF
+  // Download PDF
   const handleDownloadCertificate = async (withBackground = true) => {
     const element = document.getElementById("certificate-preview");
     if (!element) return;
 
     const bgImage = element.querySelector(".bg-image");
-
     if (bgImage) {
       bgImage.style.display = withBackground ? "block" : "none";
       if (!bgImage.complete) {
@@ -277,14 +374,11 @@ function CertificateGeneration() {
 
       const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF("portrait", "px", [635, 898]);
-
       pdf.addImage(imgData, "PNG", 0, 0, 635, 898);
 
-      const certData = generateCertificateData();
-      const namePart = (certData?.name || "student").trim().replace(/\s+/g, "_");
-      const regPart = (certData?.regno || "").trim().replace(/\s+/g, "_") || "no_reg";
-
-      pdf.save(`${namePart}_${regPart}_certificate.pdf`);
+      const namePart = manualStudentName.trim().slice(0, 20).replace(/[^a-zA-Z0-9]/g, "_");
+      const certIdPart = generatedCertId.replace(/[^a-zA-Z0-9]/g, "_");
+      pdf.save(`${namePart}_${certIdPart}_certificate.pdf`);
     } catch (err) {
       console.error("PDF generation failed", err);
       setError("Error generating PDF certificate");
@@ -293,390 +387,705 @@ function CertificateGeneration() {
     }
   };
 
-  // Format date for display
-  const formatDate = (dateString) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-GB").replace(/\//g, ".");
-  };
-
-  // Generate unique QR code ID: FormID/MemberNum
-  const generateUniqueNumber = () => {
-    if (!formData?.formId) return generateSerialNumber();
-    
-    let memberIndex = 1;
-    if (formData.category === "project" && groupMembers.length > 0) {
-      const idx = groupMembers.findIndex(m => 
-        m._id === selectedMember || 
-        m.regNumber === selectedMember || 
-        m.name === selectedMember
-      );
-      if (idx !== -1) memberIndex = idx + 1;
+  // Fetch certificate history
+  const fetchHistory = useCallback(async () => {
+    setIsLoadingHistory(true);
+    try {
+      const params = {};
+      if (historySearch.trim()) params.search = historySearch.trim();
+      if (historyInstitution !== "all") params.institution = historyInstitution;
+      
+      const res = await api.get("/certificates/history", { params });
+      if (res.data?.success) {
+        setCertificateHistory(res.data.data || []);
+      }
+    } catch (err) {
+      console.error("Error fetching certificate history:", err);
+    } finally {
+      setIsLoadingHistory(false);
     }
-    
-    return `${formData.formId}/${String(memberIndex).padStart(3, "0")}`;
-  };
+  }, [historySearch, historyInstitution]);
 
-  const generateSerialNumber = () => {
-    const timestamp = Date.now().toString(36).toUpperCase();
-    const random = Math.random().toString(36).substr(2, 5).toUpperCase();
-    return `CERT-${timestamp}-${random}`;
-  };
+  useEffect(() => {
+    if (activeTab === "history") {
+      fetchHistory();
+    }
+  }, [activeTab, fetchHistory]);
 
-  const certificateData = generateCertificateData();
-  const salutation = certificateData?.gender === "male" ? "Mr." : "Mrs.";
-  const pronoun = certificateData?.gender === "male" ? "he" : "she";
+  // QR Code Value: Certificate ID | Form ID | Year
+  const qrCodeValue = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const certId = generatedCertId || computeCertificateId();
+    const fId = formData?.formId || searchId || "N/A";
+    return `Certificate ID: ${certId}\nForm ID: ${fId}\nYear: ${currentYear}`;
+  }, [generatedCertId, computeCertificateId, formData, searchId]);
 
-  const isProject = formData?.category === "project";
-  const isAcademic = formData?.category === "academic internship";
-  const isInternship = formData?.category === "internship";
+  const pronoun = manualGender === "male" ? "he" : "she";
+  const possessive = manualGender === "male" ? "his" : "her";
+  const objective = manualGender === "male" ? "him" : "her";
 
   return (
-    <Container fluid className="px-3 px-md-4 px-lg-5 py-3">
-      <Row>
-        <Col className="mx-auto">
-          <Card className="custom-card bg-dark text-white border-secondary">
-            <Card.Header className="text-center bg-secondary bg-opacity-25 border-secondary py-3">
-              <h4 className="mb-0 fw-bold">Certificate Generation</h4>
-            </Card.Header>
-            <Card.Body className="p-3 p-md-4">
-              {/* Search Section */}
-              <Row className="mb-4">
-                <Col md={8} lg={6}>
-                  <Form.Group>
-                    <Form.Label className="labels fw-bold">Search by Form ID / Phone</Form.Label>
-                    <InputGroup>
-                      <Form.Control
-                        type="text"
-                        placeholder="Enter Project, Internship, or Academic ID (e.g. TRY27001)"
-                        value={searchId}
-                        onChange={(e) => setSearchId(e.target.value.toUpperCase())}
-                        onKeyPress={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleSearch();
-                          }
-                        }}
-                        className="custom-input bg-dark text-white border-secondary"
-                        disabled={loading}
-                      />
+    <Container fluid className="px-2 px-md-4 py-3">
+      {/* Top Header & Tab Navigation */}
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4 pb-2 border-bottom border-secondary">
+        <div>
+          <h4 className="fw-bold text-white mb-1 d-flex align-items-center gap-2">
+            <i className="bi bi-award-fill text-warning"></i>
+            Certificate Generation & History
+          </h4>
+          <p className="text-light opacity-75 small mb-0">
+            Generate certificates for FYUGP, Diploma & KTU, Projects, and Internships with dynamic templates and custom dates.
+          </p>
+        </div>
+
+        <Nav variant="pills" className="bg-dark p-1 rounded-3 border border-secondary">
+          <Nav.Item>
+            <Nav.Link
+              active={activeTab === "generate"}
+              onClick={() => setActiveTab("generate")}
+              className={`py-1 px-3 ${activeTab === "generate" ? "bg-primary text-white" : "text-light"}`}
+              style={{ fontSize: "0.85rem", cursor: "pointer" }}
+            >
+              <i className="bi bi-file-earmark-plus me-1"></i> Generate Certificate
+            </Nav.Link>
+          </Nav.Item>
+          <Nav.Item>
+            <Nav.Link
+              active={activeTab === "history"}
+              onClick={() => setActiveTab("history")}
+              className={`py-1 px-3 ${activeTab === "history" ? "bg-primary text-white" : "text-light"}`}
+              style={{ fontSize: "0.85rem", cursor: "pointer" }}
+            >
+              <i className="bi bi-clock-history me-1"></i> Issuance History
+            </Nav.Link>
+          </Nav.Item>
+        </Nav>
+      </div>
+
+      {/* GENERATE TAB */}
+      {activeTab === "generate" && (
+        <Card className="custom-card bg-dark text-white border-secondary mb-4">
+          <Card.Body className="p-3 p-md-4">
+            {/* Search Bar */}
+            <Row className="mb-4">
+              <Col md={8} lg={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold">Search Form ID / Phone</Form.Label>
+                  <InputGroup>
+                    <Form.Control
+                      type="text"
+                      placeholder="Enter ID (e.g. TRY26001, NEX26001, phone)..."
+                      value={searchId}
+                      onChange={(e) => setSearchId(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleSearch();
+                        }
+                      }}
+                      className="custom-input bg-dark text-white border-secondary"
+                      disabled={loading}
+                    />
+                    <Button
+                      variant="primary"
+                      onClick={handleSearch}
+                      disabled={loading || !searchId.trim()}
+                    >
+                      {loading ? (
+                        <Spinner animation="border" size="sm" variant="light" />
+                      ) : (
+                        <>
+                          <i className="bi bi-search me-1"></i> Search
+                        </>
+                      )}
+                    </Button>
+                  </InputGroup>
+                </Form.Group>
+              </Col>
+            </Row>
+
+            {/* Error / Success Alerts */}
+            {error && <Alert variant="danger" onClose={() => setError("")} dismissible>{error}</Alert>}
+            {success && <Alert variant="success" onClose={() => setSuccess("")} dismissible>{success}</Alert>}
+
+            {/* Registration Details Found */}
+            {formData && (
+              <>
+                {/* Certificate Template Switcher Pills */}
+                <Card className="bg-dark text-light border-secondary mb-4" style={{ background: "rgba(30, 41, 59, 0.5)" }}>
+                  <Card.Header className="bg-secondary bg-opacity-25 border-secondary py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h6 className="mb-0 text-info fw-bold d-flex align-items-center gap-2">
+                      <i className="bi bi-file-earmark-text-fill"></i>
+                      Select Certificate Format Template
+                    </h6>
+                    <Badge bg="primary" className="text-uppercase">{formData.category}</Badge>
+                  </Card.Header>
+                  <Card.Body className="p-3">
+                    <div className="d-flex flex-wrap gap-2">
                       <Button
-                        variant="primary"
-                        onClick={handleSearch}
-                        disabled={loading || !searchId.trim()}
+                        variant={certTemplate === "diploma_ktu" ? "info" : "outline-secondary"}
+                        size="sm"
+                        className={certTemplate === "diploma_ktu" ? "text-dark fw-bold" : "text-light"}
+                        onClick={() => applyTemplatePreset("diploma_ktu")}
                       >
-                        {loading ? (
-                          <Spinner animation="border" size="sm" variant="light" />
-                        ) : (
-                          <>
-                            <i className="bi bi-search me-1"></i> Search
-                          </>
-                        )}
+                        <i className="bi bi-mortarboard me-1"></i> Diploma & KTU Internship
                       </Button>
-                    </InputGroup>
-                    <Form.Text className="text-light opacity-75">
-                      Enter any valid registration ID to load student data
-                    </Form.Text>
-                  </Form.Group>
-                </Col>
-              </Row>
+                      <Button
+                        variant={certTemplate === "project" ? "warning" : "outline-secondary"}
+                        size="sm"
+                        className={certTemplate === "project" ? "text-dark fw-bold" : "text-light"}
+                        onClick={() => applyTemplatePreset("project")}
+                      >
+                        <i className="bi bi-kanban me-1"></i> Academic Project / Project
+                      </Button>
+                      <Button
+                        variant={certTemplate === "fyugp" ? "success" : "outline-secondary"}
+                        size="sm"
+                        className={certTemplate === "fyugp" ? "text-white fw-bold" : "text-light"}
+                        onClick={() => applyTemplatePreset("fyugp")}
+                      >
+                        <i className="bi bi-book me-1"></i> FYUGP Internship Training
+                      </Button>
+                      <Button
+                        variant={certTemplate === "normal" ? "primary" : "outline-secondary"}
+                        size="sm"
+                        className={certTemplate === "normal" ? "text-white fw-bold" : "text-light"}
+                        onClick={() => applyTemplatePreset("normal")}
+                      >
+                        <i className="bi bi-briefcase me-1"></i> Normal Internship
+                      </Button>
+                    </div>
+                  </Card.Body>
+                </Card>
 
-              {/* Show form data when found */}
-              {formData && (
-                <>
-                  {/* Registration Information Summary */}
-                  <Row className="mb-4">
-                    <Col>
-                      <Card className="bg-dark text-light border-secondary">
-                        <Card.Header className="bg-secondary bg-opacity-25 border-secondary d-flex justify-content-between align-items-center">
-                          <h6 className="mb-0 text-info fw-bold">
-                            Registration Details ({formData.category.toUpperCase()})
-                          </h6>
-                          <span className="badge bg-primary text-uppercase">{formData.category}</span>
-                        </Card.Header>
-                        <Card.Body>
-                          <Row>
-                            <Col md={6}>
-                              <p className="mb-2"><strong>Form ID:</strong> {formData.formId}</p>
-                              {!isInternship && (
-                                <p className="mb-2"><strong>College:</strong> {formData.college || "N/A"}</p>
-                              )}
-                              <p className="mb-2"><strong>Institution:</strong> {formData.institution === "trycode" ? "TryCode" : "Nexus"}</p>
-                            </Col>
-                            <Col md={6}>
-                              <p className="mb-2"><strong>Technology / Course:</strong> {formData.projectName || formData.technology || formData.course || "N/A"}</p>
-                              <p className="mb-2"><strong>Duration:</strong> {formData.preferredDuration || formData.duration || "N/A"}</p>
-                              {!isInternship && (
-                                <p className="mb-2"><strong>Department:</strong> {formData.department || "N/A"}</p>
-                              )}
-                            </Col>
-                          </Row>
-                        </Card.Body>
-                      </Card>
-                    </Col>
-                  </Row>
+                {/* Group Members Section */}
+                {groupMembers.length > 0 && (
+                  <Card className="bg-dark text-light border-secondary mb-4">
+                    <Card.Header className="bg-secondary bg-opacity-25 border-secondary d-flex justify-content-between align-items-center py-2">
+                      <h6 className="mb-0 text-warning fw-bold d-flex align-items-center gap-2">
+                        <i className="bi bi-people-fill"></i>
+                        Group / Batch Members ({groupMembers.length})
+                      </h6>
+                      
+                      {/* Certificate Mode Selector */}
+                      <div className="d-flex align-items-center gap-2">
+                        <span className="small text-light opacity-75 d-none d-sm-inline">Certificate Type:</span>
+                        <div className="btn-group btn-group-sm" role="group">
+                          <button
+                            type="button"
+                            className={`btn ${certMode === "individual" ? "btn-primary" : "btn-outline-secondary text-white"}`}
+                            onClick={() => handleModeChange("individual")}
+                          >
+                            <i className="bi bi-person-fill me-1"></i> Individual
+                          </button>
+                          <button
+                            type="button"
+                            className={`btn ${certMode === "group" ? "btn-success" : "btn-outline-secondary text-white"}`}
+                            onClick={() => handleModeChange("group")}
+                          >
+                            <i className="bi bi-people-fill me-1"></i> Group Certificate
+                          </button>
+                        </div>
+                      </div>
+                    </Card.Header>
+                    <Card.Body className="p-2 p-md-3">
+                      {certMode === "group" ? (
+                        <Alert variant="success" className="bg-dark text-success border-success mb-3 py-2 small">
+                          <i className="bi bi-check-circle-fill me-2"></i>
+                          <strong>Group Certificate:</strong> Single certificate listing all <strong>{groupMembers.length}</strong> group members: <em>{manualStudentName}</em>
+                        </Alert>
+                      ) : (
+                        <p className="small text-light opacity-75 mb-2">
+                          Select a member from the list below to generate their individual certificate:
+                        </p>
+                      )}
 
-                  {/* Note for Academic Internship */}
-                  {isAcademic && (
-                    <Alert variant="info" className="mb-4 bg-dark text-info border-info">
-                      <i className="bi bi-info-circle-fill me-2"></i>
-                      <strong>Academic Internship Registration:</strong> Details (College, Technology, Department, Duration) have been loaded. Please enter the student's <strong>Name</strong> and <strong>Registration Number</strong> below to generate their certificate.
-                    </Alert>
-                  )}
+                      <div className="table-responsive rounded border border-secondary border-opacity-50">
+                        <Table hover variant="dark" className="align-middle mb-0" style={{ fontSize: "0.82rem" }}>
+                          <thead>
+                            <tr className="table-secondary text-dark" style={{ fontSize: "0.75rem" }}>
+                              {certMode === "individual" && <th style={{ width: "40px" }} className="text-center">Select</th>}
+                              <th>#</th>
+                              <th>Member Name</th>
+                              <th>Registration No</th>
+                              <th>Phone</th>
+                              {certMode === "individual" && <th>Action</th>}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {groupMembers.map((member, idx) => {
+                              const isSelected = String(member._id) === String(selectedMemberId);
+                              return (
+                                <tr
+                                  key={member._id || idx}
+                                  className={isSelected && certMode === "individual" ? "table-primary text-dark" : ""}
+                                  style={{ cursor: certMode === "individual" ? "pointer" : "default" }}
+                                  onClick={() => {
+                                    if (certMode === "individual") handleMemberSelect(member._id);
+                                  }}
+                                >
+                                  {certMode === "individual" && (
+                                    <td className="text-center">
+                                      <input
+                                        type="radio"
+                                        name="selectedMember"
+                                        checked={isSelected}
+                                        onChange={() => handleMemberSelect(member._id)}
+                                        className="form-check-input"
+                                      />
+                                    </td>
+                                  )}
+                                  <td>{idx + 1}</td>
+                                  <td className="fw-bold">{member.name || "N/A"}</td>
+                                  <td>{member.regNumber ? <Badge bg="secondary">{member.regNumber}</Badge> : <span className="text-muted">N/A</span>}</td>
+                                  <td>{member.phone || "N/A"}</td>
+                                  {certMode === "individual" && (
+                                    <td>
+                                      <Button
+                                        variant={isSelected ? "light" : "outline-primary"}
+                                        size="sm"
+                                        className="py-0 px-2"
+                                        style={{ fontSize: "0.75rem" }}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleMemberSelect(member._id);
+                                        }}
+                                      >
+                                        {isSelected ? "Selected" : "Select"}
+                                      </Button>
+                                    </td>
+                                  )}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </Table>
+                      </div>
+                    </Card.Body>
+                  </Card>
+                )}
 
-                  {/* Group Members Selection for Projects */}
-                  {isProject && groupMembers.length > 0 && (
-                    <Row className="mb-4">
-                      <Col md={8} lg={6}>
+                {/* Certificate Customization Form */}
+                <Card className="bg-dark text-light border-secondary mb-4">
+                  <Card.Header className="bg-secondary bg-opacity-25 border-secondary py-2">
+                    <h6 className="mb-0 text-white fw-bold">
+                      <i className="bi bi-pencil-square me-2"></i>
+                      Certificate Details ({certMode === "group" ? "Group Certificate" : "Individual Certificate"})
+                    </h6>
+                  </Card.Header>
+                  <Card.Body className="p-3">
+                    <Row className="g-3">
+                      {/* Custom Issue Date */}
+                      <Col md={4} sm={6}>
                         <Form.Group>
-                          <Form.Label className="labels text-white fw-bold">
-                            Select Group Member for Certificate *
+                          <Form.Label className="labels">
+                            <i className="bi bi-calendar-event me-1 text-info"></i>
+                            Date on Certificate (Top Right) *
                           </Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g. 23/05/2026 or 30.01.2026"
+                            value={customIssueDate}
+                            onChange={(e) => setCustomIssueDate(e.target.value)}
+                            className="custom-input bg-dark text-white border-secondary"
+                            required
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      {/* Student Name / Group Names */}
+                      <Col md={certMode === "group" ? 8 : 4} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="labels">
+                            {certMode === "group" ? "Group Student Names (with Reg Nos) *" : "Student Name *"}
+                          </Form.Label>
+                          {certMode === "group" ? (
+                            <Form.Control
+                              as="textarea"
+                              rows={2}
+                              value={manualStudentName}
+                              onChange={(e) => setManualStudentName(e.target.value)}
+                              className="custom-input bg-dark text-white border-secondary"
+                              placeholder="e.g. AMEGH K K (2501080044), MUHAMMED HAMRAS K (DVAXBCA043)..."
+                              required
+                            />
+                          ) : (
+                            <Form.Control
+                              type="text"
+                              placeholder="Enter Student Name"
+                              value={manualStudentName}
+                              onChange={(e) => setManualStudentName(e.target.value)}
+                              className="custom-input bg-dark text-white border-secondary"
+                              required
+                            />
+                          )}
+                        </Form.Group>
+                      </Col>
+
+                      {/* Registration Number (Individual Mode) */}
+                      {certMode === "individual" && (
+                        <Col md={4} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="labels">
+                              Registration No (Exam Reg No)
+                            </Form.Label>
+                            <Form.Control
+                              type="text"
+                              placeholder="e.g. 2501080044 or DVAXBCA043"
+                              value={manualRegNumber}
+                              onChange={(e) => setManualRegNumber(e.target.value)}
+                              className="custom-input bg-dark text-white border-secondary"
+                            />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {/* College Name */}
+                      {certTemplate !== "normal" && (
+                        <Col md={6}>
+                          <Form.Group>
+                            <Form.Label className="labels">College / Institution Name</Form.Label>
+                            <Form.Control
+                              type="text"
+                              placeholder="e.g. GOVERNMENT POLYTECHNIC COLLEGE, MATTANNUR"
+                              value={manualCollege}
+                              onChange={(e) => setManualCollege(e.target.value)}
+                              className="custom-input bg-dark text-white border-secondary"
+                            />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {/* Department Name */}
+                      {certTemplate === "diploma_ktu" && (
+                        <Col md={6}>
+                          <Form.Group>
+                            <Form.Label className="labels">Department (student in ...)</Form.Label>
+                            <Form.Control
+                              type="text"
+                              placeholder="e.g. INSTRUMENTATION ENGINEERING"
+                              value={manualDepartment}
+                              onChange={(e) => setManualDepartment(e.target.value)}
+                              className="custom-input bg-dark text-white border-secondary"
+                            />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {/* Project Title (Entitled) */}
+                      {certTemplate === "project" && (
+                        <Col md={6}>
+                          <Form.Group>
+                            <Form.Label className="labels">Project Title (entitled ...)</Form.Label>
+                            <Form.Control
+                              type="text"
+                              placeholder="e.g. CAB SHARING, SMART ATTENDANCE"
+                              value={projectTitle}
+                              onChange={(e) => setProjectTitle(e.target.value)}
+                              className="custom-input bg-dark text-white border-secondary"
+                            />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {/* Program Title */}
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label className="labels">Program / Training Title</Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g. INTERNSHIP TRAINING or INTERNSHIP AND ACADEMIC PROJECT"
+                            value={programTitle}
+                            onChange={(e) => setProgramTitle(e.target.value)}
+                            className="custom-input bg-dark text-white border-secondary"
+                            required
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      {/* Technology / Course */}
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label className="labels">Technology / Domain *</Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g. AI AND MACHINE LEARNING, PYTHON DJANGO"
+                            value={techCourse}
+                            onChange={(e) => setTechCourse(e.target.value)}
+                            className="custom-input bg-dark text-white border-secondary"
+                            required
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      {/* Period Text */}
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label className="labels">Period (during the period ...)</Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g. 18th May 2026 to 23rd May 2026 or September 2025 to January 2026"
+                            value={periodText}
+                            onChange={(e) => setPeriodText(e.target.value)}
+                            className="custom-input bg-dark text-white border-secondary"
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      {/* Duration (For FYUGP) */}
+                      {certTemplate === "fyugp" && (
+                        <Col md={6}>
+                          <Form.Group>
+                            <Form.Label className="labels">Duration (e.g. 60 Hours)</Form.Label>
+                            <Form.Control
+                              type="text"
+                              placeholder="e.g. 60 Hours, 2 Weeks"
+                              value={manualDuration}
+                              onChange={(e) => setManualDuration(e.target.value)}
+                              className="custom-input bg-dark text-white border-secondary"
+                            />
+                          </Form.Group>
+                        </Col>
+                      )}
+
+                      {/* Gender (For Pronouns) */}
+                      <Col md={certTemplate === "fyugp" ? 6 : 6}>
+                        <Form.Group>
+                          <Form.Label className="labels">Gender (Pronoun: he/she)</Form.Label>
                           <Form.Select
-                            value={selectedMember}
-                            onChange={(e) => handleMemberSelect(e.target.value)}
+                            value={manualGender}
+                            onChange={(e) => setManualGender(e.target.value)}
                             className="custom-input bg-dark text-white border-secondary"
                           >
-                            <option value="">Choose a group member...</option>
-                            {groupMembers.map((member, index) => (
-                              <option 
-                                key={index} 
-                                value={member._id || member.regNumber || member.name}
-                              >
-                                {index + 1}. {member.name || "No Name"} {member.regNumber ? `(Reg No: ${member.regNumber})` : "(No Reg No)"}
-                              </option>
-                            ))}
+                            <option value="male">Male (he / his / him)</option>
+                            <option value="female">Female (she / her / her)</option>
                           </Form.Select>
-                          <Form.Text className="text-light opacity-75">
-                            Select which group member to generate certificate for
-                          </Form.Text>
+                        </Form.Group>
+                      </Col>
+
+                      {/* Signatory Name */}
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label className="labels">Signatory Name</Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g. NIKHIL P"
+                            value={signatoryName}
+                            onChange={(e) => setSignatoryName(e.target.value)}
+                            className="custom-input bg-dark text-white border-secondary"
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      {/* Signatory Role */}
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label className="labels">Signatory Role</Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g. Technical Head or Project Manager"
+                            value={signatoryRole}
+                            onChange={(e) => setSignatoryRole(e.target.value)}
+                            className="custom-input bg-dark text-white border-secondary"
+                          />
+                        </Form.Group>
+                      </Col>
+
+                      {/* Theme */}
+                      <Col md={12}>
+                        <Form.Group>
+                          <Form.Label className="labels">Certificate Theme / Template</Form.Label>
+                          <Form.Select
+                            value={theme}
+                            onChange={(e) => setTheme(e.target.value)}
+                            className="custom-input bg-dark text-white border-secondary"
+                          >
+                            <option value="trycode">TryCode Theme</option>
+                            <option value="nexus">Nexus Theme</option>
+                          </Form.Select>
                         </Form.Group>
                       </Col>
                     </Row>
-                  )}
+                  </Card.Body>
+                </Card>
 
-                  {/* Manual Input Fields for Certificate */}
-                  <Row className="mb-4">
-                    <Col>
-                      <Card className="bg-dark text-light border-secondary">
-                        <Card.Header className="bg-secondary bg-opacity-25 border-secondary">
-                          <h6 className="mb-0 text-white fw-bold">Student Certificate Information</h6>
-                        </Card.Header>
-                        <Card.Body>
-                          <Row className="g-3">
-                            {/* Student Name */}
-                            <Col md={4} sm={6}>
-                              <Form.Group>
-                                <Form.Label className="labels">
-                                  Student Name <span className="text-danger">*</span>
-                                </Form.Label>
-                                <Form.Control
-                                  type="text"
-                                  placeholder="Enter Student Name"
-                                  value={manualStudentName}
-                                  onChange={(e) => setManualStudentName(e.target.value)}
-                                  className="custom-input bg-dark text-white border-secondary"
-                                  required
-                                />
-                                <Form.Text className="text-light opacity-75">
-                                  Full name of the student
-                                </Form.Text>
-                              </Form.Group>
-                            </Col>
+                {/* Action Buttons */}
+                <div className="d-flex flex-wrap gap-2 mb-3">
+                  <Button
+                    variant="success"
+                    onClick={handleGenerateCertificate}
+                    disabled={loading || isSavingCert || !manualStudentName.trim()}
+                    className="py-2 px-4 fw-bold"
+                  >
+                    {isSavingCert ? (
+                      <>
+                        <Spinner animation="border" size="sm" className="me-2" />
+                        Saving & Generating...
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-award me-2"></i>
+                        Generate {certMode === "group" ? "Group" : "Individual"} Certificate
+                      </>
+                    )}
+                  </Button>
+                  <Button variant="outline-light" onClick={resetForm} disabled={loading}>
+                    Clear Form
+                  </Button>
+                </div>
+              </>
+            )}
+          </Card.Body>
+        </Card>
+      )}
 
-                            {/* Registration Number */}
-                            <Col md={4} sm={6}>
-                              <Form.Group>
-                                <Form.Label className="labels">
-                                  Registration No { (isProject || isAcademic) && <span className="text-danger">*</span> }
-                                </Form.Label>
-                                <Form.Control
-                                  type="text"
-                                  placeholder="Enter Registration No"
-                                  value={manualRegNumber}
-                                  onChange={(e) => setManualRegNumber(e.target.value)}
-                                  className="custom-input bg-dark text-white border-secondary"
-                                  required={isProject || isAcademic}
-                                />
-                                <Form.Text className="text-light opacity-75">
-                                  {isInternship ? "Optional for Internship" : "Student's registration number"}
-                                </Form.Text>
-                              </Form.Group>
-                            </Col>
+      {/* HISTORY TAB */}
+      {activeTab === "history" && (
+        <Card className="custom-card bg-dark text-white border-secondary">
+          <Card.Header className="bg-secondary bg-opacity-25 border-secondary d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 py-3">
+            <h5 className="mb-0 fw-bold text-white d-flex align-items-center gap-2">
+              <i className="bi bi-clock-history text-info"></i>
+              Certificate Issuance History ({certificateHistory.length})
+            </h5>
 
-                            {/* Gender / Salutation */}
-                            <Col md={4} sm={6}>
-                              <Form.Group>
-                                <Form.Label className="labels">Salutation / Gender <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
-                                  value={manualGender}
-                                  onChange={(e) => setManualGender(e.target.value)}
-                                  className="custom-input bg-dark text-white border-secondary"
-                                >
-                                  <option value="male">Male (Mr.)</option>
-                                  <option value="female">Female (Mrs. / Ms.)</option>
-                                </Form.Select>
-                                <Form.Text className="text-light opacity-75">
-                                  Select for Mr. or Mrs.
-                                </Form.Text>
-                              </Form.Group>
-                            </Col>
+            {/* Filter controls */}
+            <div className="d-flex flex-wrap align-items-center gap-2">
+              <input
+                type="text"
+                placeholder="Search Form ID, student, cert ID..."
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+                className="form-control form-control-sm bg-dark text-white border-secondary"
+                style={{ width: "220px", fontSize: "0.8rem" }}
+              />
+              <select
+                value={historyInstitution}
+                onChange={(e) => setHistoryInstitution(e.target.value)}
+                className="form-select form-select-sm bg-dark text-white border-secondary"
+                style={{ width: "130px", fontSize: "0.8rem" }}
+              >
+                <option value="all">All Inst.</option>
+                <option value="nexus">Nexus</option>
+                <option value="trycode">TryCode</option>
+              </select>
+              <Button
+                variant="outline-info"
+                size="sm"
+                onClick={fetchHistory}
+                disabled={isLoadingHistory}
+              >
+                <i className="bi bi-arrow-repeat"></i>
+              </Button>
+            </div>
+          </Card.Header>
 
-                            {/* Department (Only for Project & Academic Internship) */}
-                            {!isInternship && (
-                              <Col md={6} sm={6}>
-                                <Form.Group>
-                                  <Form.Label className="labels">
-                                    Department <span className="text-danger">*</span>
-                                  </Form.Label>
-                                  <Form.Control
-                                    type="text"
-                                    placeholder="Enter Department (e.g. Computer Science)"
-                                    value={manualDepartment}
-                                    onChange={(e) => setManualDepartment(e.target.value)}
-                                    className="custom-input bg-dark text-white border-secondary"
-                                    required
-                                  />
-                                  <Form.Text className="text-light opacity-75">
-                                    Department for certificate
-                                  </Form.Text>
-                                </Form.Group>
-                              </Col>
-                            )}
+          <Card.Body className="p-0">
+            {isLoadingHistory ? (
+              <div className="text-center py-5 text-light opacity-75">
+                <Spinner animation="border" size="sm" className="me-2" />
+                Loading certificate issuance records...
+              </div>
+            ) : certificateHistory.length === 0 ? (
+              <div className="text-center py-5 text-muted">
+                <i className="bi bi-file-earmark-x fs-2 d-block mb-2 opacity-50"></i>
+                No certificate issuance records found.
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <Table hover variant="dark" className="align-middle mb-0" style={{ fontSize: "0.83rem" }}>
+                  <thead className="table-secondary text-dark text-uppercase" style={{ fontSize: "0.72rem" }}>
+                    <tr>
+                      <th>#</th>
+                      <th>Cert ID & QR</th>
+                      <th>Form ID</th>
+                      <th>Student Name(s)</th>
+                      <th>Type</th>
+                      <th>College & Domain</th>
+                      <th>Date on Cert</th>
+                      <th>Issued By</th>
+                      <th className="text-center">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {certificateHistory.map((cert, idx) => (
+                      <tr key={cert._id || idx}>
+                        <td>{idx + 1}</td>
+                        <td>
+                          <Badge bg="primary" className="fw-mono" style={{ fontSize: "0.75rem" }}>
+                            {cert.certificateId}
+                          </Badge>
+                        </td>
+                        <td>
+                          <span className="fw-bold text-info">{cert.formId}</span>
+                        </td>
+                        <td style={{ maxWidth: "250px" }} className="text-truncate">
+                          <strong className="text-white">{cert.studentName}</strong>
+                          {cert.regNumber && <small className="text-muted d-block">Reg: {cert.regNumber}</small>}
+                        </td>
+                        <td>
+                          <Badge bg={cert.certificateType === "group" ? "success" : "secondary"}>
+                            {cert.certificateType || "individual"}
+                          </Badge>
+                        </td>
+                        <td>
+                          <div>{cert.studentId?.college || "N/A"}</div>
+                          <small className="text-light opacity-75">
+                            {cert.studentId?.projectName || cert.studentId?.technology || cert.studentId?.course || "N/A"}
+                          </small>
+                        </td>
+                        <td>
+                          <div>{cert.issueDate ? new Date(cert.issueDate).toLocaleDateString("en-GB") : "N/A"}</div>
+                        </td>
+                        <td>
+                          <small className="text-light opacity-75">
+                            {cert.generatedBy?.name || "System"}
+                          </small>
+                        </td>
+                        <td className="text-center">
+                          <Button
+                            variant="outline-info"
+                            size="sm"
+                            className="py-1 px-2"
+                            style={{ fontSize: "0.75rem" }}
+                            onClick={() => {
+                              // Load into preview
+                              setFormData(cert.studentId || {
+                                _id: cert.studentId?._id || cert.studentId,
+                                formId: cert.formId,
+                                category: cert.category,
+                                college: cert.studentId?.college || "",
+                                department: cert.department,
+                                projectName: cert.studentId?.projectName,
+                                technology: cert.studentId?.technology,
+                                course: cert.studentId?.course,
+                                institution: cert.institution
+                              });
+                              setCertMode(cert.certificateType || "individual");
+                              setManualStudentName(cert.studentName);
+                              setManualRegNumber(cert.regNumber || "");
+                              setManualCollege(cert.studentId?.college || "");
+                              setManualDepartment(cert.department || "");
+                              setManualDuration(cert.duration || "60 Hours");
+                              setManualGender(cert.gender || "male");
+                              setTheme(cert.theme || "trycode");
+                              setGeneratedCertId(cert.certificateId);
+                              setShowCertificateModal(true);
+                            }}
+                          >
+                            <i className="bi bi-eye me-1"></i> Preview
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            )}
+          </Card.Body>
+        </Card>
+      )}
 
-                            {/* Duration */}
-                            <Col md={isInternship ? 12 : 6} sm={6}>
-                              <Form.Group>
-                                <Form.Label className="labels">Duration <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                  type="text"
-                                  placeholder="e.g., 3 months, 6 weeks"
-                                  value={manualDuration}
-                                  onChange={(e) => setManualDuration(e.target.value)}
-                                  className="custom-input bg-dark text-white border-secondary"
-                                  required
-                                />
-                                <Form.Text className="text-light opacity-75">
-                                  Program duration for certificate
-                                </Form.Text>
-                              </Form.Group>
-                            </Col>
-                          </Row>
-                        </Card.Body>
-                      </Card>
-                    </Col>
-                  </Row>
-
-                  {/* Live Preview Summary */}
-                  <Row className="mb-4">
-                    <Col>
-                      <Card className="bg-dark text-light border-secondary">
-                        <Card.Header className="bg-secondary bg-opacity-25 border-secondary">
-                          <h6 className="mb-0 text-success fw-bold">Live Certificate Preview Summary</h6>
-                        </Card.Header>
-                        <Card.Body>
-                          {certificateData && (
-                            <Row>
-                              <Col md={6}>
-                                <p className="mb-2"><strong>Student Name:</strong> {certificateData.name ? `${salutation} ${certificateData.name}` : <span className="text-danger">ENTER NAME ABOVE</span>}</p>
-                                <p className="mb-2">
-                                  <strong>Registration No:</strong> {certificateData.regno ? certificateData.regno : ((isProject || isAcademic) ? <span className="text-danger">REQUIRED</span> : <span className="text-muted">N/A</span>)}
-                                </p>
-                                {!isInternship && (
-                                  <>
-                                    <p className="mb-2"><strong>College:</strong> {certificateData.college || "N/A"}</p>
-                                    <p className="mb-2">
-                                      <strong>Department:</strong> {certificateData.department || <span className="text-warning">REQUIRED</span>}
-                                    </p>
-                                  </>
-                                )}
-                              </Col>
-                              <Col md={6}>
-                                <p className="mb-2"><strong>Program Type:</strong> <span className="text-uppercase">{certificateData.type}</span></p>
-                                <p className="mb-2"><strong>Technology / Course:</strong> {certificateData.techTitle || "N/A"}</p>
-                                <p className="mb-2"><strong>Duration:</strong> {certificateData.duration || <span className="text-warning">ENTER DURATION ABOVE</span>}</p>
-                                <p className="mb-2"><strong>Salutation:</strong> {salutation}</p>
-                              </Col>
-                            </Row>
-                          )}
-                        </Card.Body>
-                      </Card>
-                    </Col>
-                  </Row>
-
-                  {/* Theme Selection */}
-                  <Row className="mb-4">
-                    <Col md={8} lg={6}>
-                      <Form.Group>
-                        <Form.Label className="labels text-white fw-bold">Certificate Theme / Template</Form.Label>
-                        <Form.Select
-                          value={theme}
-                          onChange={(e) => setTheme(e.target.value)}
-                          className="custom-input bg-dark text-white border-secondary"
-                        >
-                          <option value="nexus">Nexus Theme</option>
-                          <option value="trycode">TryCode Theme</option>
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-                  </Row>
-
-                  {/* Action Buttons */}
-                  <Row className="mb-3">
-                    <Col>
-                      <div className="d-flex flex-wrap gap-2">
-                        <Button
-                          variant="success"
-                          onClick={handleGenerateCertificate}
-                          disabled={loading || 
-                            !manualStudentName.trim() ||
-                            ((isProject || isAcademic) && !manualRegNumber.trim()) || 
-                            ((isProject || isAcademic) && !manualDepartment.trim()) ||
-                            !manualDuration.trim()}
-                          style={{ minWidth: "180px" }}
-                        >
-                          <i className="bi bi-file-earmark-check me-2"></i>
-                          Generate Certificate
-                        </Button>
-                        <Button
-                          variant="outline-light"
-                          onClick={resetForm}
-                          disabled={loading}
-                        >
-                          Clear Form
-                        </Button>
-                      </div>
-                    </Col>
-                  </Row>
-                </>
-              )}
-
-              {/* Show message when no data is found */}
-              {searchAttempted && !formData && !loading && searchId && (
-                <Alert variant="warning" className="text-dark mt-3">
-                  No data found for ID: <strong>{searchId}</strong>. Please check the ID and try again.
-                </Alert>
-              )}
-
-              {/* Success Message */}
-              {success && (
-                <Alert variant="success" className="mt-3">
-                  {success}
-                </Alert>
-              )}
-
-              {/* Error Message */}
-              {error && (
-                <Alert variant="danger" className="mt-3">
-                  {error}
-                </Alert>
-              )}
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Certificate Preview Modal */}
+      {/* CERTIFICATE PREVIEW MODAL */}
       <Modal 
         show={showCertificateModal} 
         onHide={() => setShowCertificateModal(false)}
@@ -684,7 +1093,10 @@ function CertificateGeneration() {
         centered
       >
         <Modal.Header closeButton className="bg-dark text-white border-secondary py-2">
-          <Modal.Title className="fs-6">Certificate Preview - {certificateData?.name || "Student"}</Modal.Title>
+          <Modal.Title className="fs-6 d-flex align-items-center gap-2">
+            <i className="bi bi-award-fill text-warning"></i>
+            Certificate Preview: {generatedCertId} ({certMode === "group" ? "Group" : "Individual"})
+          </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-secondary bg-opacity-10 text-center py-4">
           <div
@@ -697,8 +1109,8 @@ function CertificateGeneration() {
               position: "relative",
               overflow: "hidden",
               border: "1px solid #ccc",
-              color: "#000",
-              backgroundColor: "#fff",
+              color: "#000000",
+              backgroundColor: "#ffffff",
               boxShadow: "0 10px 25px rgba(0,0,0,0.3)"
             }}
           >
@@ -727,90 +1139,247 @@ function CertificateGeneration() {
                 marginLeft: theme === "trycode" ? "100px" : "10px",
               }}
             >
+              {/* Top Right Date */}
               <div
                 style={{
                   fontSize: "16px",
                   marginBottom: "50px",
-                  marginTop: "150px",
+                  marginTop: "135px",
                   textAlign: "end",
                   fontFamily: "'Times New Roman', Times, serif",
-                  fontStyle: "normal",
+                  color: "#000000",
+                  fontWeight: "normal"
                 }}
               >
-                Date: {formatDate(new Date())}
+                Date : {customIssueDate || getTodayFormatted()}
               </div>
               
-              {/* Centered "TO WHOM IT MAY CONCERN" heading */}
-              <div style={{ textAlign: "center", marginBottom: "80px" }}>
-                <h4
+              {/* Centered Heading */}
+              <div style={{ textAlign: "center", marginBottom: "65px" }}>
+                <div
+                  className="cert-heading"
                   style={{
                     fontSize: "18px",
-                    borderBottom: "1px solid black",
+                    fontWeight: "bold",
+                    color: "#000000",
+                    borderBottom: "2px solid #000000",
                     display: "inline-block",
-                    paddingBottom: "5px",
+                    paddingBottom: "4px",
+                    letterSpacing: "1.5px",
+                    textTransform: "uppercase",
+                    fontFamily: "'Times New Roman', Times, serif"
                   }}
                 >
                   TO WHOM IT MAY CONCERN
-                </h4>
+                </div>
               </div>
 
-              <p
-                style={{
-                  fontSize: "16px",
-                  textAlign: "justify",
-                  marginTop: "20px",
-                }}
-              >
-                This is to certify that{" "}
-                <strong>
-                  {salutation} {certificateData?.name || "STUDENT NAME"}
-                </strong>
-                {certificateData?.regno ? (
-                  <> (Reg.No: {certificateData.regno})</>
-                ) : null}
-                {formData?.category !== "internship" && (certificateData?.college || certificateData?.department) ? (
-                  <>
-                    , a student{" "}
-                    {certificateData?.department ? (
-                      <>of <strong>{(certificateData.department).toUpperCase()}</strong> </>
-                    ) : null}
-                    {certificateData?.college ? (
-                      <>from <strong>{(certificateData.college).toUpperCase()}</strong></>
-                    ) : null}
-                  </>
-                ) : null}
-                , has successfully completed a {(certificateData?.type || "").toUpperCase()} in{" "}
-                <strong>{(certificateData?.techTitle || "").toUpperCase()}</strong> under the
-                guidance of our senior developers during the period{" "}
-                <strong>{certificateData?.duration}</strong>.
-              </p>
-              <p
-                style={{
-                  fontSize: "16px",
-                  marginTop: "20px",
-                  textAlign: "justify",
-                }}
-              >
-                During this period, {pronoun} was found to be hardworking,
-                punctual, and efficient. We wish {pronoun} a successful
-                future.
-              </p>
-              <p
+              {/* DIPLOMA & KTU / ACADEMIC INTERNSHIP TEMPLATE */}
+              {certTemplate === "diploma_ktu" && (
+                <>
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      textAlign: "justify",
+                      marginTop: "20px",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    This is to certify that{" "}
+                    <strong>
+                      {manualStudentName || "STUDENT NAME"}
+                      {certMode === "individual" && manualRegNumber ? ` (${manualRegNumber.trim().toUpperCase()})` : ""}
+                    </strong>{" "}
+                    {certMode === "group" ? "students in " : "student in "}
+                    {manualDepartment ? <strong>{manualDepartment.toUpperCase()}</strong> : null}{" "}
+                    {manualCollege ? <>from <strong>{manualCollege.toUpperCase()}</strong></> : null}{" "}
+                    has successfully completed {certMode === "group" ? "their" : possessive}{" "}
+                    <strong>{(programTitle || "INTERNSHIP TRAINING").toUpperCase()}</strong> in{" "}
+                    <strong>{(techCourse || formData?.technology || formData?.course || "").toUpperCase()}</strong> under the
+                    guidance of our senior developers during the period{" "}
+                    <strong>{periodText || "the period"}</strong>.
+                  </p>
+
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      marginTop: "16px",
+                      textAlign: "justify",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    During this period, {certMode === "group" ? "they were" : `${pronoun} was`} found hardworking, punctual and efficient. We
+                    wish {certMode === "group" ? "them" : objective} a successful future.
+                  </p>
+                </>
+              )}
+
+              {/* ACADEMIC PROJECT / PROJECT TEMPLATE */}
+              {certTemplate === "project" && (
+                <>
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      textAlign: "justify",
+                      marginTop: "20px",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    This is to certify{" "}
+                    <strong>
+                      {manualStudentName || "STUDENTS"}
+                      {certMode === "individual" && manualRegNumber ? ` (${manualRegNumber.trim().toUpperCase()})` : ""}
+                    </strong>{" "}
+                    {certMode === "group" ? "students " : "student of "}
+                    {manualCollege ? <strong>{manualCollege.toUpperCase()}</strong> : null}{" "}
+                    {certMode === "group" ? "have " : "has "}successfully completed their{" "}
+                    <strong>{(programTitle || "INTERNSHIP AND ACADEMIC PROJECT").toUpperCase()}</strong>
+                    {projectTitle ? <> entitled <strong>“{projectTitle.toUpperCase()}”</strong></> : null} in{" "}
+                    <strong>{(techCourse || formData?.technology || formData?.course || "").toUpperCase()}</strong> under the
+                    guidance of our senior developers during the period{" "}
+                    <strong>{periodText || "the period"}</strong>.
+                  </p>
+
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      marginTop: "16px",
+                      textAlign: "justify",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    During this period {certMode === "group" ? "they were" : `${pronoun} was`} found hardworking, punctual and efficient. We
+                    wish {certMode === "group" ? "them" : objective} a successful future.
+                  </p>
+                </>
+              )}
+
+              {/* FYUGP INTERNSHIP TEMPLATE */}
+              {certTemplate === "fyugp" && (
+                <>
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      textAlign: "justify",
+                      marginTop: "20px",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    This is to certify that{" "}
+                    <strong>
+                      {manualStudentName || "STUDENT NAME"}
+                      {certMode === "individual" && manualRegNumber ? ` (${manualRegNumber.trim().toUpperCase()})` : ""}
+                    </strong>{" "}
+                    {manualCollege ? <>from <strong>{manualCollege.toUpperCase()}</strong></> : null}{" "}
+                    has successfully completed the{" "}
+                    <strong>{(programTitle || "FYUGP Internship Training")}</strong> in{" "}
+                    <strong>{(techCourse || formData?.technology || formData?.course || "").toUpperCase()}</strong> at our organization for a duration{" "}
+                    <strong>{manualDuration || "60 Hours"}</strong>.
+                  </p>
+
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      marginTop: "16px",
+                      textAlign: "justify",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    The internship was carried out from <strong>{periodText || "the period"}</strong>. During this period, the student demonstrated sincere effort,
+                    good technical understanding, and active participation in all assigned tasks.
+                  </p>
+
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      marginTop: "16px",
+                      textAlign: "justify",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    We wish {certMode === "group" ? "them" : objective} all the best for {certMode === "group" ? "their" : possessive} future endeavors.
+                  </p>
+                </>
+              )}
+
+              {/* NORMAL INTERNSHIP TEMPLATE */}
+              {certTemplate === "normal" && (
+                <>
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      textAlign: "justify",
+                      marginTop: "20px",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    This is to certify that{" "}
+                    <strong>
+                      {manualStudentName || "STUDENT NAME"}
+                      {certMode === "individual" && manualRegNumber ? ` (${manualRegNumber.trim().toUpperCase()})` : ""}
+                    </strong>{" "}
+                    has successfully completed an{" "}
+                    <strong>{(programTitle || "INTERNSHIP").toUpperCase()}</strong> in{" "}
+                    <strong>{(techCourse || formData?.technology || formData?.course || "").toUpperCase()}</strong> under the
+                    guidance of our senior developers during the period{" "}
+                    <strong>{periodText || manualDuration || "the program duration"}</strong>.
+                  </p>
+
+                  <p
+                    style={{
+                      fontSize: "15.5px",
+                      marginTop: "16px",
+                      textAlign: "justify",
+                      lineHeight: "1.65",
+                      color: "#000000",
+                      fontFamily: "'Times New Roman', Times, serif"
+                    }}
+                  >
+                    During this period, {certMode === "group" ? "they were" : `${pronoun} was`} found hardworking, punctual and efficient. We
+                    wish {certMode === "group" ? "them" : objective} a successful future.
+                  </p>
+                </>
+              )}
+
+              {/* Signatory Details */}
+              <div
                 style={{
                   textAlign: "left",
-                  marginTop: theme === "trycode" ? "160px" : "130px",
-                  fontWeight: "bold",
+                  marginTop: theme === "trycode" ? "90px" : "80px",
+                  color: "#000000",
+                  fontFamily: "'Times New Roman', Times, serif"
                 }}
               >
-                Technical Head
-              </p>
+                <div style={{ fontWeight: "bold", fontSize: "16px", marginBottom: "2px" }}>
+                  {signatoryName || "NIKHIL P"}
+                </div>
+                <div style={{ fontSize: "15px", fontWeight: "normal" }}>
+                  {signatoryRole || "Technical Head"}
+                </div>
+              </div>
             </div>
 
-            {/* QR Code containing the unique ID */}
+            {/* QR Code containing the verification ID, Form ID, Year */}
             <div
               style={{
                 position: "absolute",
-                bottom: theme === "trycode" ? "100px" : "90px",
+                bottom: theme === "trycode" ? "90px" : "80px",
                 right: "40px",
                 zIndex: 2,
                 textAlign: "center",
@@ -825,7 +1394,7 @@ function CertificateGeneration() {
                 }}
               >
                 <QRCodeCanvas 
-                  value={generateUniqueNumber()} 
+                  value={qrCodeValue} 
                   size={70}
                   level="H"
                   includeMargin={false}

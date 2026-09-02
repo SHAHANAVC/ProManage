@@ -70,6 +70,11 @@ const NotificationDropdown = ({ onNavigate, className = "" }) => {
       case 'task': return '📋';
       case 'client':
       case 'project': return '🏢';
+      case 'payment': return '💰';
+      case 'student': return '🎓';
+      case 'staff': return '👥';
+      case 'certificate': return '🏆';
+      case 'audit': return '📝';
       default: return '🔔';
     }
   };

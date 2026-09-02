@@ -95,6 +95,11 @@ const AssignedClients = ({ userData }) => {
                 <Card.Body>
                   <p className="mb-2 text-wrap-break"><strong>Project:</strong> {client.projectName}</p>
                   <p className="mb-2 text-wrap-break"><strong>Type:</strong> {client.type}</p>
+                  {client.email && (
+                    <p className="mb-2 text-truncate" title={client.email}>
+                      <strong>Email:</strong> <a href={`mailto:${client.email}`} className="text-info text-decoration-none">{client.email}</a>
+                    </p>
+                  )}
                   <p className="mb-2">
                     <strong>Deadline:</strong> {client.expectedCompletionDate ? new Date(client.expectedCompletionDate).toLocaleDateString() : 'N/A'}
                   </p>

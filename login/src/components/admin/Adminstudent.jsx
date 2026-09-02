@@ -6,6 +6,7 @@ import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Drop
 import { useNavigate } from 'react-router-dom';
 import ProjectForm from './ProjectForm';
 import InternshipForm from './InternshipForm';
+import AcademicInternshipForm from './AcademicInternshipForm';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
 import Payment from './Payment';
@@ -260,146 +261,164 @@ const fetchData = async ()=>{
   
   const MobileStudentCard = ({ student, index }) => {
     const isCompleted = (student.completionPercentage || 0) === 100;
+    const isProject = student.category === 'project';
+    const isAcademic = student.category === 'academic internship' || student.category === 'academic';
+    const displayName = (student.category === 'internship' || isAcademic) ? student.name : (student.projectName || student.name);
+
     return (
       <Card 
-        className="bg-dark text-white mb-2 border-secondary"
+        className="bg-dark text-white mb-2.5 border-secondary border-opacity-40 shadow-sm"
         style={{ 
           cursor: 'pointer',
-          backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.15)' : 'rgba(255, 193, 7, 0.15)'
+          borderRadius: '12px',
+          overflow: 'hidden',
+          backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.12)' : 'rgba(255, 255, 255, 0.04)'
         }}
         onClick={() => handleViewDetails(student)}
       >
-        <Card.Body className="p-2 p-sm-3">
-          {/* Header with basic info */}
-          <div className="d-flex justify-content-between align-items-start mb-2">
-            <div className="d-flex align-items-center flex-grow-1 me-2">
+        <Card.Body className="p-2.5 p-sm-3">
+          {/* Header with avatar, title, category badge */}
+          <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1" style={{ minWidth: 0 }}>
               <div 
-                className="rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0 position-relative"
+                className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 position-relative"
                 style={{ 
                   width: '36px', 
                   height: '36px', 
-                  background: 'rgba(255,255,255,0.1)',
+                  background: isProject ? 'rgba(245, 158, 11, 0.15)' : isAcademic ? 'rgba(16, 185, 129, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                  color: isProject ? '#fbbf24' : isAcademic ? '#34d399' : '#60a5fa',
                   fontSize: '0.875rem'
                 }}
               >
-                <span className="position-absolute top-0 start-100 translate-middle badge bg-primary rounded-pill" style={{fontSize: '0.5rem'}}>
+                <span className="position-absolute top-0 start-100 translate-middle badge bg-primary rounded-pill" style={{ fontSize: '0.55rem' }}>
                   {index}
                 </span>
-                <i className="bi bi-person-fill"></i>
+                <i className={`bi ${isProject ? 'bi-folder-fill' : isAcademic ? 'bi-journal-bookmark-fill' : 'bi-person-fill'}`}></i>
               </div>
-              <div className="min-w-0 flex-grow-1">
-                <h6 className="mb-0 fw-bold text-truncate small">
-                  {student.category === 'internship' || student.category === 'academic internship' ? student.name : (student.projectName || student.name)}
+              <div className="min-w-0 flex-grow-1" style={{ minWidth: 0 }}>
+                <h6 className="mb-0 fw-bold text-truncate text-capitalize text-white" style={{ fontSize: '0.85rem' }}>
+                  {displayName || 'N/A'}
                 </h6>
-                {student.category === 'project' && (
-                  <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
-                    Lead: {student.groupMembers?.[0]?.name || "N/A"}
+                {isProject && student.groupMembers?.[0]?.name && (
+                  <small className="text-light opacity-75 text-truncate d-block" style={{ fontSize: '0.7rem' }}>
+                    <span className="text-warning">Lead:</span> {student.groupMembers[0].name}
                   </small>
                 )}
                 {student.assignedStaff && student.assignedStaff.length > 0 && (
-                  <small className="text-info text-truncate d-block" style={{fontSize: '0.7rem'}}>
+                  <small className="text-info text-truncate d-block" style={{ fontSize: '0.7rem' }}>
                     Assigned: {student.assignedStaff.map(s => s.staffName).join(', ')}
                   </small>
                 )}
-                <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.7rem'}}>
-                  {student.formId}
+                <small className="text-light opacity-60 text-truncate d-block font-monospace" style={{ fontSize: '0.68rem' }}>
+                  {student.formId || student.groupNo}
                 </small>
               </div>
             </div>
             <span 
-              className="fw-bold text-uppercase flex-shrink-0"
-              style={{ fontSize: '0.65rem', color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
+              className="badge text-uppercase flex-shrink-0"
+              style={{ 
+                fontSize: '0.62rem', 
+                backgroundColor: isProject ? 'rgba(245, 158, 11, 0.15)' : isAcademic ? 'rgba(16, 185, 129, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                color: isProject ? '#fbbf24' : isAcademic ? '#34d399' : '#60a5fa',
+                border: `1px solid ${isProject ? '#fbbf24' : isAcademic ? '#34d399' : '#60a5fa'}`
+              }}
             >
               {student.category}
             </span>
           </div>
 
-          {/* Course/Project Info */}
-          <div className="mb-2">
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>
-              {student.category === 'project' ? 'Technology' : 'Technology'}:
-            </small>
-            <div className="fw-bold text-truncate text-capitalize" style={{fontSize: '0.8rem'}}>
-              {student.category === 'project' ? student.technology : student.course}
-            </div>
+          {/* Info Grid: Tech, College, Status, Progress */}
+          <div className="p-2 rounded-2 my-2 border border-secondary border-opacity-25" style={{ background: 'rgba(255, 255, 255, 0.02)' }}>
+            <Row className="g-2">
+              <Col xs={6} className="min-w-0">
+                <small className="text-light opacity-60 d-block" style={{ fontSize: '0.68rem' }}>
+                  {isProject ? 'Technology' : 'Course'}
+                </small>
+                <div className="fw-semibold text-truncate text-capitalize text-white" style={{ fontSize: '0.78rem' }}>
+                  {isProject ? (student.technology || 'N/A') : (student.course || 'N/A')}
+                </div>
+              </Col>
+              <Col xs={6} className="min-w-0">
+                <small className="text-light opacity-60 d-block" style={{ fontSize: '0.68rem' }}>College / Inst.</small>
+                <div className="text-truncate text-capitalize text-white opacity-90" style={{ fontSize: '0.78rem' }}>
+                  {student.college || student.institution || student.qualification || 'N/A'}
+                </div>
+              </Col>
+              <Col xs={6} className="min-w-0">
+                <small className="text-light opacity-60 d-block mb-0.5" style={{ fontSize: '0.68rem' }}>Status</small>
+                <div>{getStatusBadge(student.projectStatus)}</div>
+              </Col>
+              <Col xs={6} className="min-w-0">
+                <small className="text-light opacity-60 d-block" style={{ fontSize: '0.68rem' }}>Progress</small>
+                <div className="d-flex align-items-center gap-1.5 mt-0.5">
+                  <ProgressBar 
+                    now={student.completionPercentage || 0} 
+                    variant={isCompleted ? "success" : "info"}
+                    style={{ height: '5px', flexGrow: 1, backgroundColor: 'rgba(255,255,255,0.1)' }}
+                  />
+                  <span className="fw-bold" style={{ fontSize: '0.72rem' }}>
+                    {student.completionPercentage || 0}%
+                  </span>
+                </div>
+              </Col>
+              {(isProject ? student.groupMembers?.[0]?.phone : student.phone) && (
+                <Col xs={12} className="min-w-0 pt-1 border-top border-secondary border-opacity-25">
+                  <div className="d-flex align-items-center justify-content-between small" style={{ fontSize: '0.72rem' }}>
+                    <span className="text-light opacity-60">Phone:</span>
+                    <a 
+                      href={`tel:${isProject ? student.groupMembers?.[0]?.phone : student.phone}`} 
+                      className="text-info text-decoration-none fw-semibold font-monospace"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <i className="bi bi-telephone-fill me-1"></i>
+                      {isProject ? student.groupMembers?.[0]?.phone : student.phone}
+                    </a>
+                  </div>
+                </Col>
+              )}
+            </Row>
           </div>
 
-          {/* Institute & College */}
-          <div className="row g-1 mb-2">
-            <Col xs={6}>
-              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Institute</small>
-              <div className="text-truncate text-capitalize" style={{fontSize: '0.75rem'}}>{student.institution}</div>
-            </Col>
-            <Col xs={6}>
-              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>College</small>
-              <div className="text-truncate text-capitalize" style={{fontSize: '0.75rem'}}>{student.college}</div>
-            </Col>
-          </div>
-
-          {/* Date & Mode */}
-          <div className="row g-1 mb-2">
-            {/* <Col xs={6}>
-              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Date</small>
-              <div style={{fontSize: '0.75rem'}}>{student.dateOfJoining}</div>
-            </Col> */}
-            <Col xs={6}>
-              <small className="text-light opacity-75 d-block mb-1" style={{fontSize: '0.7rem'}}>Status</small>
-              <div>{getStatusBadge(student.projectStatus)}</div>
-            </Col>
-            <Col xs={6}>
-              <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Progress</small>
-              <div style={{fontSize: '0.75rem'}} className="fw-semibold">
-                {student.completionPercentage || 0}%
-              </div>
-            </Col>
-          <Col xs={12} className="mt-2 text-info">
-            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Phone</small>
-            <div className="text-truncate" style={{fontSize: '0.75rem'}}>
-               {student.category === 'project' ? student.groupMembers?.[0]?.phone : student.phone}
-            </div>
-          </Col>
-        </div>
-
-        {/* Actions */}
-        <div className="d-flex gap-1" onClick={(e) => e.stopPropagation()}>
-          <Button
-            variant="outline-info"
-            size="sm"
-            onClick={() => handleViewDetails(student)}
-            className="flex-fill d-flex align-items-center justify-content-center gap-1"
-            style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
-          >
-            <i className="bi bi-eye"></i>
-            <span className="d-none d-xs-inline">View</span>
-          </Button>
-          {userData?.role !== 'administrative' && (
+          {/* Action Buttons */}
+          <div className="d-flex gap-1.5 mt-2" onClick={(e) => e.stopPropagation()}>
             <Button
-              variant="outline-light"
+              variant="outline-info"
               size="sm"
-              onClick={() => handleEdit(student)}
-              className="flex-fill d-flex align-items-center justify-content-center gap-1"
-              style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
+              onClick={() => handleViewDetails(student)}
+              className="flex-fill d-flex align-items-center justify-content-center gap-1 py-1"
+              style={{ fontSize: '0.75rem', borderRadius: '6px' }}
             >
-              <i className="bi bi-pencil"></i>
-              <span className="d-none d-xs-inline">Edit</span>
+              <i className="bi bi-eye"></i>
+              <span>View</span>
             </Button>
-          )}
-          <Button
-            variant="outline-success"
-            size="sm"
-            onClick={() => handleMakePayment(student)}
-            className="flex-fill d-flex align-items-center justify-content-center gap-1"
-            style={{fontSize: '0.75rem', padding: '0.25rem 0.5rem'}}
-            title="Make a Payment"
-          >
-            <i className="bi bi-credit-card"></i>
-            <span className="d-none d-xs-inline">Pay</span>
-          </Button>
-        </div>
-      </Card.Body>
-    </Card>
-  );
-};
+            {userData?.role !== 'administrative' && (
+              <Button
+                variant="outline-light"
+                size="sm"
+                onClick={() => handleEdit(student)}
+                className="flex-fill d-flex align-items-center justify-content-center gap-1 py-1"
+                style={{ fontSize: '0.75rem', borderRadius: '6px' }}
+              >
+                <i className="bi bi-pencil"></i>
+                <span>Edit</span>
+              </Button>
+            )}
+            <Button
+              variant="outline-success"
+              size="sm"
+              onClick={() => handleMakePayment(student)}
+              className="flex-fill d-flex align-items-center justify-content-center gap-1 py-1"
+              style={{ fontSize: '0.75rem', borderRadius: '6px' }}
+              title="Make a Payment"
+            >
+              <i className="bi bi-credit-card"></i>
+              <span>Pay</span>
+            </Button>
+          </div>
+        </Card.Body>
+      </Card>
+    );
+  };
 
   // Desktop Table Row with responsive improvements
   const DesktopTableRow = ({ student, index }) => {
@@ -548,34 +567,36 @@ const fetchData = async ()=>{
   };
 
   return (
-    <Container fluid className="px-1 px-sm-2 px-md-3 py-2">
+    <Container fluid className="px-2 px-md-3 py-2 pb-5 pb-md-3" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
       {/* Header Section */}
-      <Row className="mb-2 mb-md-3">
+      <Row className="mb-3 g-2 align-items-center">
         <Col>
-          <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
-            <div className="text-center text-sm-start">
-              <h2 className="text-white mb-1 fs-5 fs-sm-4 fs-md-3">Student Management</h2>
-              <p className="text-light mb-0 d-none d-md-block small">Manage student records and enrollment</p>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h2 className="text-white mb-0 fs-5 fs-sm-4 fs-md-3 fw-bold">Student Management</h2>
+              <p className="text-light mb-0 d-none d-sm-block small opacity-75">Manage student records and enrollment</p>
             </div>
-            <div className='d-flex gap-1 w-100 w-sm-auto justify-content-sm-end'>
+            <div className="d-flex gap-2">
               <Button
                 variant="outline-light" 
-                className="bg-transparent border-white text-white d-flex align-items-center"
+                className="border-secondary text-white d-flex align-items-center gap-1"
                 onClick={fetchStudents}
                 size="sm"
+                style={{ borderRadius: '8px' }}
               >
-                <i className="bi bi-arrow-clockwise pe-1 pe-sm-2"></i>
+                <i className="bi bi-arrow-clockwise"></i>
                 <span className="d-none d-sm-inline">Refresh</span>
               </Button>
               <Button 
                 variant="primary" 
                 onClick={handleAddNewStudent}
-                className="d-none d-sm-flex align-items-center gap-1 gap-md-2"
+                className="d-flex align-items-center gap-1"
                 size="sm"
+                style={{ borderRadius: '8px' }}
               >
                 <i className="bi bi-plus-circle"></i>
-                <span className="d-none d-lg-inline">Add New Student</span>
-                <span className="d-lg-none">Add Student</span>
+                <span className="d-none d-sm-inline">Add New Student</span>
+                <span className="d-sm-none">Add</span>
               </Button>
             </div>
           </div>
@@ -583,65 +604,73 @@ const fetchData = async ()=>{
       </Row>
 
       {/* Stats Cards - Row 1 */}
-      <Row className="mb-2 g-1 g-sm-2 g-md-3">
+      <Row className="mb-3 g-2 g-md-3">
         {/* Total Students */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
+        <Col xs={6} md={3}>
+          <Card className="bg-dark text-white h-100 border-secondary border-opacity-30 shadow-sm" style={{ borderRadius: '10px' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">{students.length}</h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Total Students</small>
+                <div className="min-w-0 flex-grow-1 me-1">
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4 fw-bold">{students.length}</h4>
+                  <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.72rem'}}>Total Students</small>
                 </div>
-                <i className="bi bi-people text-primary fs-4"></i>
+                <div className="flex-shrink-0 rounded-circle p-2 d-flex align-items-center justify-content-center" style={{ background: 'rgba(59, 130, 246, 0.15)', width: '36px', height: '36px' }}>
+                  <i className="bi bi-people text-primary fs-5"></i>
+                </div>
               </div>
             </Card.Body>
           </Card>
         </Col>
         {/* Project Students */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
+        <Col xs={6} md={3}>
+          <Card className="bg-dark text-white h-100 border-secondary border-opacity-30 shadow-sm" style={{ borderRadius: '10px' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                <div className="min-w-0 flex-grow-1 me-1">
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4 fw-bold">
                     {students.filter(s => s.category === 'project').length}
                   </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Project Students</small>
+                  <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.72rem'}}>Project Students</small>
                 </div>
-                <i className="bi bi-folder text-warning fs-4"></i>
+                <div className="flex-shrink-0 rounded-circle p-2 d-flex align-items-center justify-content-center" style={{ background: 'rgba(245, 158, 11, 0.15)', width: '36px', height: '36px' }}>
+                  <i className="bi bi-folder text-warning fs-5"></i>
+                </div>
               </div>
             </Card.Body>
           </Card>
         </Col>
         {/* Internship Students */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
+        <Col xs={6} md={3}>
+          <Card className="bg-dark text-white h-100 border-secondary border-opacity-30 shadow-sm" style={{ borderRadius: '10px' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                <div className="min-w-0 flex-grow-1 me-1">
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4 fw-bold">
                     {students.filter(s => s.category === 'internship').length}
                   </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Internship Students</small>
+                  <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.72rem'}}>Internship</small>
                 </div>
-                <i className="bi bi-briefcase text-info fs-4"></i>
+                <div className="flex-shrink-0 rounded-circle p-2 d-flex align-items-center justify-content-center" style={{ background: 'rgba(59, 130, 246, 0.15)', width: '36px', height: '36px' }}>
+                  <i className="bi bi-briefcase text-info fs-5"></i>
+                </div>
               </div>
             </Card.Body>
           </Card>
         </Col>
         {/* Colleges */}
-        <Col xs={6} sm={3}>
-          <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
+        <Col xs={6} md={3}>
+          <Card className="bg-dark text-white h-100 border-secondary border-opacity-30 shadow-sm" style={{ borderRadius: '10px' }}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
+                <div className="min-w-0 flex-grow-1 me-1">
+                  <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4 fw-bold">
                     {new Set(students.map(s => s.college)).size}
                   </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Colleges</small>
+                  <small className="text-light opacity-75 text-truncate d-block" style={{fontSize: '0.72rem'}}>Colleges</small>
                 </div>
-                <i className="bi bi-building text-success fs-4"></i>
+                <div className="flex-shrink-0 rounded-circle p-2 d-flex align-items-center justify-content-center" style={{ background: 'rgba(16, 185, 129, 0.15)', width: '36px', height: '36px' }}>
+                  <i className="bi bi-building text-success fs-5"></i>
+                </div>
               </div>
             </Card.Body>
           </Card>
@@ -654,11 +683,11 @@ const fetchData = async ()=>{
           <InputGroup size="sm">
             <Form.Control
               type="text"
-              placeholder="Search by student, leader, project, college, phone, dept..."
+              placeholder="Search student, leader, project, college, phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="bg-dark text-white border-secondary"
-              style={{fontSize: '0.875rem', borderRadius: '8px 0 0 8px'}}
+              style={{fontSize: '0.85rem', borderRadius: '8px 0 0 8px'}}
             />
             {searchTerm && (
               <Button variant="outline-secondary" size="sm" className="border-secondary text-white" onClick={() => setSearchTerm('')}>
@@ -672,9 +701,9 @@ const fetchData = async ()=>{
         </Col>
 
         <Col xs={12} lg={7}>
-          <div className="d-flex flex-wrap gap-2 justify-content-start justify-content-lg-end">
+          <div className="d-flex gap-1.5 overflow-x-auto pb-1 flex-nowrap flex-lg-wrap justify-content-start justify-content-lg-end" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             {[
-              { key: 'all',        label: 'All Students', icon: 'bi-people' },
+              { key: 'all',        label: 'All', icon: 'bi-people' },
               { key: 'project',    label: 'Project',      icon: 'bi-folder' },
               { key: 'internship', label: 'Internship',   icon: 'bi-briefcase' },
               { key: 'academic',   label: 'Academic Internship', icon: 'bi-journal-bookmark' },
@@ -682,13 +711,14 @@ const fetchData = async ()=>{
               <button
                 key={key}
                 onClick={() => setTypeFilter(key)}
-                className="d-flex align-items-center gap-1 border-0"
+                className="d-flex align-items-center gap-1 border-0 flex-shrink-0"
                 style={{
-                  padding: '5px 14px',
+                  padding: '5px 12px',
                   borderRadius: '20px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.78rem',
                   fontWeight: '500',
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
                   border: typeFilter === key ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.15)',
                   background: typeFilter === key ? 'rgba(99,102,241,0.25)' : 'rgba(255,255,255,0.05)',
                   color: typeFilter === key ? '#a5b4fc' : '#94a3b8',
@@ -698,11 +728,11 @@ const fetchData = async ()=>{
                 <i className={`bi ${icon}`}></i>
                 <span>{label}</span>
                 <span style={{
-                  marginLeft: '4px',
+                  marginLeft: '3px',
                   background: typeFilter === key ? 'rgba(99,102,241,0.4)' : 'rgba(255,255,255,0.1)',
                   borderRadius: '10px',
                   padding: '1px 6px',
-                  fontSize: '0.7rem',
+                  fontSize: '0.68rem',
                   color: typeFilter === key ? '#ffffff' : '#cbd5e1'
                 }}>
                   {key === 'all' ? students.length
@@ -718,8 +748,8 @@ const fetchData = async ()=>{
 
       {/* Students List - Mobile Card View */}
       <div className="d-block d-md-none">
-        <Row>
-          <Col>
+        <Row className="g-2">
+          <Col xs={12}>
             {filteredStudents.length === 0 ? (
               <div className="text-center py-4">
                 <i className="bi bi-people fs-1 text-light opacity-50"></i>
@@ -914,6 +944,16 @@ const fetchData = async ()=>{
         <Modal.Body className="bg-dark text-white p-0" style={{maxHeight: '80vh'}}>
           {selectedType === 'project' ? (
             <ProjectForm
+              student={editingStudent}
+              onSave={handleAddStudent}
+              onCancel={() => {
+                setShowForm(false);
+                setEditingStudent(null);
+                setSelectedType('');
+              }}
+            />
+          ) : selectedType === 'academic internship' ? (
+            <AcademicInternshipForm
               student={editingStudent}
               onSave={handleAddStudent}
               onCancel={() => {

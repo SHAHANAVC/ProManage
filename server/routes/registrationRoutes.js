@@ -1,26 +1,28 @@
 import express from "express";
-
-import { assignStaffToStudent, createStudent, deleteStudent, getstudentNamesById, getStudents, updateProjectProgress, updateProjectStatus, updateStudent } from "../controllers/studentController.js";
-import { protect } from "../middleware/authMiddleware.js";
-
+import {
+  assignStaffToStudent,
+  createStudent,
+  deleteStudent,
+  getstudentNamesById,
+  getStudents,
+  updateProjectProgress,
+  updateProjectStatus,
+  updateStudent,
+} from "../controllers/studentController.js";
+import { protect, authorize } from "../middleware/authMiddleware.js";
+import { validate } from "../middleware/validateMiddleware.js";
+import { createStudentSchema } from "../validators/studentValidator.js";
 
 const router = express.Router();
 
-// Create new registration
-router.post("/", createStudent);
-router.put('/:id', protect, updateStudent)
-router.delete('/:id',deleteStudent)
-// View all projects
-// router.get("/projects", getProjects);
-
-// View all internships
-// router.get("/internships", getInternships);
-
-// Get single registration
-// router.get("/:id", getRegistrationById);
+// Registration routes
+router.post("/", validate(createStudentSchema), createStudent);
 router.get("/", protect, getStudents);
-router.get('/names',getstudentNamesById)
-router.put("/:id/projectstatus", updateProjectStatus);
-router.post("/assign-staff",assignStaffToStudent)
+router.get("/names", getstudentNamesById);
+router.put("/:id", protect, updateStudent);
+router.delete("/:id", protect, authorize("superAdmin", "admin"), deleteStudent);
+router.put("/:id/projectstatus", protect, authorize("superAdmin", "admin", "teamlead", "staff", "administrative"), updateProjectStatus);
+router.post("/assign-staff", protect, authorize("superAdmin", "admin", "teamlead"), assignStaffToStudent);
 router.put("/:id/progress", protect, updateProjectProgress);
+
 export default router;

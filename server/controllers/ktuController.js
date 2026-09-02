@@ -1,4 +1,6 @@
 import Student from "../models/Student.js";
+import Counter from "../models/Counter.js";
+import { escapeRegex } from "../utils/sanitize.js";
 
 // POST /api/ktu/register
 export const registerStudent = async (req, res) => {
@@ -27,22 +29,31 @@ export const registerStudent = async (req, res) => {
         }
 
         const currentYear = new Date().getFullYear();
+        const sequenceKey = `KTU-${currentYear}`;
         const prefix = `KTU-${currentYear}-`;
 
-        // Find last KTU student for this year
-        const lastStudent = await Student.findOne({ formId: new RegExp(`^${prefix}`) })
-            .sort({ formId: -1 });
+        let isUnique = false;
+        let formId = "";
 
-        let nextNumber = 1;
-        if (lastStudent && lastStudent.formId) {
-            const lastNumberStr = lastStudent.formId.replace(prefix, '');
-            const lastNumber = parseInt(lastNumberStr, 10);
-            if (!isNaN(lastNumber)) {
-                nextNumber = lastNumber + 1;
+        while (!isUnique) {
+            const nextNumber = await Counter.getNextSequence(sequenceKey);
+            formId = `${prefix}${String(nextNumber).padStart(3, '0')}`;
+            const existing = await Student.findOne({ formId }).select("_id").lean();
+            if (!existing) {
+                isUnique = true;
+            } else {
+                const highestDoc = await Student.findOne({
+                    formId: { $regex: `^${prefix}\\d+$` }
+                }).sort({ formId: -1 }).select("formId").lean();
+
+                if (highestDoc && highestDoc.formId) {
+                    const numPart = parseInt(highestDoc.formId.replace(prefix, ""), 10);
+                    if (!isNaN(numPart) && numPart >= nextNumber) {
+                        await Counter.findByIdAndUpdate(sequenceKey, { $max: { seq: numPart } }, { upsert: true });
+                    }
+                }
             }
         }
-
-        const formId = `${prefix}${String(nextNumber).padStart(3, '0')}`;
 
         const newStudent = new Student({
             formId,
@@ -94,12 +105,13 @@ export const getRegistrations = async (req, res) => {
             query.registrationStatus = status.toLowerCase();
         }
 
-        if (search) {
+        if (search && search.trim()) {
+            const safeSearch = escapeRegex(search.trim());
             query.$or = [
-                { name: { $regex: search, $options: 'i' } },
-                { college: { $regex: search, $options: 'i' } },
-                { phone: { $regex: search, $options: 'i' } },
-                { examRegistrationNumber: { $regex: search, $options: 'i' } }
+                { name: { $regex: safeSearch, $options: 'i' } },
+                { college: { $regex: safeSearch, $options: 'i' } },
+                { phone: { $regex: safeSearch, $options: 'i' } },
+                { examRegistrationNumber: { $regex: safeSearch, $options: 'i' } }
             ];
         }
 

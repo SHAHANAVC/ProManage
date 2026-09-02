@@ -234,7 +234,7 @@ function Admin() {
           </Container>
         </Navbar>
 
-        <div className="flex-grow-1 p-3" style={{ overflowY: "auto", maxHeight: "calc(100vh - 76px)" }}>
+        <div className="flex-grow-1 p-2 p-md-3" style={{ overflowY: "auto", overflowX: "hidden", maxHeight: "calc(100vh - 76px)", width: "100%" }}>
           {renderPage()}
         </div>
       </div>

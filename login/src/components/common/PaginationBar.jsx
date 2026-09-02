@@ -39,11 +39,11 @@ const PaginationBar = ({
   };
 
   return (
-    <div className="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 py-3 px-2">
+    <div className="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2.5 py-3 px-1 w-100" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
       {/* Items count & page size select */}
-      <div className="d-flex align-items-center gap-3 text-muted small">
+      <div className="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 text-muted small text-center text-md-start">
         <span>
-          Showing <strong>{startItem}</strong> to <strong>{endItem}</strong> of <strong>{totalItems}</strong> entries
+          Showing <strong>{startItem}</strong>-<strong>{endItem}</strong> of <strong>{totalItems}</strong> entries
         </span>
         {onItemsPerPageChange && (
           <div className="d-flex align-items-center gap-1">
@@ -52,7 +52,8 @@ const PaginationBar = ({
               size="sm" 
               value={itemsPerPage} 
               onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
-              style={{ width: '70px', borderRadius: '6px', fontSize: '0.8rem' }}
+              style={{ width: '65px', borderRadius: '6px', fontSize: '0.78rem', padding: '2px 6px' }}
+              className="bg-dark text-white border-secondary"
             >
               <option value={10}>10</option>
               <option value={25}>25</option>
@@ -64,15 +65,16 @@ const PaginationBar = ({
       </div>
 
       {/* Page Navigation Buttons */}
-      <div className="d-flex align-items-center gap-1">
+      <div className="d-flex flex-wrap align-items-center justify-content-center gap-1">
         <Button
           variant="outline-secondary"
           size="sm"
           disabled={currentPage === 1}
           onClick={() => onPageChange(currentPage - 1)}
-          style={{ borderRadius: '6px', padding: '4px 10px', fontSize: '0.8rem' }}
+          style={{ borderRadius: '6px', padding: '3px 8px', fontSize: '0.75rem' }}
+          className="border-secondary text-white"
         >
-          Previous
+          Prev
         </Button>
 
         {getPageNumbers().map((page, index) => (
@@ -84,16 +86,17 @@ const PaginationBar = ({
               onClick={() => onPageChange(page)}
               style={{
                 borderRadius: '6px',
-                minWidth: '32px',
-                padding: '4px 8px',
-                fontSize: '0.8rem',
+                minWidth: '28px',
+                padding: '3px 6px',
+                fontSize: '0.75rem',
                 fontWeight: currentPage === page ? 'bold' : 'normal'
               }}
+              className={currentPage === page ? '' : 'border-secondary text-white'}
             >
               {page}
             </Button>
           ) : (
-            <span key={index} className="px-1 text-muted small">...</span>
+            <span key={index} className="px-0.5 text-muted small">...</span>
           )
         ))}
 
@@ -102,7 +105,8 @@ const PaginationBar = ({
           size="sm"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(currentPage + 1)}
-          style={{ borderRadius: '6px', padding: '4px 10px', fontSize: '0.8rem' }}
+          style={{ borderRadius: '6px', padding: '3px 8px', fontSize: '0.75rem' }}
+          className="border-secondary text-white"
         >
           Next
         </Button>

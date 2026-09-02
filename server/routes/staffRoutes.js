@@ -11,24 +11,28 @@ import {
   getAuditLogs,
   getDailyStaffUpdates,
 } from "../controllers/staffController.js";
-import { protect } from "../middleware/authMiddleware.js";
-import { assignStaffToStudent, getStudentsByStaff, updateProjectStatus } from "../controllers/studentController.js";
-
+import { protect, authorize } from "../middleware/authMiddleware.js";
+import { getStudentsByStaff } from "../controllers/studentController.js";
+import { validate } from "../middleware/validateMiddleware.js";
+import {
+  registerStaffSchema,
+  updateRoleSchema,
+  changePasswordSchema,
+} from "../validators/staffValidator.js";
 
 const router = express.Router();
 
-router.post("/register", registerStaff);
-router.get("/all", getAllStaff);
+// Staff management routes
+router.post("/register", protect, authorize("superAdmin", "admin"), validate(registerStaffSchema), registerStaff);
+router.get("/all", protect, getAllStaff);
 router.get("/audit-logs", protect, getAuditLogs);
 router.get("/daily-updates", protect, getDailyStaffUpdates);
 router.get("/projects", protect, getStudentsByStaff);
-router.get("/:id", getStaffById);
+router.get("/staffalldata/:staffID", protect, AllStaffData);
+router.get("/:id", protect, getStaffById);
 router.put("/:id", protect, updateStaff);
-router.put("/:staffId/role", updateStaffRole);
-router.delete("/:id", deleteStaff);
-router.put("/:id/change-password", changeStaffPassword);
-router.get("/staffalldata/:staffID", AllStaffData);
-
-
+router.put("/:staffId/role", protect, authorize("superAdmin"), validate(updateRoleSchema), updateStaffRole);
+router.delete("/:id", protect, authorize("superAdmin"), deleteStaff);
+router.put("/:id/change-password", protect, validate(changePasswordSchema), changeStaffPassword);
 
 export default router;

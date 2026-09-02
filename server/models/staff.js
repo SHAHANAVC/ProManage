@@ -24,6 +24,7 @@ const staffSchema = new Schema({
   password: {
     type: String,
     required: true,
+    select: false,
   },
   address: {
     type: String,
@@ -88,11 +89,13 @@ const staffSchema = new Schema({
     }
   ],
 
-  resetPasswordOTP: {
+    resetPasswordOTP: {
     type: String,
+    select: false,
   },
   resetPasswordExpires: {
     type: Date,
+    select: false,
   },
 
   createdAt: {
@@ -101,18 +104,27 @@ const staffSchema = new Schema({
   },
 });
 
-// // Pre-save hook to hash password
-// staffSchema.pre("save", async function (next) {
-//   if (!this.isModified("password")) return next();
-//   const salt = await bcrypt.genSalt(10);
-//   this.password = await bcrypt.hash(this.password, salt);
-//   next();
-// });
+// Pre-save hook to hash password
+staffSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+  // Prevent double hashing if already hashed
+  if (this.password && /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(this.password)) {
+    return next();
+  }
+  try {
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
-// // Method to compare password
-// staffSchema.methods.comparePassword = async function (candidatePassword) {
-  //   return await bcrypt.compare(candidatePassword, this.password);
-  // };
+// Method to compare password
+staffSchema.methods.comparePassword = async function (candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.password);
+};
+
 staffSchema.index({ role: 1, status: 1 });
 staffSchema.index({ department: 1 });
 staffSchema.index({ createdAt: -1 });

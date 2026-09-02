@@ -95,7 +95,6 @@ const navigate = useNavigate();
         fontFamily: "'Inter', sans-serif",
         background: "var(--bg-gradient)",
         color: "var(--text-primary)",
-        overflowX: "hidden"
       }}
     >
       <BirthdayGreeting userData={userData} />
@@ -121,11 +120,14 @@ const navigate = useNavigate();
       {/* Navbar */}
       <Navbar
         expand="lg"
+        sticky="top"
         style={{
           background: "var(--nav-bg)",
           backdropFilter: "blur(20px)",
+          WebkitBackdropFilter: "blur(20px)",
           borderBottom: "1px solid var(--nav-border)",
-          position: "relative",
+          position: "sticky",
+          top: 0,
           zIndex: 1080,
         }}
       >
@@ -299,12 +301,7 @@ const navigate = useNavigate();
       </Navbar>
 
       {/* Page Content */}
-      <div
-        className="flex-grow-1 p-2 p-sm-3"
-        style={{
-          overflowY: "auto",
-        }}
-      >
+      <div className="flex-grow-1 p-2 p-sm-3">
         {renderPage()}
       </div>
 

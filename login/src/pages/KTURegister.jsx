@@ -35,21 +35,26 @@ const schema = z.object({
 });
 
 const departmentList = [
-  "Computer Science & Engineering",
-  "Information Technology",
-  "Electronics & Communication Engineering",
-  "Electrical & Electronics Engineering",
-  "Mechanical Engineering",
-  "Civil Engineering",
-  "Artificial Intelligence & Data Science",
-  "Master of Computer Applications (MCA)",
+  "Computer Science & Engineering (CSE / CS)",
+  "Information Technology (IT)",
+  "Electronics & Communication Engineering (ECE / EC)",
+  "Electrical & Electronics Engineering (EEE / ELE)",
+  "Artificial Intelligence & Machine Learning (AI & ML / AI & DS)",
+  "Mechanical Engineering (ME)",
+  "Civil Engineering (CE)",
+  "Biomedical Engineering (BM / BME)",
+  "Applied Electronics & Instrumentation (AEL / AEI / IE)",
+  "Computer Hardware Maintenance (CHM)",
+  "Electronics Engineering (EL / ELE)",
+  "Robotics & Automation (RBT)",
+  "Polytechnic / Diploma",
+  "BCA (Bachelor of Computer Applications)",
+  "MCA (Master of Computer Applications)",
   "BSc Computer Science",
-  "BCA",
-  "B.Com",
-  "Biomedical Engineering",
+  "MSc Computer Science / AI / Electronics",
   "Automobile Engineering",
   "Chemical Engineering",
-  "Robotics & Automation",
+  "B.Com / General",
   "Other"
 ];
 

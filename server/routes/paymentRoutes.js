@@ -1,12 +1,19 @@
 import express from "express";
-import { getAllPayments, recordPayment, updatePayment, deletePayment } from "../controllers/paymentController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import {
+  getAllPayments,
+  recordPayment,
+  updatePayment,
+  deletePayment,
+} from "../controllers/paymentController.js";
+import { protect, authorize } from "../middleware/authMiddleware.js";
+import { validate } from "../middleware/validateMiddleware.js";
+import { recordPaymentSchema } from "../validators/paymentValidator.js";
 
 const router = express.Router();
-router.post('/', recordPayment);
-router.get('/', getAllPayments);
-router.put('/:id', protect, updatePayment);
-router.delete('/:id', protect, deletePayment);
+
+router.post("/", protect, authorize("superAdmin", "admin", "administrative"), validate(recordPaymentSchema), recordPayment);
+router.get("/", protect, getAllPayments);
+router.put("/:id", protect, authorize("superAdmin", "admin", "administrative"), updatePayment);
+router.delete("/:id", protect, authorize("superAdmin", "admin"), deletePayment);
 
 export default router;
-

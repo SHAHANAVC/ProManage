@@ -145,6 +145,14 @@ const ClientDetails = () => {
                 <Col sm={8}>{client.phoneNumber}</Col>
               </Row>
               <Row className="mb-3">
+                <Col sm={4}><span className="text-muted">Email:</span></Col>
+                <Col sm={8}>{client.email ? <a href={`mailto:${client.email}`} className="text-info text-decoration-none">{client.email}</a> : <span className="text-muted fst-italic">Not provided</span>}</Col>
+              </Row>
+              <Row className="mb-3">
+                <Col sm={4}><span className="text-muted">GST Number:</span></Col>
+                <Col sm={8}>{client.gstNumber ? <Badge bg="secondary" className="fw-mono">{client.gstNumber}</Badge> : <span className="text-muted fst-italic">Not provided</span>}</Col>
+              </Row>
+              <Row className="mb-3">
                 <Col sm={4}><span className="text-muted">Company Address:</span></Col>
                 <Col sm={8}>{client.companyAddress || 'N/A'}</Col>
               </Row>
@@ -155,6 +163,20 @@ const ClientDetails = () => {
               <Row className="mb-3">
                 <Col sm={4}><span className="text-muted">Expected Completion:</span></Col>
                 <Col sm={8}>{client.expectedCompletionDate ? new Date(client.expectedCompletionDate).toLocaleDateString() : 'Not Set'}</Col>
+              </Row>
+              <Row className="mb-3">
+                <Col sm={4}><span className="text-muted">Billing Plan:</span></Col>
+                <Col sm={8}>
+                  {client.billingType === 'monthly' ? (
+                    <Badge bg="warning" text="dark" className="fs-6">
+                      Monthly Retainer (₹{client.monthlyAmount || client.projectCost || 0} / month)
+                    </Badge>
+                  ) : (
+                    <Badge bg="info" className="fs-6">
+                      Fixed Project Cost (₹{client.projectCost || 0})
+                    </Badge>
+                  )}
+                </Col>
               </Row>
               <Row className="mb-3">
                 <Col sm={4}><span className="text-muted">Assigned To:</span></Col>
@@ -187,8 +209,13 @@ const ClientDetails = () => {
             <Card.Body>
                <Row className="mb-4 text-center">
                   <Col>
-                     <div className="text-muted mb-1">Total Agreed Cost</div>
-                     <div className="fs-4 fw-bold">₹{client.projectCost || 0}</div>
+                     <div className="text-muted mb-1">
+                       {client.billingType === 'monthly' ? 'Monthly Retainer' : 'Total Agreed Cost'}
+                     </div>
+                     <div className="fs-4 fw-bold">
+                       ₹{client.billingType === 'monthly' ? (client.monthlyAmount || client.projectCost || 0) : (client.projectCost || 0)}
+                       {client.billingType === 'monthly' && <small className="fs-6 text-muted"> / mo</small>}
+                     </div>
                   </Col>
                   <Col>
                      <div className="text-muted mb-1">Total Paid</div>
@@ -199,7 +226,7 @@ const ClientDetails = () => {
                      <div className="fs-4 fw-bold text-warning">₹{client.paymentInfo?.totalDiscount || 0}</div>
                   </Col>
                   <Col>
-                     <div className="text-muted mb-1">Balance Remaining</div>
+                     <div className="text-muted mb-1">Current Balance</div>
                      <div className="fs-4 fw-bold text-danger">₹{client.paymentInfo?.balance || 0}</div>
                   </Col>
                </Row>

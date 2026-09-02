@@ -1,47 +1,129 @@
+import { describe, it, after } from "node:test";
+import assert from "node:assert/strict";
 import request from "supertest";
 import app from "../index.js";
 import mongoose from "mongoose";
+import { escapeRegex } from "../utils/sanitize.js";
 
-describe("API Core System & Middleware Integration Tests", () => {
-  afterAll(async () => {
-    // Close mongoose connection after tests if it was opened
+describe("ProManage API System & Security Integration Tests", () => {
+  after(async () => {
     if (mongoose.connection.readyState !== 0) {
       await mongoose.disconnect();
     }
   });
 
-  describe("GET /", () => {
-    it("should return API status 200 and running message", async () => {
+  describe("1. Core Health & System Endpoints", () => {
+    it("GET / should return API status 200 and running message", async () => {
       const res = await request(app).get("/");
-      expect(res.statusCode).toBe(200);
-      expect(res.text).toBe("API is running...");
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.text, "API is running...");
+    });
+
+    it("404 Error Handler handles unknown routes with formatted JSON", async () => {
+      const res = await request(app).get("/api/unknown-endpoint-xyz");
+      assert.equal(res.statusCode, 404);
+      assert.equal(res.body.success, false);
+      assert.ok(res.body.message.includes("Not Found"));
     });
   });
 
-  describe("404 Error Handler", () => {
-    it("should handle undefined routes with 404 status and JSON error format", async () => {
-      const res = await request(app).get("/api/non-existent-route-xyz");
-      expect(res.statusCode).toBe(404);
-      expect(res.body.success).toBe(false);
-      expect(res.body.message).toContain("Not Found");
+  describe("2. Authentication & Validation Guards", () => {
+    it("POST /api/auth/login rejects empty payload with 400 validation error", async () => {
+      const res = await request(app).post("/api/auth/login").send({});
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.success, false);
+      assert.ok(res.body.errors || res.body.message);
+    });
+
+    it("POST /api/auth/forgot-password validates email format", async () => {
+      const res = await request(app).post("/api/auth/forgot-password").send({ email: "invalid-email" });
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.success, false);
+    });
+
+    it("POST /api/auth/verify-otp requires 6-digit OTP code", async () => {
+      const res = await request(app).post("/api/auth/verify-otp").send({ email: "user@nexus.com", otp: "12" });
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.success, false);
     });
   });
 
-  describe("Authentication Flow Validation", () => {
-    it("should return 400 Bad Request when login body is missing email/password", async () => {
-      const res = await request(app)
-        .post("/api/auth/login")
-        .send({});
-      expect(res.statusCode).toBe(400);
-      expect(res.body.message).toBe("Email and password required");
+  describe("3. Unauthenticated Mutation & Route Security Guards", () => {
+    it("POST /api/staff/register blocks unauthenticated requests with 401", async () => {
+      const res = await request(app).post("/api/staff/register").send({ name: "Hacker" });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/staff/all blocks unauthenticated requests with 401", async () => {
+      const res = await request(app).get("/api/staff/all");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("PUT /api/staff/:id/role blocks unauthenticated role escalation with 401", async () => {
+      const res = await request(app).put("/api/staff/650000000000000000000001/role").send({ role: "admin" });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("DELETE /api/staff/:id blocks unauthenticated staff deletion with 401", async () => {
+      const res = await request(app).delete("/api/staff/650000000000000000000001");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("PUT /api/staff/:id/change-password blocks unauthenticated password change with 401", async () => {
+      const res = await request(app).put("/api/staff/650000000000000000000001/change-password").send({
+        currentPassword: "123",
+        newPassword: "456",
+      });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("POST /api/payment blocks unauthenticated payment entry with 401", async () => {
+      const res = await request(app).post("/api/payment").send({ id: "TRY26001", paidAmount: 500 });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("DELETE /api/registrations/:id blocks unauthenticated student deletion with 401", async () => {
+      const res = await request(app).delete("/api/registrations/650000000000000000000001");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("POST /api/certificates/generate blocks unauthenticated certificate generation with 401", async () => {
+      const res = await request(app).post("/api/certificates/generate").send({ formId: "TRY26001" });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/certificates/history blocks unauthenticated history access with 401", async () => {
+      const res = await request(app).get("/api/certificates/history");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/certificates/verify/:certificateId returns 404 for non-existent certificate", async () => {
+      const res = await request(app).get("/api/certificates/verify/NON-EXISTENT-CERT-ID");
+      assert.equal(res.statusCode, 404);
+      assert.equal(res.body.success, false);
     });
   });
 
-  describe("RBAC Authorization Security Guard", () => {
-    it("should block unauthenticated request to protected endpoint /api/staff/projects with 401", async () => {
-      const res = await request(app).get("/api/staff/projects");
-      expect(res.statusCode).toBe(401);
-      expect(res.body.message).toContain("Not authorized");
+  describe("4. Utility & Regex Sanitization Engine", () => {
+    it("escapeRegex correctly sanitizes dangerous regex metacharacters", () => {
+      const unsafe = ".*+?^${}()|[]\\";
+      const safe = escapeRegex(unsafe);
+      assert.equal(safe, "\\.\\*\\+\\?\\^\\$\\{\\}\\(\\)\\|\\[\\]\\\\");
+    });
+
+    it("escapeRegex safely handles non-string and empty values", () => {
+      assert.equal(escapeRegex(""), "");
+      assert.equal(escapeRegex(null), "");
+      assert.equal(escapeRegex(undefined), "");
     });
   });
 });

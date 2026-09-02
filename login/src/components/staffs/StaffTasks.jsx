@@ -104,9 +104,18 @@ function StaffViewTasks({ userData }) {
       "Ongoing": "primary",
       "Completed": "success",
       "Blocked": "danger",
-      "Overdue": "warning"
+      "Overdue": "warning",
+      "pending": "info"
     };
-    return <Badge bg={variants[status]}>{status}</Badge>;
+    const isDarkText = status === "Overdue" || status === "pending";
+    return (
+      <Badge
+        bg={variants[status] || "secondary"}
+        className={isDarkText ? "text-dark fw-bold px-2 py-1" : "text-white px-2 py-1"}
+      >
+        {status}
+      </Badge>
+    );
   };
 
   const isOverdue = (deadline, status) => {
@@ -318,42 +327,42 @@ function StaffViewTasks({ userData }) {
             return (
               <Col key={task._id} xl={3} lg={4} md={6} xs={12} className="mb-4">
                 <Card
-                  className={`h-100 border-secondary hover-card-lift ${overdue ? "border-warning" : ""}`}
+                  className={`task-card h-100 border-secondary hover-card-lift ${overdue ? "border-warning" : ""}`}
                   onClick={() => openDetailsModal(task)}
                   style={{ cursor: "pointer" }}
                 >
-                  <Card.Header className={`d-flex justify-content-between align-items-center border-secondary ${overdue ? "bg-warning bg-opacity-10" : "bg-secondary bg-opacity-25"}`}>
-                    <h6 className="mb-0 text-white text-truncate" style={{ maxWidth: '75%', fontSize: '0.9rem' }}>{task.title}</h6>
+                  <Card.Header className={`d-flex justify-content-between align-items-center ${overdue ? "task-header-overdue" : "task-header-default"}`}>
+                    <h6 className="mb-0 task-title text-truncate" style={{ maxWidth: '75%', fontSize: '0.9rem' }}>{task.title}</h6>
                   </Card.Header>
-                  <Card.Body className="text-white d-flex flex-column" style={{ fontSize: '0.85rem' }}>
-                    <p className="mb-3 text-truncate-2" style={{ display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical', overflow: 'hidden', height: '40px' }}>
+                  <Card.Body className="d-flex flex-column" style={{ fontSize: '0.85rem' }}>
+                    <p className="mb-3 task-desc-text text-truncate-2" style={{ display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical', overflow: 'hidden', height: '40px' }}>
                       {task.description}
                     </p>
 
                     <Row className="mb-3 mt-auto">
                       <Col xs={6}>
-                        <small className={overdue ? "text-dark opacity-70" : "text-white opacity-70"}>Deadline</small>
-                        <div className={overdue ? "text-dark fw-bold" : "text-white"}>
+                        <small className="task-meta-label d-block mb-1">Deadline</small>
+                        <div className={overdue ? "task-deadline-overdue" : "task-meta-value"}>
                           {formatDate(task.dueDate)}
                         </div>
                       </Col>
                       <Col xs={6}>
-                        <small className={overdue ? "text-dark opacity-70" : "text-white opacity-70"}>Status</small>
-                        <div className={overdue ? "text-dark" : "text-white"}>{getStatusBadge(overdue ? "Overdue" : task.status)}</div>
+                        <small className="task-meta-label d-block mb-1">Status</small>
+                        <div>{getStatusBadge(overdue ? "Overdue" : task.status)}</div>
                       </Col>
                     </Row>
 
                     <Row className="mb-3">
                       <Col xs={6}>
-                        <small className="text-white opacity-70">Assigned By</small>
-                        <div className="text-white text-truncate">
+                        <small className="task-meta-label d-block mb-1">Assigned By</small>
+                        <div className="task-meta-value text-truncate">
                           {task.assignedBy?.email || "Admin"}
                         </div>
                       </Col>
                       <Col xs={6}>
-                        <small className="text-white opacity-70">Updates</small>
+                        <small className="task-meta-label d-block mb-1">Updates</small>
                         <div>
-                          <Badge bg="info">
+                          <Badge bg="info" className="text-white fw-bold">
                             {task.progressUpdates ? task.progressUpdates.length : 0}
                           </Badge>
                         </div>
@@ -362,9 +371,9 @@ function StaffViewTasks({ userData }) {
 
                     {task.progressUpdates && task.progressUpdates.length > 0 && (
                       <div className="mb-1">
-                        <small className="text-white opacity-70">Latest Update</small>
-                        <div className="bg-secondary bg-opacity-25 p-2 rounded mt-1 text-truncate">
-                          <small className="text-light italic">
+                        <small className="task-meta-label d-block mb-1">Latest Update</small>
+                        <div className="task-update-box p-2 rounded mt-1 text-truncate">
+                          <small className="task-update-text italic">
                             "{task.progressUpdates[task.progressUpdates.length - 1].message}"
                           </small>
                         </div>

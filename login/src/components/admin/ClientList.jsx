@@ -31,6 +31,11 @@ const ClientList = () => {
     joiningDate: '',
     expectedCompletionDate: '',
     phoneNumber: '',
+    email: '',
+    gstNumber: '',
+    billingType: 'one_time',
+    monthlyAmount: '',
+    billingCycleDay: 1,
     companyAddress: '',
     status: 'Ongoing',
     assignedTo: [],
@@ -122,6 +127,11 @@ const ClientList = () => {
         joiningDate: new Date(client.joiningDate).toISOString().split('T')[0],
         expectedCompletionDate: client.expectedCompletionDate ? new Date(client.expectedCompletionDate).toISOString().split('T')[0] : '',
         phoneNumber: client.phoneNumber,
+        email: client.email || '',
+        gstNumber: client.gstNumber || '',
+        billingType: client.billingType || 'one_time',
+        monthlyAmount: client.monthlyAmount || '',
+        billingCycleDay: client.billingCycleDay || 1,
         companyAddress: client.companyAddress || '',
         status: client.status,
         assignedTo: assignedArray,
@@ -138,6 +148,11 @@ const ClientList = () => {
         joiningDate: new Date().toISOString().split('T')[0],
         expectedCompletionDate: '',
         phoneNumber: '',
+        email: '',
+        gstNumber: '',
+        billingType: 'one_time',
+        monthlyAmount: '',
+        billingCycleDay: 1,
         companyAddress: '',
         status: 'Ongoing',
         assignedTo: [],
@@ -177,10 +192,15 @@ const ClientList = () => {
         joiningDate: formData.joiningDate,
         expectedCompletionDate: formData.expectedCompletionDate || null,
         phoneNumber: formData.phoneNumber,
+        email: formData.email ? formData.email.trim() : '',
+        gstNumber: formData.gstNumber ? formData.gstNumber.trim().toUpperCase() : '',
+        billingType: formData.billingType || 'one_time',
+        monthlyAmount: formData.billingType === 'monthly' ? (Number(formData.monthlyAmount) || Number(formData.projectCost) || 0) : 0,
+        billingCycleDay: Number(formData.billingCycleDay) || 1,
         companyAddress: formData.companyAddress,
         status: formData.status,
         assignedTo: formData.assignedTo || null,
-        projectCost: formData.projectCost
+        projectCost: formData.billingType === 'monthly' ? (Number(formData.monthlyAmount) || 0) : Number(formData.projectCost || 0)
       };
 
       if (isEditing) {
@@ -613,7 +633,7 @@ const ClientList = () => {
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Phone Number</Form.Label>
+                  <Form.Label>Phone Number *</Form.Label>
                   <Form.Control
                     type="text"
                     className="bg-dark text-white border-secondary"
@@ -624,16 +644,91 @@ const ClientList = () => {
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Agreed Amount / Cost (₹)</Form.Label>
+                  <Form.Label>Client Email (Optional)</Form.Label>
                   <Form.Control
-                    type="number"
+                    type="email"
+                    placeholder="e.g. client@company.com"
                     className="bg-dark text-white border-secondary"
-                    value={formData.projectCost}
-                    onChange={(e) => setFormData({...formData, projectCost: e.target.value})}
+                    value={formData.email}
+                    onChange={(e) => setFormData({...formData, email: e.target.value})}
                   />
                 </Form.Group>
               </Col>
             </Row>
+
+            <Row>
+              <Col md={6}>
+                <Form.Group className="mb-3">
+                  <Form.Label>GST Number (Optional)</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="e.g. 32AAAAA0000A1Z5"
+                    className="bg-dark text-white border-secondary"
+                    value={formData.gstNumber}
+                    onChange={(e) => setFormData({...formData, gstNumber: e.target.value.toUpperCase()})}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group className="mb-3">
+                  <Form.Label>Billing Model / Payment Plan</Form.Label>
+                  <Form.Select
+                    className="bg-dark text-white border-secondary"
+                    value={formData.billingType}
+                    onChange={(e) => setFormData({...formData, billingType: e.target.value})}
+                  >
+                    <option value="one_time">Fixed Project Cost (One-time)</option>
+                    <option value="monthly">Monthly Retainer (Recurring e.g. ₹10,000/mo)</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            </Row>
+
+            {formData.billingType === 'monthly' ? (
+              <Row>
+                <Col md={6}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Monthly Fee (₹ / month) *</Form.Label>
+                    <Form.Control
+                      type="number"
+                      placeholder="e.g. 10000"
+                      className="bg-dark text-white border-secondary"
+                      value={formData.monthlyAmount}
+                      onChange={(e) => setFormData({...formData, monthlyAmount: e.target.value})}
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Billing Cycle (Day of Month: 1-31)</Form.Label>
+                    <Form.Control
+                      type="number"
+                      min="1"
+                      max="31"
+                      placeholder="e.g. 1"
+                      className="bg-dark text-white border-secondary"
+                      value={formData.billingCycleDay}
+                      onChange={(e) => setFormData({...formData, billingCycleDay: e.target.value})}
+                    />
+                  </Form.Group>
+                </Col>
+              </Row>
+            ) : (
+              <Row>
+                <Col md={12}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Total Project Cost (₹)</Form.Label>
+                    <Form.Control
+                      type="number"
+                      placeholder="e.g. 50000"
+                      className="bg-dark text-white border-secondary"
+                      value={formData.projectCost}
+                      onChange={(e) => setFormData({...formData, projectCost: e.target.value})}
+                    />
+                  </Form.Group>
+                </Col>
+              </Row>
+            )}
 
             <Row>
               <Col md={12}>
@@ -863,6 +958,28 @@ const ClientList = () => {
                   <div className="p-2 rounded bg-dark border border-secondary">
                     <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Phone Number</small>
                     <span className="fw-semibold text-light">{viewClient.phoneNumber || 'N/A'}</span>
+                  </div>
+                </Col>
+                <Col md={6}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Email</small>
+                    <span className="fw-semibold text-light">{viewClient.email || 'Not provided'}</span>
+                  </div>
+                </Col>
+                <Col md={6}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>GST Number</small>
+                    <span className="fw-semibold text-light">{viewClient.gstNumber || 'Not provided'}</span>
+                  </div>
+                </Col>
+                <Col md={6}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Billing Plan</small>
+                    <span className="fw-semibold text-warning">
+                      {viewClient.billingType === 'monthly'
+                        ? `Monthly Retainer (₹${viewClient.monthlyAmount || viewClient.projectCost || 0} / mo)`
+                        : `Fixed Cost (₹${viewClient.projectCost || 0})`}
+                    </span>
                   </div>
                 </Col>
                 <Col md={6}>
