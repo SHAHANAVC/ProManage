@@ -121,7 +121,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
   const validateForm = () => {
     const newErrors = {};
     const requiredFields = [
-      'institution', 'dob', 'age', 'email', 'phone', 
+      'institution', 'dob', 'age', 'phone', 
       'address', 'city', 'pin', 'district', 'state', 'qualification',
       'course', 'modeOfCourse', 'dateOfJoining', 'fees', 'name', 'preferredDuration'
     ];
@@ -132,7 +132,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
       }
     });
 
-    if (formData.email && !/\S+@\S+\.\S+/.test(formData.email)) {
+    if (formData.email && formData.email.trim() && !/\S+@\S+\.\S+/.test(formData.email.trim())) {
       newErrors.email = 'Please enter a valid email address';
     }
 
@@ -400,7 +400,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
           {/* Email */}
           <Col md={6}>
             <Form.Group>
-              <Form.Label>Email *</Form.Label>
+              <Form.Label>Email (Optional)</Form.Label>
               <Form.Control
                 type="email"
                 name="email"

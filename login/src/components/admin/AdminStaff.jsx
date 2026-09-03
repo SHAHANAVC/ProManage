@@ -74,6 +74,7 @@ const AdminStaff = () => {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentStaff = filteredStaff.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredStaff.length / itemsPerPage);
+  const isFiltered = Boolean(searchTerm || departmentFilter || statusFilter);
 
   // Staff Management Functions
   const handleViewDetails = (staff) => {
@@ -164,27 +165,27 @@ const AdminStaff = () => {
   return (
     <div className="staff-list-page">
       <div className="content-wrapper">
-        {/* Header Section - Mobile Optimized */}
-        <div className="page-header mb-3 mb-md-4">
-          <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
-            <div className="text-center text-md-start mb-2 mb-md-0">
-              <h2 className="text-white mb-1 fs-4 fs-md-3">Staff Management</h2>
-              <p className="text-light mb-0 small d-none d-md-block">View and manage all staff members</p>
-              <p className="text-light mb-0 small d-md-none">Manage staff members</p>
+        {/* Header Section - Modern ERP Structure */}
+        <div className="page-header mb-3">
+          <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
+            <div>
+              <div className="d-flex align-items-center gap-2">
+                <h2 className="text-white mb-0 fs-4 fw-bold">Staff Management</h2>
+                <Badge bg="primary" pill className="px-2.5 py-1 text-center fw-semibold" style={{ fontSize: '0.75rem' }}>
+                  {staffMembers.length} Staff
+                </Badge>
+              </div>
+              <p className="text-light opacity-75 mb-0 small mt-1">View, filter and manage staff directory</p>
             </div>
-            <div className="d-flex flex-column flex-sm-row gap-2 w-100 w-md-auto">
-              <Badge bg="primary" className="fs-6 px-3 py-2 text-center">
-                Total: {staffMembers.length}
-              </Badge>
+            <div>
               <Button 
                 variant="success" 
-                className="d-flex align-items-center gap-2 justify-content-center"
+                className="d-flex align-items-center gap-2 shadow-sm rounded-3 px-3 py-1.5"
                 onClick={() => setShowRegistrationModal(true)}
                 size="sm"
               >
-                <i className="bi bi-person-plus"></i>
-                <span className="d-none d-sm-inline">Add New Staff</span>
-                <span className="d-sm-none">Add Staff</span>
+                <i className="bi bi-person-plus-fill"></i>
+                <span>Add New Staff</span>
               </Button>
             </div>
           </div>
@@ -192,8 +193,8 @@ const AdminStaff = () => {
 
         {/* Success Alerts */}
         {showDeleteAlert && (
-          <div className="mb-3 mb-md-4">
-            <Alert variant="success" className="d-flex align-items-center py-2">
+          <div className="mb-3">
+            <Alert variant="success" className="d-flex align-items-center py-2 mb-0">
               <i className="bi bi-check-circle-fill me-2"></i>
               <span className="small">Staff member deleted successfully!</span>
             </Alert>
@@ -201,130 +202,216 @@ const AdminStaff = () => {
         )}
 
         {showSuccessAlert && (
-          <div className="mb-3 mb-md-4">
-            <Alert variant="success" className="d-flex align-items-center py-2">
+          <div className="mb-3">
+            <Alert variant="success" className="d-flex align-items-center py-2 mb-0">
               <i className="bi bi-check-circle-fill me-2"></i>
               <span className="small">Staff member registered successfully!</span>
             </Alert>
           </div>
         )}
 
-        {/* Stats Cards - Responsive Grid */}
-        <Row className="mb-3 mb-md-4 g-2 g-md-3">
+        {/* Stats Cards - Modern Standard Structure */}
+        <Row className="mb-3 g-2 g-md-3">
+          {/* Active Card */}
           <Col xs={6} md={3}>
-            <Card className="bg-dark text-white border-success h-100">
-              <Card.Body className="text-center p-2 p-md-3">
-                <i className="bi bi-person-check fs-2 fs-md-1 text-success"></i>
-                <h4 className="mt-1 mt-md-2 mb-0 fs-5 fs-md-4">{getTotalByStatus('active')}</h4>
-                <p className="text-light opacity-75 mb-0 small">Active</p>
+            <Card 
+              className={`bg-dark text-white border-secondary h-100 stat-hover-card ${statusFilter === 'active' ? 'active-filter-card-success' : ''}`}
+              style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+              onClick={() => setStatusFilter(statusFilter === 'active' ? '' : 'active')}
+              title="Click to filter Active staff"
+            >
+              <Card.Body className="p-3 d-flex align-items-center justify-content-between">
+                <div>
+                  <span className="text-light opacity-75 d-block text-uppercase fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.5px' }}>
+                    Active Staff
+                  </span>
+                  <h3 className="mb-0 fw-bold mt-1 text-success" style={{ fontSize: '1.6rem' }}>
+                    {getTotalByStatus('active')}
+                  </h3>
+                </div>
+                <div 
+                  className="rounded-3 d-flex align-items-center justify-content-center"
+                  style={{ width: '44px', height: '44px', background: 'rgba(25, 135, 84, 0.15)', color: '#20c997' }}
+                >
+                  <i className="bi bi-person-check fs-4"></i>
+                </div>
               </Card.Body>
             </Card>
           </Col>
+
+          {/* Probation Card */}
           <Col xs={6} md={3}>
-            <Card className="bg-dark text-white border-warning h-100">
-              <Card.Body className="text-center p-2 p-md-3">
-                <i className="bi bi-person-dash fs-2 fs-md-1 text-warning"></i>
-                <h4 className="mt-1 mt-md-2 mb-0 fs-5 fs-md-4">{getTotalByStatus('probation')}</h4>
-                <p className="text-light opacity-75 mb-0 small">Probation</p>
+            <Card 
+              className={`bg-dark text-white border-secondary h-100 stat-hover-card ${statusFilter === 'probation' ? 'active-filter-card-warning' : ''}`}
+              style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+              onClick={() => setStatusFilter(statusFilter === 'probation' ? '' : 'probation')}
+              title="Click to filter Probation staff"
+            >
+              <Card.Body className="p-3 d-flex align-items-center justify-content-between">
+                <div>
+                  <span className="text-light opacity-75 d-block text-uppercase fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.5px' }}>
+                    Probation
+                  </span>
+                  <h3 className="mb-0 fw-bold mt-1 text-warning" style={{ fontSize: '1.6rem' }}>
+                    {getTotalByStatus('probation')}
+                  </h3>
+                </div>
+                <div 
+                  className="rounded-3 d-flex align-items-center justify-content-center"
+                  style={{ width: '44px', height: '44px', background: 'rgba(255, 193, 7, 0.15)', color: '#ffc107' }}
+                >
+                  <i className="bi bi-person-dash fs-4"></i>
+                </div>
               </Card.Body>
             </Card>
           </Col>
+
+          {/* Resigned Card */}
           <Col xs={6} md={3}>
-            <Card className="bg-dark text-white border-danger h-100">
-              <Card.Body className="text-center p-2 p-md-3">
-                <i className="bi bi-person-x fs-2 fs-md-1 text-danger"></i>
-                <h4 className="mt-1 mt-md-2 mb-0 fs-5 fs-md-4">{getTotalByStatus('resigned')}</h4>
-                <p className="text-light opacity-75 mb-0 small">Resigned</p>
+            <Card 
+              className={`bg-dark text-white border-secondary h-100 stat-hover-card ${statusFilter === 'resigned' ? 'active-filter-card-danger' : ''}`}
+              style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
+              onClick={() => setStatusFilter(statusFilter === 'resigned' ? '' : 'resigned')}
+              title="Click to filter Resigned staff"
+            >
+              <Card.Body className="p-3 d-flex align-items-center justify-content-between">
+                <div>
+                  <span className="text-light opacity-75 d-block text-uppercase fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.5px' }}>
+                    Resigned
+                  </span>
+                  <h3 className="mb-0 fw-bold mt-1 text-danger" style={{ fontSize: '1.6rem' }}>
+                    {getTotalByStatus('resigned')}
+                  </h3>
+                </div>
+                <div 
+                  className="rounded-3 d-flex align-items-center justify-content-center"
+                  style={{ width: '44px', height: '44px', background: 'rgba(220, 53, 69, 0.15)', color: '#ea868f' }}
+                >
+                  <i className="bi bi-person-x fs-4"></i>
+                </div>
               </Card.Body>
             </Card>
           </Col>
+
+          {/* Departments Card */}
           <Col xs={6} md={3}>
-            <Card className="bg-dark text-white border-info h-100">
-              <Card.Body className="text-center p-2 p-md-3">
-                <i className="bi bi-building fs-2 fs-md-1 text-info"></i>
-                <h4 className="mt-1 mt-md-2 mb-0 fs-5 fs-md-4">{new Set(staffMembers.map(s => s.department)).size}</h4>
-                <p className="text-light opacity-75 mb-0 small">Departments</p>
+            <Card 
+              className="bg-dark text-white border-secondary h-100 stat-hover-card"
+              style={{ transition: 'all 0.2s ease-in-out' }}
+            >
+              <Card.Body className="p-3 d-flex align-items-center justify-content-between">
+                <div>
+                  <span className="text-light opacity-75 d-block text-uppercase fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.5px' }}>
+                    Departments
+                  </span>
+                  <h3 className="mb-0 fw-bold mt-1 text-info" style={{ fontSize: '1.6rem' }}>
+                    {new Set(staffMembers.map(s => s.department).filter(Boolean)).size}
+                  </h3>
+                </div>
+                <div 
+                  className="rounded-3 d-flex align-items-center justify-content-center"
+                  style={{ width: '44px', height: '44px', background: 'rgba(13, 202, 240, 0.15)', color: '#0dcaf0' }}
+                >
+                  <i className="bi bi-building fs-4"></i>
+                </div>
               </Card.Body>
             </Card>
           </Col>
         </Row>
 
-        {/* Filters Card - Stack on Mobile */}
-        <Card className="bg-dark text-white border-secondary mb-3 mb-md-4">
-          <Card.Header className="border-secondary py-2">
-            <h5 className="mb-0 fs-6 fs-md-5">
-              <i className="bi bi-funnel me-2"></i>
-              Filters & Search
-            </h5>
-          </Card.Header>
-          <Card.Body className="p-2 p-md-3">
-            <Row className="g-2 g-md-3">
-              <Col xs={12} md={4}>
-                <Form.Group>
-                  <Form.Label className="text-light small">Search Staff</Form.Label>
-                  <InputGroup size="sm">
-                    <InputGroup.Text className="bg-dark text-white border-secondary">
-                      <i className="bi bi-search"></i>
-                    </InputGroup.Text>
-                    <Form.Control
-                      type="text"
-                      placeholder="Search by name, email..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="bg-dark text-white border-secondary"
-                    />
-                  </InputGroup>
-                </Form.Group>
-              </Col>
-              <Col xs={12} sm={6} md={4}>
-                <Form.Group>
-                  <Form.Label className="text-light small">Department</Form.Label>
-                  <Form.Select
-                    size="sm"
-                    value={departmentFilter}
-                    onChange={(e) => setDepartmentFilter(e.target.value)}
+        {/* Professional Filter & Search Toolbar */}
+        <Card className="bg-dark text-white border-secondary mb-3">
+          <Card.Body className="p-3">
+            <Row className="g-2 align-items-center">
+              {/* Search Staff */}
+              <Col xs={12} md={5} lg={4}>
+                <InputGroup size="sm">
+                  <InputGroup.Text className="bg-dark text-secondary border-secondary">
+                    <i className="bi bi-search"></i>
+                  </InputGroup.Text>
+                  <Form.Control
+                    type="text"
+                    placeholder="Search by name, email, designation..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
                     className="bg-dark text-white border-secondary"
-                  >
-                    <option value="">All Departments</option>
-                    {departments.map((dept, index) => (
-                      <option key={index} value={dept}>{dept}</option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
+                    style={{ fontSize: '0.85rem' }}
+                  />
+                  {searchTerm && (
+                    <Button 
+                      variant="outline-secondary" 
+                      onClick={() => setSearchTerm('')} 
+                      className="border-secondary text-light"
+                      title="Clear search"
+                    >
+                      <i className="bi bi-x-lg"></i>
+                    </Button>
+                  )}
+                </InputGroup>
               </Col>
-              <Col xs={12} sm={6} md={4}>
-                <Form.Group>
-                  <Form.Label className="text-light small">Status</Form.Label>
-                  <Form.Select
-                    size="sm"
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="bg-dark text-white border-secondary"
-                  >
-                    <option value="">All Status</option>
-                    <option value="active">Active</option>
-                    <option value="probation">Probation</option>
-                    <option value="resigned">Resigned</option>
-                  </Form.Select>
-                </Form.Group>
+
+              {/* Department Filter */}
+              <Col xs={6} md={3} lg={3}>
+                <Form.Select
+                  size="sm"
+                  value={departmentFilter}
+                  onChange={(e) => setDepartmentFilter(e.target.value)}
+                  className="bg-dark text-white border-secondary"
+                  style={{ fontSize: '0.85rem' }}
+                >
+                  <option value="">All Departments</option>
+                  {departments.map((dept, index) => (
+                    <option key={index} value={dept}>{dept}</option>
+                  ))}
+                </Form.Select>
               </Col>
-              <Col xs={12}>
-                <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
-                  <small className="text-light opacity-75">
-                    Showing {filteredStaff.length} of {staffMembers.length} staff
-                  </small>
-                  <Button 
-                    variant="outline-light" 
-                    size="sm"
-                    onClick={resetFilters}
-                    className="d-flex align-items-center gap-1"
-                  >
-                    <i className="bi bi-arrow-clockwise"></i>
-                    Reset
-                  </Button>
-                </div>
+
+              {/* Status Filter */}
+              <Col xs={6} md={2} lg={2}>
+                <Form.Select
+                  size="sm"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="bg-dark text-white border-secondary"
+                  style={{ fontSize: '0.85rem' }}
+                >
+                  <option value="">All Status</option>
+                  <option value="active">Active</option>
+                  <option value="probation">Probation</option>
+                  <option value="resigned">Resigned</option>
+                </Form.Select>
+              </Col>
+
+              {/* Reset & Status Summary */}
+              <Col xs={12} md={2} lg={3} className="d-flex align-items-center justify-content-between justify-content-md-end gap-2">
+                <span className="text-secondary small d-none d-lg-inline text-nowrap" style={{ fontSize: '0.8rem' }}>
+                  Showing <strong className="text-white">{filteredStaff.length}</strong> of {staffMembers.length}
+                </span>
+                <Button 
+                  variant={isFiltered ? "outline-warning" : "outline-secondary"}
+                  size="sm"
+                  onClick={resetFilters}
+                  disabled={!isFiltered}
+                  className="d-inline-flex align-items-center gap-1 text-nowrap"
+                  style={{ fontSize: '0.8rem' }}
+                >
+                  <i className="bi bi-arrow-clockwise"></i>
+                  <span>Reset</span>
+                </Button>
               </Col>
             </Row>
+
+            {/* Mobile filter summary bar */}
+            <div className="d-flex d-lg-none justify-content-between align-items-center mt-2 pt-2 border-top border-secondary opacity-75">
+              <span className="text-secondary small" style={{ fontSize: '0.75rem' }}>
+                Showing <strong className="text-white">{filteredStaff.length}</strong> of {staffMembers.length} staff
+              </span>
+              {isFiltered && (
+                <Badge bg="warning" text="dark" className="fw-semibold" style={{ fontSize: '0.68rem' }}>
+                  Filtered
+                </Badge>
+              )}
+            </div>
           </Card.Body>
         </Card>
 
@@ -608,17 +695,37 @@ const AdminStaff = () => {
       <style>{`
         .staff-list-page {
           width: 100%;
-          min-height: 100vh;
         }
         .content-wrapper {
-          padding: 0.75rem;
+          padding: 0.5rem 0.25rem;
           margin-left: 0;
           transition: all 0.3s;
         }
         @media (min-width: 768px) {
           .content-wrapper {
-            padding: 1.5rem;
+            padding: 0.75rem 0.5rem;
           }
+        }
+        .stat-hover-card {
+          border: 1px solid rgba(255, 255, 255, 0.12) !important;
+          border-radius: 10px !important;
+        }
+        .stat-hover-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3) !important;
+          border-color: rgba(255, 255, 255, 0.3) !important;
+        }
+        .active-filter-card-success {
+          border-color: #198754 !important;
+          box-shadow: 0 0 0 1px #198754, 0 4px 12px rgba(25, 135, 84, 0.25) !important;
+        }
+        .active-filter-card-warning {
+          border-color: #ffc107 !important;
+          box-shadow: 0 0 0 1px #ffc107, 0 4px 12px rgba(255, 193, 7, 0.25) !important;
+        }
+        .active-filter-card-danger {
+          border-color: #dc3545 !important;
+          box-shadow: 0 0 0 1px #dc3545, 0 4px 12px rgba(220, 53, 69, 0.25) !important;
         }
         .table-responsive-md {
           overflow-x: auto;
@@ -626,23 +733,6 @@ const AdminStaff = () => {
         @media (max-width: 767.98px) {
           .table-responsive-md {
             font-size: 0.875rem;
-          }
-        }
-        
-        /* Improve mobile touch targets */
-        @media (max-width: 576px) {
-          .btn {
-            min-height: 44px;
-          }
-          .form-control, .form-select {
-            min-height: 44px;
-          }
-        }
-        
-        /* Better modal handling on mobile */
-        @media (max-width: 575.98px) {
-          .modal-dialog {
-            margin: 0.5rem;
           }
         }
       `}</style>

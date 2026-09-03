@@ -268,7 +268,7 @@ const KTUInternshipList = () => {
                     <h5 className="text-light mt-2">No registrations found</h5>
                   </div>
                 ) : (
-                  <div className="table-responsive" style={{maxHeight: 'calc(100vh - 300px)', overflowY: 'auto'}}>
+                  <div className="table-responsive">
                     <Table hover variant="dark" className="mb-0" style={{border: 'none', fontSize: '0.875rem'}}>
                       <thead style={{position: 'sticky', top: 0, zIndex: 1}} className="table-dark">
                         <tr>

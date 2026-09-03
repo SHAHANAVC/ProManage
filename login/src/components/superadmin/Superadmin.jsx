@@ -31,6 +31,7 @@ import NotificationDropdown from "../NotificationDropdown";
 import ClientList from "../admin/ClientList";
 import CalendarView from "../CalendarView";
 import BirthdayGreeting from "../BirthdayGreeting";
+import ExpenseTracker from "../admin/ExpenseTracker";
 
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -47,6 +48,7 @@ const { auth, logout } = useAuth()
       case "students": return <SuperadminStudent/>
       case "ktuinternship": return <KTUInternshipList/>
       case "payment": return <PaymentView staffData={userData}/>
+      case "expenses": return <ExpenseTracker userData={userData}/>
       case "edit-logs": return <SuperadminEditLogs/>
       case "clients": return <ClientList/>
       case "calendar": return <CalendarView role={userData?.role} />
@@ -104,6 +106,7 @@ const handleLogout = async () => {
     { key: "clients", label: "Clients", icon: "building" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "payment", label: "Payment", icon: "credit-card" },
+    { key: "expenses", label: "Expenses", icon: "wallet2" },
     { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "edit-logs", label: "Edit Logs", icon: "journal-text" },
     { key: "profile", label: "Profile", icon: "person" },
@@ -115,9 +118,10 @@ const handleLogout = async () => {
     <div
       className="d-flex"
       style={{
-        minHeight: "100vh",
+        height: "100vh",
+        maxHeight: "100vh",
         width: "100%",
-        overflowX: "hidden",
+        overflow: "hidden",
         fontFamily: "'Inter', sans-serif",
         background: "var(--bg-gradient)",
         color: "var(--text-primary)"
@@ -185,11 +189,12 @@ const handleLogout = async () => {
       {/* Main Content */}
       <div
         className="flex-grow-1 d-flex flex-column"
-        style={{ width: "100%", overflowX: "hidden" }}
+        style={{ height: "100vh", minWidth: 0, overflow: "hidden" }}
       >
         {/* Navbar */}
         <Navbar
           style={{
+            flexShrink: 0,
             background: "var(--nav-bg)",
             backdropFilter: "blur(20px)",
             borderBottom: "1px solid var(--nav-border)",
@@ -272,7 +277,9 @@ const handleLogout = async () => {
           className="flex-grow-1 p-3"
           style={{
             overflowY: "auto",
-            maxHeight: "calc(100vh - 76px)",
+            overflowX: "hidden",
+            minHeight: 0,
+            width: "100%"
           }}
         >
           {renderPage()}

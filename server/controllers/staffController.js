@@ -3,6 +3,7 @@ import Student from "../models/Student.js";
 import Payment from "../models/Payment.js";
 import Task from "../models/Task.js";
 import Client from "../models/Client.js";
+import Expense from "../models/Expense.js";
 import bcrypt from "bcrypt";
 import { getChangedFields } from "../utils/getChangedFields.js";
 
@@ -363,6 +364,29 @@ export const getAuditLogs = async (req, res) => {
             type: "task",
             targetName: task.title,
             targetId: "",
+            editedBy: edit.editedByName || "Unknown",
+            editedByEmail: edit.editedByEmail || "",
+            changes: edit.changes || {}
+          });
+        });
+      }
+    });
+
+    // 5. Fetch all expenses that have editHistory (including soft-deleted ones)
+    const expenses = await Expense.find({ "editHistory.0": { $exists: true } });
+
+    // Process Expense edit/delete histories
+    expenses.forEach(expense => {
+      if (expense.editHistory) {
+        expense.editHistory.forEach(edit => {
+          const isDelete = edit.action === "delete";
+          logs.push({
+            id: edit._id,
+            timestamp: edit.timestamp || new Date(),
+            type: "expense",
+            action: edit.action || "update",
+            targetName: `${isDelete ? '[DELETED] ' : ''}${expense.category} (₹${expense.amount}) - ${expense.company?.toUpperCase()}`,
+            targetId: `Exp: #${expense._id.toString().slice(-6)}`,
             editedBy: edit.editedByName || "Unknown",
             editedByEmail: edit.editedByEmail || "",
             changes: edit.changes || {}

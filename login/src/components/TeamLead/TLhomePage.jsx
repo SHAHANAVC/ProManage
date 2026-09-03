@@ -130,7 +130,9 @@ function TeamLead() {
 
   return (
     <div className="d-flex" style={{
-      minHeight: "100vh",
+      height: "100vh",
+      maxHeight: "100vh",
+      overflow: "hidden",
       fontFamily: "'Inter', sans-serif",
       background: "var(--bg-gradient)",
       color: "var(--text-primary)"
@@ -177,8 +179,9 @@ function TeamLead() {
       </Offcanvas>
 
       {/* Main Content */}
-      <div className="flex-grow-1 d-flex flex-column" style={{ width: "100%", overflowX: "hidden" }}>
+      <div className="flex-grow-1 d-flex flex-column" style={{ height: "100vh", minWidth: 0, overflow: "hidden" }}>
         <Navbar style={{
+          flexShrink: 0,
           background: "var(--nav-bg)",
           backdropFilter: "blur(20px)",
           borderBottom: "1px solid var(--nav-border)",
@@ -226,7 +229,7 @@ function TeamLead() {
           </Container>
         </Navbar>
 
-        <div className="flex-grow-1 p-3" style={{ overflowY: "auto", maxHeight: "calc(100vh - 76px)" }}>
+        <div className="flex-grow-1 p-3" style={{ overflowY: "auto", overflowX: "hidden", minHeight: 0, width: "100%" }}>
           {renderPage()}
         </div>
       </div>

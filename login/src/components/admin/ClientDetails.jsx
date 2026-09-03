@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Badge, Form, Modal, Table } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Badge, Form, Modal, Table, Spinner } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
@@ -23,6 +23,7 @@ const ClientDetails = () => {
     discountReason: '',
     remarks: ''
   });
+  const [submittingPayment, setSubmittingPayment] = useState(false);
 
   useEffect(() => {
     if (!client) {
@@ -76,15 +77,20 @@ const ClientDetails = () => {
   };
 
   const handleRecordPayment = async () => {
+    if (submittingPayment) return;
+
     if (!paymentData.paidAmount) {
       alert("Amount is required");
       return;
     }
     
-    // Get logged in staff details
-    const staffData = JSON.parse(localStorage.getItem("adminData") || localStorage.getItem("superadminData") || "{}");
+    // Get logged in staff details from auth context or userData
+    const storedUserData = JSON.parse(localStorage.getItem("userData") || "{}");
+    const staffName = auth.user?.name || storedUserData.name || 'Staff';
+    const staffEmail = auth.user?.email || storedUserData.email || '';
 
     try {
+      setSubmittingPayment(true);
       const payload = {
         category: 'client',
         id: client._id,
@@ -93,8 +99,8 @@ const ClientDetails = () => {
         discount: paymentData.discount ? Number(paymentData.discount) : 0,
         discountReason: paymentData.discountReason,
         remarks: paymentData.remarks,
-        staffname: staffData.name || 'Admin',
-        staffemail: staffData.email || 'admin@nexus.com'
+        staffname: staffName,
+        staffemail: staffEmail
       };
 
       await api.post('/payment', payload);
@@ -105,7 +111,9 @@ const ClientDetails = () => {
       fetchClientDetails();
     } catch (error) {
       console.error('Error recording payment:', error);
-      alert('Failed to record payment');
+      alert(error.response?.data?.message || 'Failed to record payment');
+    } finally {
+      setSubmittingPayment(false);
     }
   };
 
@@ -367,8 +375,17 @@ const ClientDetails = () => {
             </Form>
          </Modal.Body>
          <Modal.Footer className="border-secondary">
-            <Button variant="secondary" onClick={() => setShowPaymentModal(false)}>Cancel</Button>
-            <Button variant="success" onClick={handleRecordPayment}>Record Payment</Button>
+            <Button variant="secondary" onClick={() => setShowPaymentModal(false)} disabled={submittingPayment}>Cancel</Button>
+            <Button variant="success" onClick={handleRecordPayment} disabled={submittingPayment}>
+              {submittingPayment ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Recording...
+                </>
+              ) : (
+                "Record Payment"
+              )}
+            </Button>
          </Modal.Footer>
       </Modal>
     </Container>

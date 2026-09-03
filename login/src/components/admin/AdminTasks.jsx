@@ -25,6 +25,7 @@ function AdminTasks({userData}) {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showDailyUpdatesModal, setShowDailyUpdatesModal] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Filters state
   const [selectedStaffFilter, setSelectedStaffFilter] = useState("");
@@ -102,7 +103,10 @@ function AdminTasks({userData}) {
 
   const handleAssignTask = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     try {
+      setIsSubmitting(true);
       await api.post("/tasks", taskForm);
       showAlert("Task assigned successfully!", "success");
       setShowAssignModal(false);
@@ -117,7 +121,9 @@ function AdminTasks({userData}) {
       fetchData();
     } catch (error) {
       console.error("Error assigning task:", error);
-      showAlert("Failed to assign task", "danger");
+      showAlert(error.response?.data?.message || "Failed to assign task", "danger");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -131,8 +137,9 @@ function AdminTasks({userData}) {
 
   const handleSaveDeadline = async (e) => {
     e.preventDefault();
-    if (!editDeadlineDate || !editingTaskId) return;
+    if (!editDeadlineDate || !editingTaskId || isSubmitting) return;
     try {
+      setIsSubmitting(true);
       await api.put(`/tasks/${editingTaskId}`, { dueDate: editDeadlineDate });
       showAlert("Task deadline updated successfully!", "success");
       setShowEditDeadlineModal(false);
@@ -142,7 +149,9 @@ function AdminTasks({userData}) {
       fetchData();
     } catch (error) {
       console.error("Error updating deadline:", error);
-      showAlert("Failed to update deadline", "danger");
+      showAlert(error.response?.data?.message || "Failed to update deadline", "danger");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -622,11 +631,18 @@ function AdminTasks({userData}) {
             </Row>
           </Modal.Body>
           <Modal.Footer className="bg-dark border-secondary">
-            <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+            <Button variant="secondary" onClick={() => setShowAssignModal(false)} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit">
-              Assign Task
+            <Button variant="primary" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Assigning...
+                </>
+              ) : (
+                "Assign Task"
+              )}
             </Button>
           </Modal.Footer>
         </Form>
@@ -656,11 +672,18 @@ function AdminTasks({userData}) {
             </Form.Group>
           </Modal.Body>
           <Modal.Footer className="bg-dark border-secondary">
-            <Button variant="secondary" onClick={() => setShowEditDeadlineModal(false)}>
+            <Button variant="secondary" onClick={() => setShowEditDeadlineModal(false)} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button variant="warning" type="submit" className="fw-bold">
-              Save New Deadline
+            <Button variant="warning" type="submit" className="fw-bold" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Saving...
+                </>
+              ) : (
+                "Save New Deadline"
+              )}
             </Button>
           </Modal.Footer>
         </Form>

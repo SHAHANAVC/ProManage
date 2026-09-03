@@ -52,6 +52,7 @@ const ClientList = () => {
     discountReason: '',
     remarks: ''
   });
+  const [submittingPayment, setSubmittingPayment] = useState(false);
 
   // View Details Modal State
   const [showViewModal, setShowViewModal] = useState(false);
@@ -248,14 +249,23 @@ const ClientList = () => {
   };
 
   const handleRecordPayment = async () => {
+    if (submittingPayment) return;
+
     if (!paymentData.paidAmount) {
       alert("Amount is required");
       return;
     }
     
-    const staffData = JSON.parse(localStorage.getItem("adminData") || localStorage.getItem("superadminData") || "{}");
+    // Retrieve logged-in user from userData
+    const storedUserData = JSON.parse(
+      localStorage.getItem("userData") ||
+      localStorage.getItem("adminData") ||
+      localStorage.getItem("superadminData") ||
+      "{}"
+    );
 
     try {
+      setSubmittingPayment(true);
       const payload = {
         category: 'client',
         id: paymentClient._id,
@@ -264,8 +274,8 @@ const ClientList = () => {
         discount: paymentData.discount ? Number(paymentData.discount) : 0,
         discountReason: paymentData.discountReason,
         remarks: paymentData.remarks,
-        staffname: staffData.name || 'Admin',
-        staffemail: staffData.email || 'admin@nexus.com'
+        staffname: storedUserData.name || 'Staff',
+        staffemail: storedUserData.email || ''
       };
 
       await api.post('/payment', payload);
@@ -274,7 +284,9 @@ const ClientList = () => {
       fetchClients();
     } catch (error) {
       console.error('Error recording payment:', error);
-      alert('Failed to record payment');
+      alert(error.response?.data?.message || 'Failed to record payment');
+    } finally {
+      setSubmittingPayment(false);
     }
   };
 
@@ -917,8 +929,17 @@ const ClientList = () => {
             </Form>
          </Modal.Body>
          <Modal.Footer className="border-secondary">
-            <Button variant="secondary" onClick={() => setShowPaymentModal(false)}>Cancel</Button>
-            <Button variant="success" onClick={handleRecordPayment}>Record Payment</Button>
+            <Button variant="secondary" onClick={() => setShowPaymentModal(false)} disabled={submittingPayment}>Cancel</Button>
+            <Button variant="success" onClick={handleRecordPayment} disabled={submittingPayment}>
+              {submittingPayment ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Recording...
+                </>
+              ) : (
+                "Record Payment"
+              )}
+            </Button>
          </Modal.Footer>
       </Modal>
 

@@ -88,25 +88,52 @@ const SuperadminEditLogs = () => {
   };
 
   const formatChanges = (changes) => {
-    if (!changes || Object.keys(changes).length === 0) return <em>No detailed changes logged</em>;
+    if (!changes || Object.keys(changes).length === 0) return <em className="text-secondary small">No detailed changes logged</em>;
+
+    const formatVal = (val) => {
+      if (val === null || val === undefined || val === '') return <span className="opacity-50">empty</span>;
+      if (typeof val === 'object') {
+        if (Array.isArray(val)) {
+          if (val.length === 0) return '[]';
+          const items = val.map(item => {
+            if (typeof item === 'object' && item !== null) {
+              return item.name || item.title || item.code || 'Item';
+            }
+            return String(item);
+          }).filter(Boolean);
+          if (items.length > 0) return `[${items.join(', ')}]`;
+          return `Array (${val.length} items)`;
+        }
+        // Object formatting
+        const entries = Object.entries(val);
+        if (entries.length <= 2) {
+          return JSON.stringify(val);
+        }
+        return `{${entries.slice(0, 2).map(([k, v]) => `${k}: ${typeof v === 'object' ? '...' : v}`).join(', ')}...}`;
+      }
+      return String(val);
+    };
 
     return (
-      <div className="d-flex flex-column gap-1">
+      <div className="d-flex flex-column gap-1.5 py-1" style={{ maxWidth: '100%' }}>
         {Object.entries(changes).map(([field, diff]) => {
           if (field === 'editHistory' || field === 'history') return null;
           
-          let fromVal = diff.from;
-          let toVal = diff.to;
-
-          if (typeof fromVal === 'object') fromVal = JSON.stringify(fromVal);
-          if (typeof toVal === 'object') toVal = JSON.stringify(toVal);
+          const fromVal = diff?.from;
+          const toVal = diff?.to;
 
           return (
-            <div key={field} className="small d-flex flex-wrap gap-1 align-items-center mb-1">
-              <Badge bg="secondary" className="text-capitalize">{field}</Badge>
-              <span className="text-danger text-decoration-line-through">{fromVal !== null && fromVal !== undefined ? String(fromVal) : 'empty'}</span>
-              <i className="bi bi-arrow-right text-success"></i>
-              <span className="text-success fw-bold">{toVal !== null && toVal !== undefined ? String(toVal) : 'empty'}</span>
+            <div key={field} className="small d-flex flex-wrap gap-1 align-items-center" style={{ lineHeight: '1.4' }}>
+              <Badge bg="secondary" className="font-monospace text-capitalize py-1 px-1.5" style={{ fontSize: '0.68rem', opacity: 0.9 }}>
+                {field}
+              </Badge>
+              <span className="text-danger text-decoration-line-through text-break font-monospace" style={{ fontSize: '0.75rem', maxWidth: '280px' }}>
+                {formatVal(fromVal)}
+              </span>
+              <i className="bi bi-arrow-right text-success small mx-1"></i>
+              <span className="text-success fw-bold text-break font-monospace" style={{ fontSize: '0.75rem', maxWidth: '280px' }}>
+                {formatVal(toVal)}
+              </span>
             </div>
           );
         })}
@@ -140,14 +167,15 @@ const SuperadminEditLogs = () => {
       )}
 
       {/* Filter Options */}
-      <Card className="bg-dark text-white border-secondary mb-4">
+      <Card className="bg-dark text-white border-secondary mb-3">
         <Card.Body className="p-3">
-          <Row className="g-2 g-md-3">
+          <Row className="g-2 g-md-3 align-items-center">
+            {/* Search Input */}
             <Col xs={12} md={4}>
               <Form.Group>
-                <Form.Label className="small text-muted">Search Logs</Form.Label>
+                <Form.Label className="small text-secondary mb-1">Search Logs</Form.Label>
                 <InputGroup size="sm">
-                  <InputGroup.Text className="bg-dark text-white border-secondary">
+                  <InputGroup.Text className="bg-dark text-secondary border-secondary">
                     <i className="bi bi-search"></i>
                   </InputGroup.Text>
                   <Form.Control
@@ -156,18 +184,32 @@ const SuperadminEditLogs = () => {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="bg-dark text-white border-secondary"
+                    style={{ fontSize: '0.85rem' }}
                   />
+                  {searchTerm && (
+                    <Button 
+                      variant="outline-secondary" 
+                      onClick={() => setSearchTerm('')} 
+                      className="border-secondary text-light"
+                      title="Clear search"
+                    >
+                      <i className="bi bi-x-lg"></i>
+                    </Button>
+                  )}
                 </InputGroup>
               </Form.Group>
             </Col>
+
+            {/* Month Select */}
             <Col xs={6} sm={4} md={2}>
               <Form.Group>
-                <Form.Label className="small text-muted">Month</Form.Label>
+                <Form.Label className="small text-secondary mb-1">Month</Form.Label>
                 <Form.Select
                   size="sm"
                   value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  onChange={(e) => setSelectedMonth(Number(e.target.value))}
                   className="bg-dark text-white border-secondary"
+                  style={{ fontSize: '0.85rem' }}
                 >
                   {months.map(m => (
                     <option key={m.value} value={m.value}>{m.name}</option>
@@ -175,14 +217,17 @@ const SuperadminEditLogs = () => {
                 </Form.Select>
               </Form.Group>
             </Col>
+
+            {/* Year Select */}
             <Col xs={6} sm={4} md={2}>
               <Form.Group>
-                <Form.Label className="small text-muted">Year</Form.Label>
+                <Form.Label className="small text-secondary mb-1">Year</Form.Label>
                 <Form.Select
                   size="sm"
                   value={selectedYear}
-                  onChange={(e) => setSelectedYear(e.target.value)}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
                   className="bg-dark text-white border-secondary"
+                  style={{ fontSize: '0.85rem' }}
                 >
                   {years.map(y => (
                     <option key={y} value={y}>{y}</option>
@@ -190,20 +235,24 @@ const SuperadminEditLogs = () => {
                 </Form.Select>
               </Form.Group>
             </Col>
-            <Col xs={12} sm={4} md={4}>
+
+            {/* Log Type Select */}
+            <Col xs={12} sm={8} md={4}>
               <Form.Group>
-                <Form.Label className="small text-muted">Log Type</Form.Label>
+                <Form.Label className="small text-secondary mb-1">Log Type</Form.Label>
                 <Form.Select
                   size="sm"
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value)}
                   className="bg-dark text-white border-secondary"
+                  style={{ fontSize: '0.85rem' }}
                 >
-                  <option value="all">All Logs (Staff, Students, Tasks & Payments)</option>
-                  <option value="staff">Staff Edits Only</option>
-                  <option value="student">Student Edits Only</option>
-                  <option value="task">Task Edits Only</option>
-                  <option value="payment">Payment Edits Only</option>
+                  <option value="all">All Logs (All Types)</option>
+                  <option value="staff">Staff Edits</option>
+                  <option value="student">Student Edits</option>
+                  <option value="task">Task Edits</option>
+                  <option value="payment">Payment Edits</option>
+                  <option value="expense">Expense Logs</option>
                 </Form.Select>
               </Form.Group>
             </Col>
@@ -213,68 +262,80 @@ const SuperadminEditLogs = () => {
 
       {/* Logs Table */}
       <Card className="bg-dark text-white border-secondary">
-        <Card.Header className="border-secondary py-2 d-flex justify-content-between align-items-center">
-          <h5 className="mb-0 fs-6">Audit Trail List</h5>
-          <Badge bg="info">{filteredLogs.length} events found</Badge>
+        <Card.Header className="border-secondary py-2.5 d-flex justify-content-between align-items-center">
+          <div className="d-flex align-items-center gap-2">
+            <h5 className="mb-0 fs-6 fw-bold">Audit Trail List</h5>
+            <span className="text-secondary small">({months.find(m => m.value === Number(selectedMonth))?.name} {selectedYear})</span>
+          </div>
+          <Badge bg="info" pill className="px-2.5 py-1.5">{filteredLogs.length} events found</Badge>
         </Card.Header>
         <Card.Body className="p-0">
           <div className="table-responsive">
-            <Table hover variant="dark" className="mb-0 small text-center align-middle">
+            <Table hover variant="dark" className="mb-0 small align-middle" style={{ minWidth: '920px' }}>
               <thead>
                 <tr>
-                  <th className="border-secondary py-2 small">Date & Time</th>
-                  <th className="border-secondary py-2 small">Type</th>
-                  <th className="border-secondary py-2 small">Target Subject</th>
-                  <th className="border-secondary py-2 small">Edited By</th>
-                  <th className="border-secondary py-2 small text-start">Changes Summary</th>
+                  <th className="border-secondary py-2.5 small text-center" style={{ width: '175px', minWidth: '165px' }}>Date & Time</th>
+                  <th className="border-secondary py-2.5 small text-center" style={{ width: '100px', minWidth: '90px' }}>Type</th>
+                  <th className="border-secondary py-2.5 small text-start" style={{ width: '230px', minWidth: '190px' }}>Target Subject</th>
+                  <th className="border-secondary py-2.5 small text-start" style={{ width: '190px', minWidth: '160px' }}>Edited By</th>
+                  <th className="border-secondary py-2.5 small text-start" style={{ minWidth: '280px' }}>Changes Summary</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan="5" className="py-5">
+                    <td colSpan="5" className="py-5 text-center">
                       <Spinner animation="border" variant="primary" size="sm" className="me-2" />
                       Loading activity logs...
                     </td>
                   </tr>
                 ) : filteredLogs.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="py-5 text-muted">
-                      <i className="bi bi-info-circle display-6 mb-2 d-block"></i>
-                      No edit logs captured in this month.
+                    <td colSpan="5" className="py-5 text-center text-muted">
+                      <i className="bi bi-info-circle display-6 mb-2 d-block text-secondary"></i>
+                      No edit logs captured in {months.find(m => m.value === Number(selectedMonth))?.name} {selectedYear}.
                     </td>
                   </tr>
                 ) : (
                   filteredLogs.map((log, idx) => (
                     <tr key={log.id || idx} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-                      <td className="py-3">
-                        <span className="fw-semibold">{new Date(log.timestamp).toLocaleString("en-IN")}</span>
+                      <td className="py-2.5 text-center text-nowrap" style={{ width: '175px' }}>
+                        <span className="fw-semibold text-light">{new Date(log.timestamp).toLocaleString("en-IN")}</span>
                       </td>
-                      <td className="py-3">
+                      <td className="py-2.5 text-center" style={{ width: '100px' }}>
                         <Badge 
                           bg={
                             log.type === "staff" ? "info" : 
                             log.type === "task" ? "primary" : 
-                            log.type === "payment" ? "success" : "warning"
+                            log.type === "payment" ? "success" : 
+                            log.type === "expense" ? "danger" : "warning"
                           } 
-                          className="text-capitalize"
+                          className="text-capitalize px-2 py-1"
                         >
                           {log.type}
                         </Badge>
                       </td>
-                      <td className="py-3">
-                        <strong className="text-light">{log.targetName}</strong>
+                      <td className="py-2.5 text-start" style={{ width: '230px', maxWidth: '260px' }}>
+                        <div className="fw-semibold text-light text-truncate" title={log.targetName}>
+                          {log.targetName}
+                        </div>
                         {log.targetId && !/^[0-9a-fA-F]{24}$/.test(String(log.targetId)) && (
-                          <small className="d-block text-muted">{log.targetId}</small>
+                          <small className="d-block text-secondary text-truncate" style={{ fontSize: '0.72rem' }} title={String(log.targetId)}>
+                            ID: {log.targetId}
+                          </small>
                         )}
                       </td>
-                      <td className="py-3">
-                        <span>{log.editedBy}</span>
-                        {log.editedByEmail && log.editedByEmail.toLowerCase() !== log.editedBy.toLowerCase() && (
-                          <small className="d-block text-muted">{log.editedByEmail}</small>
+                      <td className="py-2.5 text-start" style={{ width: '190px', maxWidth: '200px' }}>
+                        <span className="fw-medium text-light text-truncate d-block" title={log.editedBy}>
+                          {log.editedBy}
+                        </span>
+                        {log.editedByEmail && log.editedByEmail.toLowerCase() !== log.editedBy?.toLowerCase() && (
+                          <small className="d-block text-secondary text-truncate" style={{ fontSize: '0.72rem' }} title={log.editedByEmail}>
+                            {log.editedByEmail}
+                          </small>
                         )}
                       </td>
-                      <td className="py-3 text-start">
+                      <td className="py-2.5 text-start" style={{ minWidth: '280px' }}>
                         {formatChanges(log.changes)}
                       </td>
                     </tr>

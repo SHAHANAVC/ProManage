@@ -11,7 +11,16 @@ export const validate = (schema, source = "body") => {
     try {
       const data = req[source] || {};
       const parsed = await schema.parseAsync(data);
-      req[source] = parsed; // assign sanitized and typed data back
+      if (source === "query") {
+        Object.defineProperty(req, "query", {
+          value: parsed,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+      } else {
+        req[source] = parsed; // assign sanitized and typed data back
+      }
       next();
     } catch (error) {
       if (error?.name === "ZodError" || error instanceof z.ZodError || Array.isArray(error?.issues) || Array.isArray(error?.errors)) {

@@ -27,6 +27,7 @@ import ClientList from './ClientList';
 import CalendarView from '../CalendarView';
 import NotificationDropdown from "../NotificationDropdown";
 import BirthdayGreeting from '../BirthdayGreeting';
+import ExpenseTracker from './ExpenseTracker';
 
 function Admin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -94,6 +95,8 @@ function Admin() {
         return <ViewTasks userData={userData}/>
       case "certificate":
         return <CertificateGeneration/>
+      case "expenses":
+        return <ExpenseTracker userData={userData} />;
       case "ktuinternship":
         return <KTUInternshipList />;
       case "clients":
@@ -125,18 +128,20 @@ function Admin() {
     { key: "adminstudent", label: "Student", icon: "people" },
     { key: "staffs", label: "Staffs", icon: "people" },
     { key: "payment", label: "Payment", icon: "credit-card" }, 
+    { key: "expenses", label: "Expenses", icon: "wallet2" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
     { key: "clients", label: "Clients", icon: "building" },
     { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "settings", label: "Profile", icon: "person" },
     { key: "certificate", label: "Certificate", icon: "person" },
-
   ];
 
   return (
     <div className="d-flex" style={{
-      minHeight: "100vh",
+      height: "100vh",
+      maxHeight: "100vh",
+      overflow: "hidden",
       fontFamily: "'Inter', sans-serif",
       background: "var(--bg-gradient)",
       color: "var(--text-primary)"
@@ -183,8 +188,9 @@ function Admin() {
       </Offcanvas>
 
       {/* Main Content */}
-      <div className="flex-grow-1 d-flex flex-column" style={{ width: "100%", overflowX: "hidden" }}>
+      <div className="flex-grow-1 d-flex flex-column" style={{ height: "100vh", minWidth: 0, overflow: "hidden" }}>
         <Navbar style={{
+          flexShrink: 0,
           background: "var(--nav-bg)",
           backdropFilter: "blur(20px)",
           borderBottom: "1px solid var(--nav-border)",
@@ -234,7 +240,7 @@ function Admin() {
           </Container>
         </Navbar>
 
-        <div className="flex-grow-1 p-2 p-md-3" style={{ overflowY: "auto", overflowX: "hidden", maxHeight: "calc(100vh - 76px)", width: "100%" }}>
+        <div className="flex-grow-1 p-2 p-md-3" style={{ overflowY: "auto", overflowX: "hidden", minHeight: 0, width: "100%" }}>
           {renderPage()}
         </div>
       </div>

@@ -1530,13 +1530,7 @@ const PaymentView = ({ staffData }) => {
                 </Button>
               </div>
             ) : (
-              <div
-                className="table-responsive"
-                style={{
-                  maxHeight: '500px',
-                  overflowY: 'auto'
-                }}
-              >
+              <div className="table-responsive">
                 <Table
                   hover
                   variant="dark"

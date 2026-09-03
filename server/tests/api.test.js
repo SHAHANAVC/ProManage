@@ -111,6 +111,41 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.equal(res.statusCode, 404);
       assert.equal(res.body.success, false);
     });
+
+    it("GET /api/expenses blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/expenses");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("POST /api/expenses blocks unauthenticated expense creation with 401", async () => {
+      const res = await request(app)
+        .post("/api/expenses")
+        .send({ category: "Rent", amount: 5000, company: "trycode" });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("PUT /api/expenses/:id blocks unauthenticated expense update with 401", async () => {
+      const res = await request(app)
+        .put("/api/expenses/66d56f000000000000000000")
+        .send({ amount: 6000 });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("DELETE /api/expenses/:id blocks unauthenticated expense deletion with 401", async () => {
+      const res = await request(app)
+        .delete("/api/expenses/66d56f000000000000000000");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/expenses/financial-overview blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/expenses/financial-overview");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
   });
 
   describe("4. Utility & Regex Sanitization Engine", () => {

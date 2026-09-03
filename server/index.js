@@ -25,6 +25,7 @@ import ktuRoutes from "./routes/ktuRoutes.js";
 import clientRoutes from "./routes/clientRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import certificateRoutes from "./routes/certificateRoutes.js";
+import expenseRoutes from "./routes/expenseRoutes.js";
 
 // Middleware
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
@@ -98,6 +99,7 @@ app.use("/api/clients", clientRoutes);
 app.use("/api/calendar", calendarRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/certificates", certificateRoutes);
+app.use("/api/expenses", expenseRoutes);
 
 // Error Handling Middleware
 app.use(notFound);

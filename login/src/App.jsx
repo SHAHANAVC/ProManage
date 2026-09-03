@@ -26,6 +26,7 @@ const KTURegister = lazy(() => import("./pages/KTURegister"));
 const KTURegistrations = lazy(() => import("./pages/admin/KTURegistrations"));
 const Administrative = lazy(() => import("./components/administrative/Administrative"));
 const ClientDetails = lazy(() => import("./components/admin/ClientDetails"));
+const ExpenseTracker = lazy(() => import("./components/admin/ExpenseTracker"));
 
 // Sleek loading fallback for page transitions
 const PageLoader = () => (
@@ -138,6 +139,7 @@ function App() {
               />
               <Route path="/admin/ktu-registrations" element={<PrivateRoute roles={["admin", "superAdmin"]}><KTURegistrations /></PrivateRoute>} />
               <Route path="/client-details" element={<PrivateRoute roles={["admin", "superAdmin", "teamlead", "staff", "administrative"]}><ClientDetails /></PrivateRoute>} />
+              <Route path="/expenses" element={<PrivateRoute roles={["admin", "superAdmin", "administrative"]}><ExpenseTracker /></PrivateRoute>} />
             </Routes>
           </Suspense>
         </KTUProvider>

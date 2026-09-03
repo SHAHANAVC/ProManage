@@ -44,7 +44,7 @@ const ProjectMembersTable = ({ groupMembers, handleMemberChange, addMember, remo
 
             <Col md={3}>
               <Form.Group>
-                <Form.Label className="small text-muted">Email *</Form.Label>
+                <Form.Label className="small text-muted">Email (Optional)</Form.Label>
                 <Form.Control
                   type="email"
                   value={member.email || ''}

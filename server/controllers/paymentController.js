@@ -4,6 +4,18 @@ import { getChangedFields } from "../utils/getChangedFields.js";
 import { recordPaymentTransaction } from "../services/paymentService.js";
 import { notifySuperAdmins } from "./notificationController.js";
 
+// In-memory cache to prevent duplicate multi-click submissions (within 3 seconds)
+const recentPaymentSubmissions = new Map();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, timestamp] of recentPaymentSubmissions.entries()) {
+    if (now - timestamp > 10000) {
+      recentPaymentSubmissions.delete(key);
+    }
+  }
+}, 10000).unref();
+
 export const recordPayment = async (req, res) => {
   try {
     const { id, paidAmount, paymentMethod } = req.body;
@@ -12,12 +24,31 @@ export const recordPayment = async (req, res) => {
       return res.status(400).json({ success: false, message: "Missing required fields" });
     }
 
-    const result = await recordPaymentTransaction(req.body);
+    // Prevent double-click / rapid duplicate submissions
+    const submissionKey = `${req.user?._id || req.body.staffemail || "user"}_${id}_${paidAmount}_${req.body.category || ""}`;
+    const now = Date.now();
+    if (recentPaymentSubmissions.has(submissionKey) && now - recentPaymentSubmissions.get(submissionKey) < 3000) {
+      return res.status(409).json({
+        success: false,
+        message: "Duplicate payment submission detected. Please wait a moment.",
+      });
+    }
+    recentPaymentSubmissions.set(submissionKey, now);
+
+    // Guarantee that staff name is the authenticated user's actual name
+    const staffname = req.user?.name || req.body.staffname || "Staff";
+    const staffemail = req.user?.email || req.body.staffemail || "";
+
+    const result = await recordPaymentTransaction({
+      ...req.body,
+      staffname,
+      staffemail,
+    });
 
     const targetDesc = result.payment?.formId || result.payment?.groupNo || req.body.id || 'Client';
     await notifySuperAdmins({
       title: `Payment Recorded: ₹${paidAmount} 💰`,
-      message: `${req.user?.name || req.body.staffname || 'Staff'} recorded payment of ₹${paidAmount} (${paymentMethod}) for ${targetDesc}`,
+      message: `${staffname} recorded payment of ₹${paidAmount} (${paymentMethod}) for ${targetDesc}`,
       type: "payment",
       link: "/admin/students"
     });

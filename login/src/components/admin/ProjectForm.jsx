@@ -178,9 +178,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
     // Validate group members
     formData.groupMembers.forEach((member, index) => {
       if (!member.name) newErrors[`memberName_${index}`] = `Member ${index + 1} name is required`;
-      if (!member.email) {
-        newErrors[`memberEmail_${index}`] = `Member ${index + 1} email is required`;
-      } else if (!/\S+@\S+\.\S+/.test(member.email)) {
+      if (member.email && member.email.trim() && !/\S+@\S+\.\S+/.test(member.email.trim())) {
         newErrors[`memberEmail_${index}`] = `Member ${index + 1} must have a valid email address`;
       }
       
@@ -719,7 +717,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
                 </Col>
                 <Col md={3}>
                   <Form.Group>
-                    <Form.Label>Email *</Form.Label>
+                    <Form.Label>Email (Optional)</Form.Label>
                     <Form.Control
                       type="email"
                       value={member.email}

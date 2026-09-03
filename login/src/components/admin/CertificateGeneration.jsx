@@ -311,8 +311,8 @@ function CertificateGeneration() {
     return `CERT-${formData.formId.toUpperCase()}-${String(memberIndex).padStart(3, "0")}`;
   }, [formData, certMode, groupMembers, selectedMemberId]);
 
-  // Save certificate to DB and trigger preview modal
-  const handleGenerateCertificate = async () => {
+  // Open certificate preview modal (Does NOT save to DB yet)
+  const handleGenerateCertificate = () => {
     if (!formData) {
       setError("Please search and select a valid registration first");
       return;
@@ -325,37 +325,17 @@ function CertificateGeneration() {
 
     const uniqueId = computeCertificateId();
     setGeneratedCertId(uniqueId);
-
-    // Save to Database
-    setIsSavingCert(true);
-    try {
-      await api.post("/certificates/generate", {
-        studentId: formData._id,
-        formId: formData.formId,
-        category: formData.category,
-        certificateType: certMode,
-        studentName: manualStudentName.trim(),
-        regNumber: certMode === "individual" ? manualRegNumber.trim() : "",
-        gender: manualGender,
-        department: manualDepartment || formData.department || "",
-        duration: manualDuration.trim(),
-        theme: theme,
-        institution: formData.institution || "trycode",
-        certificateId: uniqueId
-      });
-      setSuccess(`Certificate ${uniqueId} recorded in database!`);
-    } catch (err) {
-      console.warn("Could not record certificate in DB:", err);
-    } finally {
-      setIsSavingCert(false);
-      setShowCertificateModal(true);
-    }
+    setShowCertificateModal(true);
   };
 
-  // Download PDF
+  // Download PDF & Store to Database on download
   const handleDownloadCertificate = async (withBackground = true) => {
+    if (isSavingCert) return;
     const element = document.getElementById("certificate-preview");
     if (!element) return;
+
+    setIsSavingCert(true);
+    setError("");
 
     const bgImage = element.querySelector(".bg-image");
     if (bgImage) {
@@ -366,6 +346,28 @@ function CertificateGeneration() {
     }
 
     try {
+      // 1. Record certificate in database on download
+      try {
+        await api.post("/certificates/generate", {
+          studentId: formData._id,
+          formId: formData.formId,
+          category: formData.category,
+          certificateType: certMode,
+          studentName: manualStudentName.trim(),
+          regNumber: certMode === "individual" ? manualRegNumber.trim() : "",
+          gender: manualGender,
+          department: manualDepartment || formData.department || "",
+          duration: manualDuration.trim(),
+          theme: theme,
+          institution: formData.institution || "trycode",
+          certificateId: generatedCertId,
+        });
+        setSuccess(`Certificate ${generatedCertId} saved to database and downloaded successfully!`);
+      } catch (dbErr) {
+        console.warn("Could not record certificate in DB:", dbErr);
+      }
+
+      // 2. Generate Canvas & PDF
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
@@ -384,6 +386,7 @@ function CertificateGeneration() {
       setError("Error generating PDF certificate");
     } finally {
       if (bgImage) bgImage.style.display = "block";
+      setIsSavingCert(false);
     }
   };
 
@@ -914,20 +917,11 @@ function CertificateGeneration() {
                   <Button
                     variant="success"
                     onClick={handleGenerateCertificate}
-                    disabled={loading || isSavingCert || !manualStudentName.trim()}
+                    disabled={loading || !manualStudentName.trim()}
                     className="py-2 px-4 fw-bold"
                   >
-                    {isSavingCert ? (
-                      <>
-                        <Spinner animation="border" size="sm" className="me-2" />
-                        Saving & Generating...
-                      </>
-                    ) : (
-                      <>
-                        <i className="bi bi-award me-2"></i>
-                        Generate {certMode === "group" ? "Group" : "Individual"} Certificate
-                      </>
-                    )}
+                    <i className="bi bi-eye me-2"></i>
+                    Preview & Generate {certMode === "group" ? "Group" : "Individual"} Certificate
                   </Button>
                   <Button variant="outline-light" onClick={resetForm} disabled={loading}>
                     Clear Form
@@ -1407,14 +1401,34 @@ function CertificateGeneration() {
             <Button
               variant="success"
               onClick={() => handleDownloadCertificate(true)}
+              disabled={isSavingCert}
             >
-              <i className="bi bi-download me-1"></i> Download With Background
+              {isSavingCert ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Saving & Downloading...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-download me-1"></i> Download With Background
+                </>
+              )}
             </Button>
             <Button
               variant="secondary"
               onClick={() => handleDownloadCertificate(false)}
+              disabled={isSavingCert}
             >
-              <i className="bi bi-file-earmark me-1"></i> Download Without Background
+              {isSavingCert ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Downloading...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-file-earmark me-1"></i> Download Without Background
+                </>
+              )}
             </Button>
           </div>
         </Modal.Body>

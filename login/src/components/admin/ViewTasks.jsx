@@ -22,6 +22,7 @@ function ViewTasks({ userData }) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Update form state
   const [updateForm, setUpdateForm] = useState({
@@ -54,9 +55,10 @@ function ViewTasks({ userData }) {
 
   const handleUpdateTask = async (e) => {
     e.preventDefault();
-    if (!selectedTask) return;
+    if (!selectedTask || isSubmitting) return;
 
     try {
+      setIsSubmitting(true);
       const updateData = {
         message: updateForm.message,
         status: updateForm.status,
@@ -73,7 +75,9 @@ function ViewTasks({ userData }) {
       fetchTasks(); // Refresh the task list
     } catch (error) {
       console.error("Error updating task:", error);
-      showAlert("Failed to update task", "danger");
+      showAlert(error.response?.data?.message || "Failed to update task", "danger");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -570,6 +574,7 @@ function ViewTasks({ userData }) {
               size="sm"
               className="py-2 px-3"
               style={{ borderRadius: '8px' }}
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
@@ -579,9 +584,19 @@ function ViewTasks({ userData }) {
               size="sm"
               className="py-2 px-3"
               style={{ borderRadius: '8px' }}
+              disabled={isSubmitting}
             >
-              <i className="bi bi-send me-1"></i>
-              Submit Update
+              {isSubmitting ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-send me-1"></i>
+                  Submit Update
+                </>
+              )}
             </Button>
           </Modal.Footer>
         </Form>

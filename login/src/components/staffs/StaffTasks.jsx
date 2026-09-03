@@ -23,6 +23,7 @@ function StaffViewTasks({ userData }) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Update form state
   const [updateForm, setUpdateForm] = useState({
@@ -61,9 +62,10 @@ function StaffViewTasks({ userData }) {
 
   const handleUpdateTask = async (e) => {
     e.preventDefault();
-    if (!selectedTask) return;
+    if (!selectedTask || isSubmitting) return;
 
     try {
+      setIsSubmitting(true);
       const updateData = {
         message: updateForm.message,
         status: updateForm.status,
@@ -80,7 +82,9 @@ function StaffViewTasks({ userData }) {
       fetchTasks(); // Refresh the task list
     } catch (error) {
       console.error("Error updating task:", error);
-      showAlert("Failed to update task", "danger");
+      showAlert(error.response?.data?.message || "Failed to update task", "danger");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -490,18 +494,21 @@ function StaffViewTasks({ userData }) {
             )}
           </Modal.Body>
           <Modal.Footer className="bg-dark border-secondary">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setShowUpdateModal(false);
-                setSelectedTask(null);
-              }}
-            >
+            <Button variant="secondary" onClick={() => setShowUpdateModal(false)} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit">
-              <i className="bi bi-send me-1"></i>
-              Submit Update
+            <Button variant="primary" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-send me-1"></i>
+                  Submit Update
+                </>
+              )}
             </Button>
           </Modal.Footer>
         </Form>

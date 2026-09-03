@@ -1,0 +1,512 @@
+import Expense from "../models/Expense.js";
+import Payment from "../models/Payment.js";
+import { escapeRegex } from "../utils/sanitize.js";
+import { getChangedFields } from "../utils/getChangedFields.js";
+import { notifySuperAdmins } from "../controllers/notificationController.js";
+
+/**
+ * Create a new expense record
+ */
+export const createExpenseRecord = async (expenseData, user) => {
+  const {
+    date,
+    category,
+    company,
+    amount,
+    paymentMethod = "cash",
+    remark = "",
+  } = expenseData;
+
+  const newExpense = new Expense({
+    date: date ? new Date(date) : new Date(),
+    category: category.trim(),
+    company: company.trim().toLowerCase(),
+    amount: Number(amount),
+    paymentMethod,
+    remark: remark.trim(),
+    createdBy: user._id,
+    createdByName: user.name || "Administrative Staff",
+    createdByRole: user.role || "administrative",
+    createdByEmail: user.email || "",
+  });
+
+  return await newExpense.save();
+};
+
+/**
+ * Fetch paginated & filtered expense records
+ */
+export const getExpenseRecords = async (query = {}) => {
+  const {
+    page = 1,
+    limit = 20,
+    company,
+    category,
+    startDate,
+    endDate,
+    search,
+  } = query;
+
+  const filter = { isDeleted: { $ne: true } };
+
+  if (company && company !== "all") {
+    filter.company = company.toLowerCase().trim();
+  }
+
+  if (category && category !== "all") {
+    filter.category = category.trim();
+  }
+
+  if (startDate || endDate) {
+    filter.date = {};
+    if (startDate) {
+      const s = new Date(startDate);
+      s.setHours(0, 0, 0, 0);
+      filter.date.$gte = s;
+    }
+    if (endDate) {
+      const e = new Date(endDate);
+      e.setHours(23, 59, 59, 999);
+      filter.date.$lte = e;
+    }
+  }
+
+  if (search && search.trim()) {
+    const sanitizedSearch = escapeRegex(search.trim());
+    const searchRegex = new RegExp(sanitizedSearch, "i");
+    filter.$or = [
+      { remark: searchRegex },
+      { category: searchRegex },
+      { createdByName: searchRegex },
+      { paymentMethod: searchRegex },
+    ];
+  }
+
+  const pageNum = Math.max(1, parseInt(page, 10));
+  const limitNum = Math.max(1, parseInt(limit, 10));
+  const skip = (pageNum - 1) * limitNum;
+
+  const [expenses, total] = await Promise.all([
+    Expense.find(filter)
+      .sort({ date: -1, createdAt: -1 })
+      .skip(skip)
+      .limit(limitNum)
+      .lean(),
+    Expense.countDocuments(filter),
+  ]);
+
+  return {
+    expenses,
+    pagination: {
+      total,
+      page: pageNum,
+      pages: Math.ceil(total / limitNum) || 1,
+      limit: limitNum,
+    },
+  };
+};
+
+/**
+ * Calculate statistical KPIs for expenses
+ */
+export const getExpenseStatistics = async (query = {}) => {
+  const filter = { isDeleted: { $ne: true } };
+
+  if (query.company && query.company !== "all") {
+    filter.company = query.company.toLowerCase().trim();
+  }
+
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+
+  const [allTimeStats, thisMonthStats, todayStats, companyStats, categoryStats] = await Promise.all([
+    // All-time total
+    Expense.aggregate([
+      { $match: filter },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+    ]),
+
+    // This month's total
+    Expense.aggregate([
+      {
+        $match: {
+          ...filter,
+          date: { $gte: startOfMonth },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+    ]),
+
+    // Today's total
+    Expense.aggregate([
+      {
+        $match: {
+          ...filter,
+          date: { $gte: startOfDay },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+    ]),
+
+    // Breakdown by company
+    Expense.aggregate([
+      { $match: { isDeleted: { $ne: true } } },
+      { $group: { _id: "$company", total: { $sum: "$amount" }, count: { $sum: 1 } } },
+    ]),
+
+    // Top categories breakdown
+    Expense.aggregate([
+      { $match: filter },
+      { $group: { _id: "$category", total: { $sum: "$amount" }, count: { $sum: 1 } } },
+      { $sort: { total: -1 } },
+      { $limit: 10 },
+    ]),
+  ]);
+
+  const byCompany = {
+    trycode: 0,
+    nexus: 0,
+  };
+
+  companyStats.forEach((c) => {
+    if (c._id) byCompany[c._id] = c.total;
+  });
+
+  return {
+    totalAmount: allTimeStats[0]?.total || 0,
+    totalCount: allTimeStats[0]?.count || 0,
+    currentMonthTotal: thisMonthStats[0]?.total || 0,
+    todayTotal: todayStats[0]?.total || 0,
+    byCompany,
+    byCategory: categoryStats.map((cat) => ({
+      category: cat._id,
+      total: cat.total,
+      count: cat.count,
+    })),
+  };
+};
+
+/**
+ * Update an existing expense with audit tracking & SuperAdmin notification
+ */
+export const updateExpenseRecord = async (id, updateData, user) => {
+  const expense = await Expense.findOne({ _id: id, isDeleted: { $ne: true } });
+  if (!expense) {
+    throw new Error("Expense record not found or already deleted");
+  }
+
+  const oldData = expense.toObject();
+
+  if (updateData.date) expense.date = new Date(updateData.date);
+  if (updateData.category) expense.category = updateData.category.trim();
+  if (updateData.company) expense.company = updateData.company.trim().toLowerCase();
+  if (updateData.amount !== undefined) expense.amount = Number(updateData.amount);
+  if (updateData.paymentMethod) expense.paymentMethod = updateData.paymentMethod;
+  if (updateData.remark !== undefined) expense.remark = updateData.remark.trim();
+
+  // Compute exact field-level differences
+  const changes = getChangedFields(oldData, expense.toObject());
+
+  if (Object.keys(changes).length > 0) {
+    expense.editHistory = expense.editHistory || [];
+    expense.editHistory.push({
+      editedBy: user._id,
+      editedByName: user.name || "Admin",
+      editedByEmail: user.email || "",
+      editedByRole: user.role || "admin",
+      action: "update",
+      changes,
+      timestamp: new Date(),
+    });
+
+    await expense.save();
+
+    // Notify SuperAdmins
+    try {
+      const changedFieldNames = Object.keys(changes).join(", ");
+      await notifySuperAdmins({
+        title: "Expense Record Edited",
+        message: `${user.name || "Admin"} (${user.role}) edited expense #${expense._id.toString().slice(-6)} [${expense.category} - ₹${expense.amount}]: Changed ${changedFieldNames}.`,
+        type: "audit",
+        link: "/superadmin",
+      });
+    } catch (notifErr) {
+      console.error("Error dispatching expense edit notification:", notifErr);
+    }
+  }
+
+  return expense;
+};
+
+/**
+ * Soft delete an expense with audit log & SuperAdmin notification
+ */
+export const deleteExpenseRecord = async (id, user) => {
+  const expense = await Expense.findOne({ _id: id, isDeleted: { $ne: true } });
+  if (!expense) {
+    throw new Error("Expense record not found or already deleted");
+  }
+
+  expense.isDeleted = true;
+  expense.deletedAt = new Date();
+  expense.deletedBy = user._id;
+  expense.deletedByName = user.name || "Admin";
+  expense.deletedByRole = user.role || "admin";
+
+  expense.editHistory = expense.editHistory || [];
+  expense.editHistory.push({
+    editedBy: user._id,
+    editedByName: user.name || "Admin",
+    editedByEmail: user.email || "",
+    editedByRole: user.role || "admin",
+    action: "delete",
+    changes: {
+      status: { from: "active", to: "deleted" },
+      deletedAmount: { from: expense.amount, to: 0 },
+      category: { from: expense.category, to: expense.category },
+      company: { from: expense.company, to: expense.company },
+    },
+    timestamp: new Date(),
+  });
+
+  await expense.save();
+
+  // Notify SuperAdmins of deletion
+  try {
+    await notifySuperAdmins({
+      title: "Expense Record Deleted",
+      message: `${user.name || "Admin"} (${user.role}) deleted expense #${expense._id.toString().slice(-6)} of ₹${expense.amount} [${expense.category} - ${expense.company?.toUpperCase()}].`,
+      type: "audit",
+      link: "/superadmin",
+    });
+  } catch (notifErr) {
+    console.error("Error dispatching expense delete notification:", notifErr);
+  }
+
+  return expense;
+};
+
+/**
+ * Fetch unified financial cash flow overview (Income from Payments + Expenses)
+ */
+export const getFinancialOverviewData = async (query = {}) => {
+  const {
+    company = "all",
+    startDate,
+    endDate,
+    type = "all",
+    search = "",
+    page = 1,
+    limit = 20,
+  } = query;
+
+  // 1. Build Base Filters
+  const paymentDateFilter = {};
+  const expenseDateFilter = { isDeleted: { $ne: true } };
+
+  if (company && company !== "all") {
+    paymentDateFilter.institution = company.toLowerCase().trim();
+    expenseDateFilter.company = company.toLowerCase().trim();
+  }
+
+  if (startDate || endDate) {
+    const pRange = {};
+    const eRange = {};
+    if (startDate) {
+      const s = new Date(startDate);
+      s.setHours(0, 0, 0, 0);
+      pRange.$gte = s;
+      eRange.$gte = s;
+    }
+    if (endDate) {
+      const e = new Date(endDate);
+      e.setHours(23, 59, 59, 999);
+      pRange.$lte = e;
+      eRange.$lte = e;
+    }
+    paymentDateFilter.paymentDate = pRange;
+    expenseDateFilter.date = eRange;
+  }
+
+  // 2. Fetch Aggregated Statistics
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+
+  const [
+    incomeAllTime,
+    incomeThisMonth,
+    incomeToday,
+    incomeByCompany,
+    expenseAllTime,
+    expenseThisMonth,
+    expenseToday,
+    expenseByCompany,
+  ] = await Promise.all([
+    Payment.aggregate([
+      { $match: paymentDateFilter },
+      { $group: { _id: null, total: { $sum: "$paidAmount" }, count: { $sum: 1 } } },
+    ]),
+    Payment.aggregate([
+      { $match: { ...paymentDateFilter, paymentDate: { $gte: startOfMonth } } },
+      { $group: { _id: null, total: { $sum: "$paidAmount" } } },
+    ]),
+    Payment.aggregate([
+      { $match: { ...paymentDateFilter, paymentDate: { $gte: startOfDay } } },
+      { $group: { _id: null, total: { $sum: "$paidAmount" } } },
+    ]),
+    Payment.aggregate([
+      { $match: { institution: { $exists: true } } },
+      { $group: { _id: "$institution", total: { $sum: "$paidAmount" } } },
+    ]),
+
+    Expense.aggregate([
+      { $match: expenseDateFilter },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+    ]),
+    Expense.aggregate([
+      { $match: { ...expenseDateFilter, date: { $gte: startOfMonth } } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ]),
+    Expense.aggregate([
+      { $match: { ...expenseDateFilter, date: { $gte: startOfDay } } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ]),
+    Expense.aggregate([
+      { $match: { isDeleted: { $ne: true } } },
+      { $group: { _id: "$company", total: { $sum: "$amount" } } },
+    ]),
+  ]);
+
+  const totalIncome = incomeAllTime[0]?.total || 0;
+  const totalExpense = expenseAllTime[0]?.total || 0;
+  const netBalance = totalIncome - totalExpense;
+
+  const trycodeIncome = incomeByCompany.find((c) => c._id?.toLowerCase() === "trycode")?.total || 0;
+  const trycodeExpense = expenseByCompany.find((c) => c._id?.toLowerCase() === "trycode")?.total || 0;
+
+  const nexusIncome = incomeByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
+  const nexusExpense = expenseByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
+
+  const summary = {
+    totalIncome,
+    totalExpense,
+    netBalance,
+    thisMonth: {
+      income: incomeThisMonth[0]?.total || 0,
+      expense: expenseThisMonth[0]?.total || 0,
+      net: (incomeThisMonth[0]?.total || 0) - (expenseThisMonth[0]?.total || 0),
+    },
+    today: {
+      income: incomeToday[0]?.total || 0,
+      expense: expenseToday[0]?.total || 0,
+      net: (incomeToday[0]?.total || 0) - (expenseToday[0]?.total || 0),
+    },
+    byCompany: {
+      trycode: {
+        income: trycodeIncome,
+        expense: trycodeExpense,
+        net: trycodeIncome - trycodeExpense,
+      },
+      nexus: {
+        income: nexusIncome,
+        expense: nexusExpense,
+        net: nexusIncome - nexusExpense,
+      },
+    },
+  };
+
+  // 3. Fetch Combined Transactions (Filtered & Sorted)
+  const transactions = [];
+
+  // Fetch Income Payments if type !== 'expense'
+  if (type !== "expense") {
+    const pFilter = { ...paymentDateFilter };
+    if (search && search.trim()) {
+      const sRegex = new RegExp(escapeRegex(search.trim()), "i");
+      pFilter.$or = [
+        { memberName: sRegex },
+        { remarks: sRegex },
+        { category: sRegex },
+        { staffname: sRegex },
+      ];
+    }
+    const payments = await Payment.find(pFilter)
+      .sort({ paymentDate: -1 })
+      .limit(1000)
+      .lean();
+
+    payments.forEach((p) => {
+      transactions.push({
+        id: p._id,
+        date: p.paymentDate || p._id.getTimestamp(),
+        type: "income",
+        category: p.category ? `Fee / ${p.category}` : "Fee Collection",
+        company: p.institution?.toLowerCase() || "trycode",
+        amount: p.paidAmount || 0,
+        paymentMethod: p.paymentMethod || "cash",
+        remark: p.remarks || (p.memberName ? `Received from ${p.memberName}` : ""),
+        partyName: p.memberName || "",
+        recordedBy: p.staffname || "Staff",
+        createdAt: p.paymentDate || p._id.getTimestamp(),
+      });
+    });
+  }
+
+  // Fetch Expenses if type !== 'income'
+  if (type !== "income") {
+    const eFilter = { ...expenseDateFilter };
+    if (search && search.trim()) {
+      const sRegex = new RegExp(escapeRegex(search.trim()), "i");
+      eFilter.$or = [
+        { remark: sRegex },
+        { category: sRegex },
+        { createdByName: sRegex },
+      ];
+    }
+    const expenses = await Expense.find(eFilter)
+      .sort({ date: -1 })
+      .limit(1000)
+      .lean();
+
+    expenses.forEach((e) => {
+      transactions.push({
+        id: e._id,
+        date: e.date,
+        type: "expense",
+        category: e.category,
+        company: e.company?.toLowerCase() || "trycode",
+        amount: e.amount || 0,
+        paymentMethod: e.paymentMethod || "cash",
+        remark: e.remark || "",
+        partyName: "",
+        recordedBy: e.createdByName || "Staff",
+        createdAt: e.createdAt,
+      });
+    });
+  }
+
+  // Sort combined transactions descending by date
+  transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  // Pagination
+  const pageNum = Math.max(1, parseInt(page, 10));
+  const limitNum = Math.max(1, parseInt(limit, 10));
+  const total = transactions.length;
+  const paginatedTransactions = transactions.slice(
+    (pageNum - 1) * limitNum,
+    pageNum * limitNum
+  );
+
+  return {
+    summary,
+    transactions: paginatedTransactions,
+    pagination: {
+      total,
+      page: pageNum,
+      pages: Math.ceil(total / limitNum) || 1,
+      limit: limitNum,
+    },
+  };
+};
