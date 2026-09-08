@@ -71,8 +71,16 @@ export const getAllPayments = async (req, res) => {
   console.log('Query Params:', req.query);
   
   try {
-    const { startDate, endDate, page, limit } = req.query;
+    const { startDate, endDate, page, limit, clientId, category } = req.query;
     const filter = {};
+
+    if (clientId) {
+      filter.clientId = clientId;
+    }
+
+    if (category) {
+      filter.category = category;
+    }
 
     if (startDate || endDate) {
       filter.paymentDate = {};

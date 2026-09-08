@@ -38,11 +38,11 @@ const ExpenseTable = ({
                   <th className="py-3 ps-3">#</th>
                   <th className="py-3">Date</th>
                   <th className="py-3">Company</th>
-                  <th className="py-3">Category</th>
+                  <th className="py-3" style={{ maxWidth: "160px" }}>Category</th>
                   <th className="py-3">Amount</th>
                   <th className="py-3">Payment Mode</th>
-                  <th className="py-3">Remark</th>
-                  <th className="py-3">Recorded By</th>
+                  <th className="py-3" style={{ maxWidth: "200px" }}>Remark</th>
+                  <th className="py-3" style={{ maxWidth: "140px" }}>Recorded By</th>
                   <th className="py-3">Created Timestamp</th>
                   {canModify && <th className="py-3 text-end pe-3">Actions</th>}
                 </tr>
@@ -85,10 +85,16 @@ const ExpenseTable = ({
                             {exp.company}
                           </Badge>
                         </td>
-                        <td>
-                          <Badge bg="secondary" className="px-2 py-1 fw-normal">
-                            {exp.category}
-                          </Badge>
+                        <td style={{ maxWidth: "160px" }}>
+                          <abbr
+                            title={exp.category}
+                            className="text-decoration-none d-inline-block text-truncate align-middle"
+                            style={{ maxWidth: "150px", cursor: "help" }}
+                          >
+                            <Badge bg="secondary" className="px-2 py-1 fw-normal text-truncate d-inline-block" style={{ maxWidth: "100%" }}>
+                              {exp.category}
+                            </Badge>
+                          </abbr>
                         </td>
                         <td className="fw-bold text-white fs-6">
                           {formatINR(exp.amount)}
@@ -124,20 +130,32 @@ const ExpenseTable = ({
                             )}
                           </div>
                         </td>
-                        <td
-                          className="text-truncate"
-                          style={{ maxWidth: "200px" }}
-                          title={exp.remark}
-                        >
-                          {exp.remark || <span className="text-muted small">-</span>}
+                        <td style={{ maxWidth: "200px" }}>
+                          {exp.remark ? (
+                            <abbr
+                              title={exp.remark}
+                              className="text-decoration-none d-inline-block text-truncate align-middle"
+                              style={{ maxWidth: "190px", cursor: "help" }}
+                            >
+                              {exp.remark}
+                            </abbr>
+                          ) : (
+                            <span className="text-muted small">-</span>
+                          )}
                         </td>
-                        <td>
-                          <div className="d-flex flex-column">
-                            <span className="fw-semibold small">{exp.createdByName}</span>
-                            <small className="text-muted" style={{ fontSize: "0.7rem" }}>
-                              {exp.createdByRole}
-                            </small>
-                          </div>
+                        <td style={{ maxWidth: "140px" }}>
+                          <abbr
+                            title={`${exp.createdByName || ''} (${exp.createdByRole || ''})`}
+                            className="text-decoration-none d-block text-truncate"
+                            style={{ cursor: "help" }}
+                          >
+                            <div className="d-flex flex-column">
+                              <span className="fw-semibold small text-truncate">{exp.createdByName}</span>
+                              <small className="text-muted text-truncate" style={{ fontSize: "0.7rem" }}>
+                                {exp.createdByRole}
+                              </small>
+                            </div>
+                          </abbr>
                         </td>
                         <td className="text-muted small">
                           {new Date(exp.createdAt).toLocaleString("en-IN", {

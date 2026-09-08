@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badge, Spinner } from 'react-bootstrap';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badge, Spinner, OverlayTrigger, Tooltip, ProgressBar } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
@@ -59,10 +59,35 @@ const ClientList = () => {
   // View Details Modal State
   const [showViewModal, setShowViewModal] = useState(false);
   const [viewClient, setViewClient] = useState(null);
+  const [viewClientPayments, setViewClientPayments] = useState([]);
+  const [loadingPayments, setLoadingPayments] = useState(false);
+
+  const fetchClientPayments = async (clientId) => {
+    if (!clientId) return;
+    setLoadingPayments(true);
+    try {
+      const res = await api.get(`/payment?clientId=${clientId}`);
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        const clientFiltered = res.data.data.filter(
+          (p) => (p.clientId?._id || p.clientId)?.toString() === clientId.toString()
+        );
+        setViewClientPayments(clientFiltered);
+      } else {
+        setViewClientPayments([]);
+      }
+    } catch (err) {
+      console.error("Error fetching client payments:", err);
+      setViewClientPayments([]);
+    } finally {
+      setLoadingPayments(false);
+    }
+  };
 
   const handleShowViewModal = (client) => {
     setViewClient(client);
     setShowViewModal(true);
+    setViewClientPayments([]);
+    fetchClientPayments(client._id);
   };
 
   // Assign Staff Modal State
@@ -233,14 +258,77 @@ const ClientList = () => {
     }
   };
 
+  const getClientAvatarColor = (name = '') => {
+    const colors = [
+      'linear-gradient(135deg, #6366f1, #4f46e5)',
+      'linear-gradient(135deg, #3b82f6, #2563eb)',
+      'linear-gradient(135deg, #10b981, #059669)',
+      'linear-gradient(135deg, #f59e0b, #d97706)',
+      'linear-gradient(135deg, #8b5cf6, #7c3aed)',
+      'linear-gradient(135deg, #ec4899, #db2777)',
+      'linear-gradient(135deg, #14b8a6, #0d9488)',
+    ];
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
+  };
+
   const getStatusBadge = (status) => {
     switch (status) {
-      case 'Ongoing': return <Badge bg="primary">Ongoing</Badge>;
-      case 'Completed': return <Badge bg="success">Completed</Badge>;
-      case 'Paused': return <Badge bg="warning" text="dark">Paused</Badge>;
-      case 'Dropped': return <Badge bg="danger">Dropped</Badge>;
-      case 'Rejoined': return <Badge bg="info">Rejoined</Badge>;
-      default: return <Badge bg="secondary">{status}</Badge>;
+      case 'Ongoing':
+        return (
+          <span className="badge rounded-pill bg-success bg-opacity-15 text-success border border-success border-opacity-25 px-2 py-1 fw-semibold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
+            <span className="rounded-circle bg-success" style={{ width: 6, height: 6 }}></span>
+            Ongoing
+          </span>
+        );
+      case 'Completed':
+        return (
+          <span className="badge rounded-pill bg-primary bg-opacity-15 text-primary border border-primary border-opacity-25 px-2 py-1 fw-semibold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
+            <span className="rounded-circle bg-primary" style={{ width: 6, height: 6 }}></span>
+            Completed
+          </span>
+        );
+      case 'Paused':
+        return (
+          <span className="badge rounded-pill bg-warning bg-opacity-15 text-warning border border-warning border-opacity-25 px-2 py-1 fw-semibold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
+            <span className="rounded-circle bg-warning" style={{ width: 6, height: 6 }}></span>
+            Paused
+          </span>
+        );
+      case 'Dropped':
+        return (
+          <span className="badge rounded-pill bg-danger bg-opacity-15 text-danger border border-danger border-opacity-25 px-2 py-1 fw-semibold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
+            <span className="rounded-circle bg-danger" style={{ width: 6, height: 6 }}></span>
+            Dropped
+          </span>
+        );
+      case 'Rejoined':
+        return (
+          <span className="badge rounded-pill bg-info bg-opacity-15 text-info border border-info border-opacity-25 px-2 py-1 fw-semibold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
+            <span className="rounded-circle bg-info" style={{ width: 6, height: 6 }}></span>
+            Rejoined
+          </span>
+        );
+      default:
+        return <Badge bg="secondary" className="rounded-pill">{status}</Badge>;
+    }
+  };
+
+  const getProjectTypeBadge = (type) => {
+    switch (type) {
+      case 'Software':
+        return <Badge bg="info" className="bg-opacity-20 text-info border border-info border-opacity-25 fw-medium">{type}</Badge>;
+      case 'App Development':
+        return <Badge bg="primary" className="bg-opacity-20 text-primary border border-primary border-opacity-25 fw-medium">{type}</Badge>;
+      case 'Digital Marketing Service':
+        return <Badge bg="warning" className="bg-opacity-20 text-warning border border-warning border-opacity-25 fw-medium">Digital Marketing</Badge>;
+      case 'SEO':
+        return <Badge bg="success" className="bg-opacity-20 text-success border border-success border-opacity-25 fw-medium">{type}</Badge>;
+      default:
+        return <Badge bg="secondary" className="bg-opacity-20 text-light border border-secondary fw-medium">{type}</Badge>;
     }
   };
 
@@ -316,51 +404,197 @@ const ClientList = () => {
     setCurrentPage(1);
   }, [searchTerm, statusFilter, typeFilter]);
 
+  const clientStats = useMemo(() => {
+    const total = clients.length;
+    const ongoing = clients.filter(c => c.status === 'Ongoing').length;
+    const completed = clients.filter(c => c.status === 'Completed').length;
+    const paused = clients.filter(c => c.status === 'Paused').length;
+    const totalPaid = clients.reduce((sum, c) => sum + (Number(c.paymentInfo?.totalPaid) || 0), 0);
+    const totalBalance = clients.reduce((sum, c) => sum + (Number(c.paymentInfo?.balance) || 0), 0);
+    return { total, ongoing, completed, paused, totalPaid, totalBalance };
+  }, [clients]);
+
   const totalItems = filteredClients.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
   const paginatedClients = filteredClients.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <Container fluid className="py-3">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="text-white">Client Management</h2>
+      {/* Header Section */}
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+        <div>
+          <h2 className="fw-bold mb-1 d-flex align-items-center gap-2">
+            <i className="bi bi-briefcase text-primary"></i>
+            Client Management
+          </h2>
+          <p className="text-muted small mb-0">
+            Monitor client accounts, project status, staff allocations & payment balances
+          </p>
+        </div>
         {!isTeamLead && (
-          <Button variant="primary" onClick={() => handleShowModal()}>
-            <i className="bi bi-plus-circle me-2"></i>Register Client
+          <Button 
+            variant="primary" 
+            className="d-flex align-items-center gap-2 px-3 py-2 shadow-sm rounded-pill fw-semibold"
+            onClick={() => handleShowModal()}
+          >
+            <i className="bi bi-plus-lg"></i>
+            <span>Register Client</span>
           </Button>
         )}
       </div>
 
-      <Card className="bg-dark text-white border-secondary mb-3">
-        <Card.Body>
-          <Row>
-            <Col md={6} lg={4} className="mb-2 mb-lg-0">
-              <InputGroup>
-                <InputGroup.Text className="bg-secondary text-white border-secondary"><i className="bi bi-search"></i></InputGroup.Text>
+      {/* KPI Stats Cards */}
+      <Row className="g-3 mb-4">
+        <Col xs={12} sm={6} lg={3}>
+          <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
+            <Card.Body className="p-3">
+              <div className="d-flex justify-content-between align-items-start">
+                <div>
+                  <div className="text-muted small fw-semibold text-uppercase" style={{ fontSize: '0.72rem', letterSpacing: '0.5px' }}>
+                    Total Clients
+                  </div>
+                  <h3 className="fw-bold mb-0 mt-1">
+                    {clientStats.total}
+                  </h3>
+                  <small className="text-muted">
+                    {clientStats.ongoing} active projects
+                  </small>
+                </div>
+                <div
+                  className="rounded-3 p-2 d-flex align-items-center justify-content-center"
+                  style={{ backgroundColor: "rgba(59, 130, 246, 0.15)", color: "#3b82f6", width: 44, height: 44 }}
+                >
+                  <i className="bi bi-buildings fs-4"></i>
+                </div>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+
+        <Col xs={12} sm={6} lg={3}>
+          <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
+            <Card.Body className="p-3">
+              <div className="d-flex justify-content-between align-items-start">
+                <div>
+                  <div className="text-muted small fw-semibold text-uppercase" style={{ fontSize: '0.72rem', letterSpacing: '0.5px' }}>
+                    Active Workflows
+                  </div>
+                  <h3 className="fw-bold mb-0 mt-1 text-primary">
+                    {clientStats.ongoing}
+                  </h3>
+                  <small className="text-muted">
+                    {clientStats.completed} completed, {clientStats.paused} paused
+                  </small>
+                </div>
+                <div
+                  className="rounded-3 p-2 d-flex align-items-center justify-content-center"
+                  style={{ backgroundColor: "rgba(16, 185, 129, 0.15)", color: "#10b981", width: 44, height: 44 }}
+                >
+                  <i className="bi bi-kanban fs-4"></i>
+                </div>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+
+        {!isTeamLead && (
+          <>
+            <Col xs={12} sm={6} lg={3}>
+              <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
+                <Card.Body className="p-3">
+                  <div className="d-flex justify-content-between align-items-start">
+                    <div>
+                      <div className="text-muted small fw-semibold text-uppercase" style={{ fontSize: '0.72rem', letterSpacing: '0.5px' }}>
+                        Total Collected
+                      </div>
+                      <h3 className="fw-bold mb-0 mt-1 text-success">
+                        ₹{clientStats.totalPaid.toLocaleString('en-IN')}
+                      </h3>
+                      <small className="text-muted">Received to date</small>
+                    </div>
+                    <div
+                      className="rounded-3 p-2 d-flex align-items-center justify-content-center"
+                      style={{ backgroundColor: "rgba(34, 197, 94, 0.15)", color: "#22c55e", width: 44, height: 44 }}
+                    >
+                      <i className="bi bi-cash-stack fs-4"></i>
+                    </div>
+                  </div>
+                </Card.Body>
+              </Card>
+            </Col>
+
+            <Col xs={12} sm={6} lg={3}>
+              <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
+                <Card.Body className="p-3">
+                  <div className="d-flex justify-content-between align-items-start">
+                    <div>
+                      <div className="text-muted small fw-semibold text-uppercase" style={{ fontSize: '0.72rem', letterSpacing: '0.5px' }}>
+                        Pending Balance
+                      </div>
+                      <h3 className="fw-bold mb-0 mt-1 text-warning">
+                        ₹{clientStats.totalBalance.toLocaleString('en-IN')}
+                      </h3>
+                      <small className="text-muted">Receivables due</small>
+                    </div>
+                    <div
+                      className="rounded-3 p-2 d-flex align-items-center justify-content-center"
+                      style={{ backgroundColor: "rgba(245, 158, 11, 0.15)", color: "#f59e0b", width: 44, height: 44 }}
+                    >
+                      <i className="bi bi-hourglass-split fs-4"></i>
+                    </div>
+                  </div>
+                </Card.Body>
+              </Card>
+            </Col>
+          </>
+        )}
+      </Row>
+
+      {/* Search & Filter Bar */}
+      <Card className="bg-dark text-white border-secondary mb-4 shadow-sm">
+        <Card.Body className="p-3">
+          <Row className="g-2 align-items-center">
+            <Col xs={12} md={5} lg={4}>
+              <InputGroup size="sm">
+                <InputGroup.Text className="bg-secondary bg-opacity-20 text-muted border-secondary">
+                  <i className="bi bi-search"></i>
+                </InputGroup.Text>
                 <Form.Control
                   type="text"
-                  placeholder="Search clients..."
+                  placeholder="Search by client, project or phone..."
                   className="bg-dark text-white border-secondary"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
+                {searchTerm && (
+                  <Button
+                    variant="outline-secondary"
+                    className="border-secondary"
+                    onClick={() => setSearchTerm('')}
+                    title="Clear Search"
+                  >
+                    <i className="bi bi-x"></i>
+                  </Button>
+                )}
               </InputGroup>
             </Col>
-            <Col md={3} lg={4} className="mb-2 mb-md-0">
+            <Col xs={6} md={3} lg={3}>
               <Form.Select 
+                size="sm"
                 className="bg-dark text-white border-secondary"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
               >
-                <option value="All">All Types</option>
+                <option value="All">All Project Types</option>
                 <option value="Digital Marketing Service">Digital Marketing</option>
                 <option value="Software">Software</option>
                 <option value="SEO">SEO</option>
                 <option value="App Development">App Development</option>
               </Form.Select>
             </Col>
-            <Col md={3} lg={4}>
+            <Col xs={6} md={3} lg={3}>
               <Form.Select 
+                size="sm"
                 className="bg-dark text-white border-secondary"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -372,81 +606,272 @@ const ClientList = () => {
                 <option value="Dropped">Dropped</option>
               </Form.Select>
             </Col>
+            <Col xs={12} md={1} lg={2} className="d-flex justify-content-md-end align-items-center gap-2">
+              {(searchTerm || statusFilter !== 'All' || typeFilter !== 'All') && (
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  className="py-1 px-2 text-nowrap"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setStatusFilter('All');
+                    setTypeFilter('All');
+                  }}
+                  title="Reset Filters"
+                >
+                  <i className="bi bi-arrow-counterclockwise me-1"></i>Reset
+                </Button>
+              )}
+              <span className="badge bg-secondary bg-opacity-25 text-light border border-secondary px-2 py-1 text-nowrap">
+                {filteredClients.length} {filteredClients.length === 1 ? 'client' : 'clients'}
+              </span>
+            </Col>
           </Row>
         </Card.Body>
       </Card>
 
-      <Card className="bg-dark text-white border-secondary">
-        <Card.Body className="p-2 p-md-3">
+      {/* Main Table Card */}
+      <Card className="bg-dark text-white border-secondary shadow-sm rounded-3">
+        <Card.Body className="p-0">
           {/* Desktop Table View */}
           <div className="table-responsive d-none d-md-block">
-            <Table hover variant="dark" className="align-middle">
-              <thead>
+            <Table hover variant="dark" className="align-middle mb-0">
+              <thead className="table-dark text-uppercase small" style={{ fontSize: '0.74rem', letterSpacing: '0.6px' }}>
                 <tr>
-                  <th>Client Name</th>
-                  <th>Project</th>
-                  <th>Type</th>
-                  <th>Joining Date</th>
-                  <th>Assigned To</th>
-                  {!isTeamLead && <th>Cost / Amount</th>}
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th style={{ minWidth: '220px' }} className="ps-3">Client</th>
+                  <th style={{ minWidth: '180px' }}>Project</th>
+                  <th style={{ minWidth: '130px' }}>Timeline</th>
+                  <th style={{ minWidth: '160px' }}>Assigned Team</th>
+                  {!isTeamLead && <th style={{ minWidth: '170px' }}>Billing & Financials</th>}
+                  <th style={{ minWidth: '110px' }}>Status</th>
+                  <th className="text-end pe-3" style={{ minWidth: '180px' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {paginatedClients.map(client => (
-                  <tr key={client._id}>
-                    <td style={{maxWidth: '180px'}}>
-                      <div className="fw-bold text-capitalize text-truncate" title={client.clientName || ""}>{client.clientName}</div>
-                      <small className="text-muted d-block text-truncate" title={client.phoneNumber || ""}>{client.phoneNumber}</small>
-                    </td>
-                    <td style={{maxWidth: '200px'}}>
-                      <div className="text-capitalize text-truncate" title={client.projectName || ""}>{client.projectName}</div>
-                    </td>
-                    <td className="text-capitalize">{client.type}</td>
-                    <td>{new Date(client.joiningDate).toLocaleDateString()}</td>
-                    <td className="text-capitalize">
-                      {Array.isArray(client.assignedTo) && client.assignedTo.length > 0 ? (
-                        client.assignedTo.map((staff, idx) => (
-                          <Badge key={idx} bg="info" className="me-1 mb-1 text-capitalize">
-                            {typeof staff === 'object' ? staff.name : staff}
+                {paginatedClients.map(client => {
+                  const totalPaid = Number(client.paymentInfo?.totalPaid) || 0;
+                  const balance = Number(client.paymentInfo?.balance) || 0;
+                  const projectCost = client.billingType === 'monthly' ? (Number(client.monthlyAmount) || Number(client.projectCost) || 0) : (Number(client.projectCost) || 0);
+                  const paidPercentage = projectCost > 0 ? Math.min(100, Math.round((totalPaid / (totalPaid + balance || projectCost)) * 100)) : (totalPaid > 0 ? 100 : 0);
+                  const cleanPhone = (client.phoneNumber || '').replace(/\D/g, '');
+
+                  return (
+                    <tr key={client._id}>
+                      {/* Client Column */}
+                      <td className="ps-3">
+                        <div className="d-flex align-items-center gap-2">
+                          <div
+                            className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0 shadow-sm"
+                            style={{
+                              width: 38,
+                              height: 38,
+                              background: getClientAvatarColor(client.clientName),
+                              fontSize: '0.95rem',
+                            }}
+                          >
+                            {(client.clientName || 'C').charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <abbr title={client.clientName} className="text-decoration-none d-block text-truncate" style={{ maxWidth: 170, cursor: 'help' }}>
+                              <div className="fw-bold text-white text-capitalize text-truncate">
+                                {client.clientName}
+                              </div>
+                            </abbr>
+                            <div className="d-flex align-items-center gap-2 small">
+                              <a
+                                href={`tel:${client.phoneNumber}`}
+                                className="text-muted text-decoration-none text-truncate d-inline-flex align-items-center"
+                                style={{ maxWidth: 110 }}
+                                title={client.phoneNumber}
+                              >
+                                <i className="bi bi-telephone me-1 text-primary" style={{ fontSize: '0.7rem' }}></i>
+                                {client.phoneNumber}
+                              </a>
+                              {cleanPhone && (
+                                <a
+                                  href={`https://wa.me/91${cleanPhone}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-success text-decoration-none"
+                                  title="Chat on WhatsApp"
+                                >
+                                  <i className="bi bi-whatsapp" style={{ fontSize: '0.78rem' }}></i>
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Project Column */}
+                      <td>
+                        <abbr title={client.projectName} className="text-decoration-none d-block text-truncate mb-1" style={{ maxWidth: 180, cursor: 'help' }}>
+                          <div className="fw-semibold text-capitalize text-truncate text-white">
+                            <i className="bi bi-folder2 text-primary me-1"></i>
+                            {client.projectName}
+                          </div>
+                        </abbr>
+                        <div>
+                          {getProjectTypeBadge(client.type)}
+                        </div>
+                      </td>
+
+                      {/* Timeline */}
+                      <td>
+                        <div className="small text-light d-flex align-items-center gap-1">
+                          <i className="bi bi-calendar3 text-muted" style={{ fontSize: '0.7rem' }}></i>
+                          <span>{client.joiningDate ? new Date(client.joiningDate).toLocaleDateString() : 'N/A'}</span>
+                        </div>
+                        {client.expectedCompletionDate && (
+                          <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>
+                            Target: {new Date(client.expectedCompletionDate).toLocaleDateString()}
+                          </small>
+                        )}
+                      </td>
+
+                      {/* Assigned Staff */}
+                      <td>
+                        {Array.isArray(client.assignedTo) && client.assignedTo.length > 0 ? (
+                          <div className="d-flex flex-wrap gap-1">
+                            {client.assignedTo.map((staff, idx) => (
+                              <Badge key={idx} bg="info" className="bg-opacity-20 text-info border border-info border-opacity-25 text-capitalize fw-normal" style={{ fontSize: '0.72rem' }}>
+                                <i className="bi bi-person me-1"></i>
+                                {typeof staff === 'object' ? staff.name : staff}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : client.assignedTo?.name ? (
+                          <Badge bg="info" className="bg-opacity-20 text-info border border-info border-opacity-25 text-capitalize fw-normal" style={{ fontSize: '0.72rem' }}>
+                            <i className="bi bi-person me-1"></i>
+                            {client.assignedTo.name}
                           </Badge>
-                        ))
-                      ) : client.assignedTo?.name ? (
-                        <Badge bg="info" className="text-capitalize">{client.assignedTo.name}</Badge>
-                      ) : (
-                        <span className="text-muted">Unassigned</span>
-                      )}
-                    </td>
-                    {!isTeamLead && <td>₹{client.projectCost || 0}</td>}
-                    <td>{getStatusBadge(client.status)}</td>
-                    <td>
-                      <Button variant="outline-warning" size="sm" className="me-2" title="Assign Staff Members" onClick={() => handleShowAssignModal(client)}>
-                        <i className="bi bi-person-plus-fill"></i>
-                      </Button>
-                      <Button variant="outline-primary" size="sm" className="me-2" title="View Details" onClick={() => handleShowViewModal(client)}>
-                        <i className="bi bi-eye"></i>
-                      </Button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary border-dashed py-0 px-2 text-muted small"
+                            style={{ fontSize: '0.72rem' }}
+                            onClick={() => handleShowAssignModal(client)}
+                            title="Assign Staff Member"
+                          >
+                            <i className="bi bi-person-plus me-1"></i>+ Assign
+                          </button>
+                        )}
+                      </td>
+
+                      {/* Billing & Financials */}
                       {!isTeamLead && (
-                        <>
-                          <Button variant="outline-success" size="sm" className="me-2" title="Record Payment" onClick={() => handleShowPaymentModal(client)}>
-                            <i className="bi bi-cash-coin"></i>
-                          </Button>
-                          <Button variant="outline-info" size="sm" className="me-2" title="Edit Client" onClick={() => handleShowModal(client)}>
-                            <i className="bi bi-pencil"></i>
-                          </Button>
-                          <Button variant="outline-danger" size="sm" title="Delete Client" onClick={() => handleDelete(client._id)}>
-                            <i className="bi bi-trash"></i>
-                          </Button>
-                        </>
+                        <td>
+                          <div className="d-flex align-items-center justify-content-between mb-1">
+                            <span className="fw-semibold small text-light">
+                              {client.billingType === 'monthly' ? (
+                                <>₹{(client.monthlyAmount || client.projectCost || 0).toLocaleString('en-IN')}<small className="text-muted">/mo</small></>
+                              ) : (
+                                <>₹{(client.projectCost || 0).toLocaleString('en-IN')}</>
+                              )}
+                            </span>
+                            <span className="badge bg-secondary bg-opacity-25 text-white-50" style={{ fontSize: '0.62rem' }}>
+                              {client.billingType === 'monthly' ? 'Monthly' : 'Fixed'}
+                            </span>
+                          </div>
+                          <div className="progress mb-1" style={{ height: 4, backgroundColor: 'rgba(255,255,255,0.1)' }}>
+                            <div
+                              className="progress-bar bg-success"
+                              role="progressbar"
+                              style={{ width: `${paidPercentage}%` }}
+                              aria-valuenow={paidPercentage}
+                              aria-valuemin="0"
+                              aria-valuemax="100"
+                            ></div>
+                          </div>
+                          <div className="d-flex justify-content-between align-items-center" style={{ fontSize: '0.68rem' }}>
+                            <span className="text-success">Paid: ₹{totalPaid.toLocaleString('en-IN')}</span>
+                            <span className="text-danger">Bal: ₹{balance.toLocaleString('en-IN')}</span>
+                          </div>
+                        </td>
                       )}
-                    </td>
-                  </tr>
-                ))}
+
+                      {/* Status */}
+                      <td>
+                        {getStatusBadge(client.status)}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="text-end pe-3">
+                        <div className="d-inline-flex align-items-center gap-1">
+                          <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-view-${client._id}`}>View Details</Tooltip>}>
+                            <Button
+                              variant="outline-primary"
+                              size="sm"
+                              className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
+                              style={{ width: 32, height: 32 }}
+                              onClick={() => handleShowViewModal(client)}
+                            >
+                              <i className="bi bi-eye"></i>
+                            </Button>
+                          </OverlayTrigger>
+
+                          <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-assign-${client._id}`}>Assign Staff</Tooltip>}>
+                            <Button
+                              variant="outline-warning"
+                              size="sm"
+                              className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
+                              style={{ width: 32, height: 32 }}
+                              onClick={() => handleShowAssignModal(client)}
+                            >
+                              <i className="bi bi-person-plus"></i>
+                            </Button>
+                          </OverlayTrigger>
+
+                          {!isTeamLead && (
+                            <>
+                              <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-pay-${client._id}`}>Record Payment</Tooltip>}>
+                                <Button
+                                  variant="outline-success"
+                                  size="sm"
+                                  className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
+                                  style={{ width: 32, height: 32 }}
+                                  onClick={() => handleShowPaymentModal(client)}
+                                >
+                                  <i className="bi bi-cash-coin"></i>
+                                </Button>
+                              </OverlayTrigger>
+
+                              <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-edit-${client._id}`}>Edit Client</Tooltip>}>
+                                <Button
+                                  variant="outline-info"
+                                  size="sm"
+                                  className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
+                                  style={{ width: 32, height: 32 }}
+                                  onClick={() => handleShowModal(client)}
+                                >
+                                  <i className="bi bi-pencil"></i>
+                                </Button>
+                              </OverlayTrigger>
+
+                              <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-del-${client._id}`}>Delete Client</Tooltip>}>
+                                <Button
+                                  variant="outline-danger"
+                                  size="sm"
+                                  className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
+                                  style={{ width: 32, height: 32 }}
+                                  onClick={() => handleDelete(client._id)}
+                                >
+                                  <i className="bi bi-trash"></i>
+                                </Button>
+                              </OverlayTrigger>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+
                 {filteredClients.length === 0 && (
                   <tr>
-                    <td colSpan="8" className="text-center py-4 text-muted">
-                      No clients found.
+                    <td colSpan={isTeamLead ? 6 : 7} className="text-center py-5 text-muted">
+                      <i className="bi bi-search fs-2 d-block mb-2 text-secondary"></i>
+                      No clients found matching your search and filter criteria.
                     </td>
                   </tr>
                 )}
@@ -455,109 +880,123 @@ const ClientList = () => {
           </div>
 
           {/* Mobile Card Grid View */}
-          <div className="d-block d-md-none">
-            {paginatedClients.map(client => (
-              <Card key={client._id} className="bg-dark text-white border-secondary mb-3 shadow-sm">
-                <Card.Body className="p-3">
-                  {/* Card Header: Client Name + Status */}
-                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <div className="flex-grow-1 min-w-0 me-2">
-                      <h6 className="fw-bold mb-0 text-capitalize text-white fs-6 text-wrap-break">{client.clientName}</h6>
-                      <small className="text-muted"><i className="bi bi-telephone me-1"></i>{client.phoneNumber}</small>
-                    </div>
-                    <div className="flex-shrink-0 align-self-start">
-                      {getStatusBadge(client.status)}
-                    </div>
-                  </div>
+          <div className="d-block d-md-none p-3">
+            {paginatedClients.map(client => {
+              const totalPaid = Number(client.paymentInfo?.totalPaid) || 0;
+              const balance = Number(client.paymentInfo?.balance) || 0;
+              const projectCost = client.billingType === 'monthly' ? (Number(client.monthlyAmount) || Number(client.projectCost) || 0) : (Number(client.projectCost) || 0);
+              const paidPercentage = projectCost > 0 ? Math.min(100, Math.round((totalPaid / (totalPaid + balance || projectCost)) * 100)) : (totalPaid > 0 ? 100 : 0);
 
-                  {/* Project Name + Type */}
-                  <div className="p-2 mb-3 rounded bg-secondary bg-opacity-25 border border-secondary border-opacity-50">
-                    <div className="d-flex justify-content-between align-items-start gap-2">
-                      <span className="fw-semibold text-info text-capitalize small flex-grow-1 min-w-0 text-wrap-break">{client.projectName}</span>
-                      <Badge bg="outline-light" className="border border-info text-info small flex-shrink-0 align-self-start" style={{ fontSize: '0.7rem' }}>
-                        {client.type}
-                      </Badge>
-                    </div>
-                  </div>
-
-                  {/* Details Grid */}
-                  <Row className="g-2 mb-3 small">
-                    <Col xs={6}>
-                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>Joining Date</div>
-                      <div className="fw-medium text-light">{new Date(client.joiningDate).toLocaleDateString()}</div>
-                    </Col>
-                    {!isTeamLead && (
-                      <Col xs={6}>
-                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>Project Cost</div>
-                        <div className="fw-semibold text-success">₹{client.projectCost || 0}</div>
-                      </Col>
-                    )}
-                    <Col xs={12}>
-                      <div className="text-muted mb-1" style={{ fontSize: '0.75rem' }}>Assigned To</div>
-                      <div>
-                        {Array.isArray(client.assignedTo) && client.assignedTo.length > 0 ? (
-                          client.assignedTo.map((staff, idx) => (
-                            <Badge key={idx} bg="info" className="me-1 mb-1 text-capitalize">
-                              {typeof staff === 'object' ? staff.name : staff}
-                            </Badge>
-                          ))
-                        ) : client.assignedTo?.name ? (
-                          <Badge bg="info" className="text-capitalize">{client.assignedTo.name}</Badge>
-                        ) : (
-                          <span className="text-muted small fst-italic">Unassigned</span>
-                        )}
+              return (
+                <Card key={client._id} className="bg-dark text-white border-secondary mb-3 shadow-sm rounded-3">
+                  <Card.Body className="p-3">
+                    {/* Header */}
+                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                      <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+                        <div
+                          className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0 shadow-sm"
+                          style={{
+                            width: 36,
+                            height: 36,
+                            background: getClientAvatarColor(client.clientName),
+                            fontSize: '0.9rem',
+                          }}
+                        >
+                          {(client.clientName || 'C').charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <h6 className="fw-bold mb-0 text-capitalize text-white fs-6 text-truncate">{client.clientName}</h6>
+                          <small className="text-muted d-flex align-items-center gap-1">
+                            <i className="bi bi-telephone text-primary"></i>
+                            {client.phoneNumber}
+                          </small>
+                        </div>
                       </div>
-                    </Col>
-                  </Row>
+                      <div className="flex-shrink-0">
+                        {getStatusBadge(client.status)}
+                      </div>
+                    </div>
 
-                  {/* Action Buttons */}
-                  <div className="pt-2 border-top border-secondary">
-                    <div className="d-flex flex-wrap align-items-center gap-1">
-                      <Button variant="outline-warning" size="sm" className="flex-grow-1 py-1 px-2 text-nowrap" style={{ fontSize: '0.78rem' }} title="Assign Staff" onClick={() => handleShowAssignModal(client)}>
-                        <i className="bi bi-person-plus-fill me-1"></i>Assign
-                      </Button>
-                      <Button variant="outline-primary" size="sm" className="flex-grow-1 py-1 px-2 text-nowrap" style={{ fontSize: '0.78rem' }} title="View Details" onClick={() => handleShowViewModal(client)}>
+                    {/* Project & Type */}
+                    <div className="p-2 mb-3 rounded bg-secondary bg-opacity-20 border border-secondary border-opacity-40">
+                      <div className="d-flex justify-content-between align-items-center gap-2">
+                        <span className="fw-semibold text-white text-capitalize small text-truncate">
+                          <i className="bi bi-folder2 text-primary me-1"></i>
+                          {client.projectName}
+                        </span>
+                        {getProjectTypeBadge(client.type)}
+                      </div>
+                    </div>
+
+                    {/* Financial Progress */}
+                    {!isTeamLead && (
+                      <div className="mb-3 p-2 rounded bg-dark border border-secondary border-opacity-50">
+                        <div className="d-flex justify-content-between align-items-center small mb-1">
+                          <span className="text-muted" style={{ fontSize: '0.72rem' }}>
+                            {client.billingType === 'monthly' ? 'Monthly Retainer' : 'Fixed Cost'}
+                          </span>
+                          <span className="fw-bold text-white">₹{projectCost.toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="progress mb-1" style={{ height: 4, backgroundColor: 'rgba(255,255,255,0.1)' }}>
+                          <div className="progress-bar bg-success" style={{ width: `${paidPercentage}%` }}></div>
+                        </div>
+                        <div className="d-flex justify-content-between align-items-center small" style={{ fontSize: '0.7rem' }}>
+                          <span className="text-success">Paid: ₹{totalPaid.toLocaleString('en-IN')}</span>
+                          <span className="text-danger">Bal: ₹{balance.toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    <div className="d-flex justify-content-between align-items-center pt-2 border-top border-secondary gap-1">
+                      <Button variant="outline-primary" size="sm" className="flex-fill py-1 px-2 text-nowrap" style={{ fontSize: '0.75rem' }} onClick={() => handleShowViewModal(client)}>
                         <i className="bi bi-eye me-1"></i>View
+                      </Button>
+                      <Button variant="outline-warning" size="sm" className="flex-fill py-1 px-2 text-nowrap" style={{ fontSize: '0.75rem' }} onClick={() => handleShowAssignModal(client)}>
+                        <i className="bi bi-person-plus me-1"></i>Assign
                       </Button>
                       {!isTeamLead && (
                         <>
-                          <Button variant="outline-success" size="sm" className="flex-grow-1 py-1 px-2 text-nowrap" style={{ fontSize: '0.78rem' }} title="Payment" onClick={() => handleShowPaymentModal(client)}>
+                          <Button variant="outline-success" size="sm" className="flex-fill py-1 px-2 text-nowrap" style={{ fontSize: '0.75rem' }} onClick={() => handleShowPaymentModal(client)}>
                             <i className="bi bi-cash-coin me-1"></i>Pay
                           </Button>
-                          <Button variant="outline-info" size="sm" className="py-1 px-2" title="Edit Client" onClick={() => handleShowModal(client)}>
+                          <Button variant="outline-info" size="sm" className="py-1 px-2" onClick={() => handleShowModal(client)}>
                             <i className="bi bi-pencil"></i>
                           </Button>
-                          <Button variant="outline-danger" size="sm" className="py-1 px-2" title="Delete Client" onClick={() => handleDelete(client._id)}>
+                          <Button variant="outline-danger" size="sm" className="py-1 px-2" onClick={() => handleDelete(client._id)}>
                             <i className="bi bi-trash"></i>
                           </Button>
                         </>
                       )}
                     </div>
-                  </div>
-                </Card.Body>
-              </Card>
-            ))}
+                  </Card.Body>
+                </Card>
+              );
+            })}
 
             {filteredClients.length === 0 && (
-              <Card className="bg-dark text-white border-secondary text-center py-4">
+              <Card className="bg-dark text-white border-secondary text-center py-5">
                 <Card.Body className="text-muted">
+                  <i className="bi bi-search fs-2 d-block mb-2 text-secondary"></i>
                   No clients found.
                 </Card.Body>
               </Card>
             )}
           </div>
 
-          <PaginationBar
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={totalItems}
-            itemsPerPage={itemsPerPage}
-            onPageChange={(page) => setCurrentPage(page)}
-            onItemsPerPageChange={(size) => {
-              setItemsPerPage(size);
-              setCurrentPage(1);
-            }}
-          />
+          <div className="p-3 border-top border-secondary">
+            <PaginationBar
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              itemsPerPage={itemsPerPage}
+              onPageChange={(page) => setCurrentPage(page)}
+              onItemsPerPageChange={(size) => {
+                setItemsPerPage(size);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
         </Card.Body>
       </Card>
 
@@ -1096,6 +1535,123 @@ const ClientList = () => {
                 </Col>
               </Row>
 
+              {/* Financial Summary & Payment History (Admins / SuperAdmins / Administrative) */}
+              {!isTeamLead && (
+                <div className="mb-4">
+                  <div className="d-flex justify-content-between align-items-center border-bottom border-secondary pb-2 mb-3">
+                    <h6 className="text-success fw-bold mb-0">
+                      <i className="bi bi-cash-stack me-1"></i> Financial Summary & Payments
+                    </h6>
+                    <Button
+                      variant="outline-success"
+                      size="sm"
+                      onClick={() => {
+                        setShowViewModal(false);
+                        handleShowPaymentModal(viewClient);
+                      }}
+                    >
+                      <i className="bi bi-cash-coin me-1"></i>Record Payment
+                    </Button>
+                  </div>
+
+                  {/* KPI Cards */}
+                  <Row className="g-2 mb-3 text-center">
+                    <Col xs={6} md={3}>
+                      <div className="p-2 rounded bg-dark border border-secondary">
+                        <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>
+                          {viewClient.billingType === 'monthly' ? 'Monthly Fee' : 'Total Agreed Cost'}
+                        </small>
+                        <span className="fw-bold fs-6 text-white">
+                          ₹{viewClient.billingType === 'monthly' ? (viewClient.monthlyAmount || viewClient.projectCost || 0) : (viewClient.projectCost || 0)}
+                          {viewClient.billingType === 'monthly' && <small className="text-muted" style={{ fontSize: '0.7rem' }}>/mo</small>}
+                        </span>
+                      </div>
+                    </Col>
+                    <Col xs={6} md={3}>
+                      <div className="p-2 rounded bg-dark border border-secondary">
+                        <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Total Paid</small>
+                        <span className="fw-bold fs-6 text-success">
+                          ₹{viewClient.paymentInfo?.totalPaid || 0}
+                        </span>
+                      </div>
+                    </Col>
+                    <Col xs={6} md={3}>
+                      <div className="p-2 rounded bg-dark border border-secondary">
+                        <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Discount</small>
+                        <span className="fw-bold fs-6 text-warning">
+                          ₹{viewClient.paymentInfo?.totalDiscount || 0}
+                        </span>
+                      </div>
+                    </Col>
+                    <Col xs={6} md={3}>
+                      <div className="p-2 rounded bg-dark border border-secondary">
+                        <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Current Balance</small>
+                        <span className="fw-bold fs-6 text-danger">
+                          ₹{viewClient.paymentInfo?.balance || 0}
+                        </span>
+                      </div>
+                    </Col>
+                  </Row>
+
+                  {/* Payment Records Table */}
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary">
+                    <div className="d-flex justify-content-between align-items-center mb-2 px-1">
+                      <span className="small fw-semibold text-light">Payment Records ({viewClientPayments.length})</span>
+                      {loadingPayments && <Spinner animation="border" size="sm" variant="info" />}
+                    </div>
+
+                    {loadingPayments ? (
+                      <div className="text-center py-3 text-muted small">
+                        <Spinner animation="border" size="sm" className="me-2" /> Loading payment history...
+                      </div>
+                    ) : viewClientPayments.length === 0 ? (
+                      <div className="text-muted small fst-italic py-2 px-1 text-center">
+                        No payments recorded for this client yet.
+                      </div>
+                    ) : (
+                      <div className="table-responsive" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                        <Table hover variant="dark" size="sm" className="align-middle mb-0" style={{ fontSize: '0.82rem' }}>
+                          <thead className="table-dark">
+                            <tr>
+                              <th>Date</th>
+                              <th>Amount</th>
+                              <th>Method</th>
+                              <th>Received By</th>
+                              <th>Balance After</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {viewClientPayments.map((p) => (
+                              <tr key={p._id}>
+                                <td>{p.paymentDate ? new Date(p.paymentDate).toLocaleDateString() : 'N/A'}</td>
+                                <td className="text-success fw-bold">₹{p.paidAmount}</td>
+                                <td className="text-capitalize">
+                                  <div className="d-flex align-items-center gap-1">
+                                    <span>{p.paymentMethod}</span>
+                                    {p.paymentMethod === 'gpay' && p.gpayAccount && (
+                                      <Badge 
+                                        bg={p.gpayAccount === 'tsib' ? 'success' : p.gpayAccount === 'nsib' ? 'info' : 'secondary'} 
+                                        className={p.gpayAccount === 'tsib' || p.gpayAccount === 'nsib' ? 'text-dark' : 'text-white'}
+                                        style={{ fontSize: '0.62rem' }}
+                                        title={p.gpayAccount === 'other' ? p.otherAccount : undefined}
+                                      >
+                                        {p.gpayAccount === 'other' ? (p.otherAccount ? `Other: ${p.otherAccount}` : 'Other') : p.gpayAccount.toUpperCase()}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="text-capitalize">{p.staffname || 'Staff'}</td>
+                                <td className="text-danger">₹{p.balance !== undefined ? p.balance : 'N/A'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Progress Notes & Staff Updates History */}
               <div>
                 <h6 className="border-bottom border-secondary pb-2 mb-3 text-info fw-bold">
@@ -1124,8 +1680,32 @@ const ClientList = () => {
             </div>
           )}
         </Modal.Body>
-        <Modal.Footer className="border-secondary">
-          <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
+        <Modal.Footer className="border-secondary d-flex justify-content-between">
+          <Button
+            variant="outline-info"
+            size="sm"
+            onClick={() => {
+              setShowViewModal(false);
+              navigate('/client-details', { state: { client: viewClient } });
+            }}
+          >
+            <i className="bi bi-box-arrow-up-right me-1"></i> Open Full Page Details
+          </Button>
+          <div className="d-flex gap-2">
+            {!isTeamLead && (
+              <Button
+                variant="success"
+                size="sm"
+                onClick={() => {
+                  setShowViewModal(false);
+                  handleShowPaymentModal(viewClient);
+                }}
+              >
+                <i className="bi bi-cash-coin me-1"></i> Record Payment
+              </Button>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => setShowViewModal(false)}>Close</Button>
+          </div>
         </Modal.Footer>
       </Modal>
     </Container>

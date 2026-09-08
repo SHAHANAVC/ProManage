@@ -430,8 +430,14 @@ const CashFlowOverview = ({
                             {tx.company}
                           </Badge>
                         </td>
-                        <td>
-                          <span className="text-light small">{tx.category}</span>
+                        <td style={{ maxWidth: "160px" }}>
+                          <abbr
+                            title={tx.category}
+                            className="text-decoration-none d-inline-block text-truncate align-middle"
+                            style={{ maxWidth: "150px", cursor: "help" }}
+                          >
+                            <span className="text-light small text-truncate d-inline-block" style={{ maxWidth: "100%" }}>{tx.category}</span>
+                          </abbr>
                         </td>
                         <td
                           className={`fw-bold fs-6 ${
@@ -471,19 +477,21 @@ const CashFlowOverview = ({
                             )}
                           </div>
                         </td>
-                        <td
-                          className="text-truncate"
-                          style={{ maxWidth: "240px" }}
-                          title={tx.remark}
-                        >
-                          {tx.partyName && (
-                            <strong className="text-light d-block small">
-                              {tx.partyName}
-                            </strong>
-                          )}
-                          <span className="text-muted small">
-                            {tx.remark || "-"}
-                          </span>
+                        <td style={{ maxWidth: "220px" }}>
+                          <abbr
+                            title={`${tx.partyName ? tx.partyName + ': ' : ''}${tx.remark || '-'}`}
+                            className="text-decoration-none d-inline-block text-truncate align-middle"
+                            style={{ maxWidth: "210px", cursor: "help" }}
+                          >
+                            {tx.partyName && (
+                              <strong className="text-light d-block small text-truncate">
+                                {tx.partyName}
+                              </strong>
+                            )}
+                            <span className="text-muted small text-truncate d-block">
+                              {tx.remark || "-"}
+                            </span>
+                          </abbr>
                         </td>
                         <td className="pe-3 text-end text-muted small">
                           {tx.recordedBy}
