@@ -6,6 +6,8 @@ export const recordPaymentSchema = z.object({
   paymentMethod: z.enum(["cash", "gpay", "bank"], {
     errorMap: () => ({ message: "Payment method must be 'cash', 'gpay', or 'bank'" }),
   }),
+  gpayAccount: z.string().trim().optional().nullable(),
+  otherAccount: z.string().trim().optional().nullable(),
   category: z.string().optional(),
   groupMember: z.string().optional(),
   discount: z.coerce.number().min(0).optional(),

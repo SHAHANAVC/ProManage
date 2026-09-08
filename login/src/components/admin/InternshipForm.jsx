@@ -69,7 +69,13 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
   const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    let { name, value } = e.target;
+    if (name === 'phone') {
+      value = value.replace(/\D/g, '').slice(0, 10);
+    }
+    if (name === 'pin') {
+      value = value.replace(/\D/g, '').slice(0, 6);
+    }
 
     setFormData(prev => {
       const updated = { ...prev, [name]: value };
@@ -423,6 +429,8 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
               <Form.Label>Phone *</Form.Label>
               <Form.Control
                 type="tel"
+                inputMode="numeric"
+                maxLength={10}
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}

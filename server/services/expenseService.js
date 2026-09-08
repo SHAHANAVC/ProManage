@@ -14,8 +14,12 @@ export const createExpenseRecord = async (expenseData, user) => {
     company,
     amount,
     paymentMethod = "cash",
+    gpayAccount = "",
+    otherAccount = "",
     remark = "",
   } = expenseData;
+
+  const isGpay = paymentMethod === "gpay";
 
   const newExpense = new Expense({
     date: date ? new Date(date) : new Date(),
@@ -23,6 +27,8 @@ export const createExpenseRecord = async (expenseData, user) => {
     company: company.trim().toLowerCase(),
     amount: Number(amount),
     paymentMethod,
+    gpayAccount: isGpay ? (gpayAccount || "") : "",
+    otherAccount: isGpay && gpayAccount === "other" ? (otherAccount || "").trim() : "",
     remark: remark.trim(),
     createdBy: user._id,
     createdByName: user.name || "Administrative Staff",
@@ -42,6 +48,8 @@ export const getExpenseRecords = async (query = {}) => {
     limit = 20,
     company,
     category,
+    paymentMethod,
+    gpayAccount,
     startDate,
     endDate,
     search,
@@ -55,6 +63,14 @@ export const getExpenseRecords = async (query = {}) => {
 
   if (category && category !== "all") {
     filter.category = category.trim();
+  }
+
+  if (paymentMethod && paymentMethod !== "all") {
+    filter.paymentMethod = paymentMethod.toLowerCase().trim();
+  }
+
+  if (gpayAccount && gpayAccount !== "all") {
+    filter.gpayAccount = gpayAccount.toLowerCase().trim();
   }
 
   if (startDate || endDate) {
@@ -79,6 +95,8 @@ export const getExpenseRecords = async (query = {}) => {
       { category: searchRegex },
       { createdByName: searchRegex },
       { paymentMethod: searchRegex },
+      { gpayAccount: searchRegex },
+      { otherAccount: searchRegex },
     ];
   }
 
@@ -114,6 +132,14 @@ export const getExpenseStatistics = async (query = {}) => {
 
   if (query.company && query.company !== "all") {
     filter.company = query.company.toLowerCase().trim();
+  }
+
+  if (query.paymentMethod && query.paymentMethod !== "all") {
+    filter.paymentMethod = query.paymentMethod.toLowerCase().trim();
+  }
+
+  if (query.gpayAccount && query.gpayAccount !== "all") {
+    filter.gpayAccount = query.gpayAccount.toLowerCase().trim();
   }
 
   const now = new Date();
@@ -202,7 +228,23 @@ export const updateExpenseRecord = async (id, updateData, user) => {
   if (updateData.category) expense.category = updateData.category.trim();
   if (updateData.company) expense.company = updateData.company.trim().toLowerCase();
   if (updateData.amount !== undefined) expense.amount = Number(updateData.amount);
-  if (updateData.paymentMethod) expense.paymentMethod = updateData.paymentMethod;
+  if (updateData.paymentMethod !== undefined) {
+    expense.paymentMethod = updateData.paymentMethod;
+    if (updateData.paymentMethod === "gpay") {
+      if (updateData.gpayAccount !== undefined) expense.gpayAccount = updateData.gpayAccount;
+      if (updateData.otherAccount !== undefined) {
+        expense.otherAccount = expense.gpayAccount === "other" ? updateData.otherAccount.trim() : "";
+      }
+    } else {
+      expense.gpayAccount = "";
+      expense.otherAccount = "";
+    }
+  } else if (expense.paymentMethod === "gpay") {
+    if (updateData.gpayAccount !== undefined) expense.gpayAccount = updateData.gpayAccount;
+    if (updateData.otherAccount !== undefined) {
+      expense.otherAccount = expense.gpayAccount === "other" ? updateData.otherAccount.trim() : "";
+    }
+  }
   if (updateData.remark !== undefined) expense.remark = updateData.remark.trim();
 
   // Compute exact field-level differences
@@ -297,6 +339,8 @@ export const getFinancialOverviewData = async (query = {}) => {
     endDate,
     type = "all",
     search = "",
+    paymentMethod,
+    gpayAccount,
     page = 1,
     limit = 20,
   } = query;
@@ -308,6 +352,65 @@ export const getFinancialOverviewData = async (query = {}) => {
   if (company && company !== "all") {
     paymentDateFilter.institution = company.toLowerCase().trim();
     expenseDateFilter.company = company.toLowerCase().trim();
+  }
+
+  if (paymentMethod && paymentMethod !== "all") {
+    const pm = paymentMethod.toLowerCase().trim();
+    if (pm === "nsib" || pm === "tsib" || pm === "other") {
+      paymentDateFilter.paymentMethod = "gpay";
+      expenseDateFilter.paymentMethod = "gpay";
+      if (pm === "nsib") {
+        paymentDateFilter.$or = [
+          { gpayAccount: "nsib" },
+          { gpayAccount: { $in: ["", null] }, institution: "nexus" }
+        ];
+        expenseDateFilter.$or = [
+          { gpayAccount: "nsib" },
+          { gpayAccount: { $in: ["", null] }, company: "nexus" }
+        ];
+      } else if (pm === "tsib") {
+        paymentDateFilter.$or = [
+          { gpayAccount: "tsib" },
+          { gpayAccount: { $in: ["", null] }, institution: { $in: ["trycode", "", null] } }
+        ];
+        expenseDateFilter.$or = [
+          { gpayAccount: "tsib" },
+          { gpayAccount: { $in: ["", null] }, company: { $in: ["trycode", "", null] } }
+        ];
+      } else if (pm === "other") {
+        paymentDateFilter.gpayAccount = "other";
+        expenseDateFilter.gpayAccount = "other";
+      }
+    } else {
+      paymentDateFilter.paymentMethod = pm;
+      expenseDateFilter.paymentMethod = pm;
+    }
+  }
+
+  if (gpayAccount && gpayAccount !== "all") {
+    const ga = gpayAccount.toLowerCase().trim();
+    if (ga === "nsib") {
+      paymentDateFilter.$or = [
+        { gpayAccount: "nsib" },
+        { gpayAccount: { $in: ["", null] }, institution: "nexus" }
+      ];
+      expenseDateFilter.$or = [
+        { gpayAccount: "nsib" },
+        { gpayAccount: { $in: ["", null] }, company: "nexus" }
+      ];
+    } else if (ga === "tsib") {
+      paymentDateFilter.$or = [
+        { gpayAccount: "tsib" },
+        { gpayAccount: { $in: ["", null] }, institution: { $in: ["trycode", "", null] } }
+      ];
+      expenseDateFilter.$or = [
+        { gpayAccount: "tsib" },
+        { gpayAccount: { $in: ["", null] }, company: { $in: ["trycode", "", null] } }
+      ];
+    } else {
+      paymentDateFilter.gpayAccount = ga;
+      expenseDateFilter.gpayAccount = ga;
+    }
   }
 
   if (startDate || endDate) {
@@ -446,6 +549,8 @@ export const getFinancialOverviewData = async (query = {}) => {
         company: p.institution?.toLowerCase() || "trycode",
         amount: p.paidAmount || 0,
         paymentMethod: p.paymentMethod || "cash",
+        gpayAccount: p.gpayAccount || (p.paymentMethod === "gpay" ? (p.institution?.toLowerCase() === "nexus" ? "nsib" : "tsib") : ""),
+        otherAccount: p.otherAccount || "",
         remark: p.remarks || (p.memberName ? `Received from ${p.memberName}` : ""),
         partyName: p.memberName || "",
         recordedBy: p.staffname || "Staff",
@@ -479,6 +584,8 @@ export const getFinancialOverviewData = async (query = {}) => {
         company: e.company?.toLowerCase() || "trycode",
         amount: e.amount || 0,
         paymentMethod: e.paymentMethod || "cash",
+        gpayAccount: e.gpayAccount || (e.paymentMethod === "gpay" ? (e.company?.toLowerCase() === "nexus" ? "nsib" : "tsib") : ""),
+        otherAccount: e.otherAccount || "",
         remark: e.remark || "",
         partyName: "",
         recordedBy: e.createdByName || "Staff",

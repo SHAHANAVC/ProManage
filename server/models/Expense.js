@@ -30,6 +30,16 @@ const expenseSchema = new Schema(
       enum: ["cash", "gpay", "bank", "card", "other"],
       default: "cash",
     },
+    gpayAccount: {
+      type: String,
+      enum: ["nsib", "tsib", "other", "", null],
+      default: "",
+    },
+    otherAccount: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     remark: {
       type: String,
       default: "",

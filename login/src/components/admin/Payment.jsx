@@ -33,6 +33,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const [balance, setBalance] = useState(0);
   const [payingAmount, setPayingAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [gpayAccount, setGpayAccount] = useState("tsib");
+  const [otherAccount, setOtherAccount] = useState("");
   const [discount, setDiscount] = useState("");
   const [discountReason, setDiscountReason] = useState("");
   const [remarks, setRemarks] = useState("");
@@ -57,6 +59,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setBalance(0);
     setPayingAmount("");
     setPaymentMethod("cash");
+    setGpayAccount("tsib");
+    setOtherAccount("");
     setDiscount("");
     setDiscountReason("");
     setRemarks("");
@@ -125,7 +129,9 @@ function Payment({staffData, onSuccess, initialStudentId}) {
       message += `🔧 *Project Name:* ${projectName}\n`;
     }
     
-    message += `💳 *Payment Method:* ${paymentMethod === 'cash' ? 'Cash' : 'GPay'}\n`;
+    const accountLabel = gpayAccount === "other" ? (otherAccount || "Other A/C") : gpayAccount.toUpperCase();
+    const methodStr = paymentMethod === 'cash' ? 'Cash' : `GPay (${accountLabel})`;
+    message += `💳 *Payment Method:* ${methodStr}\n`;
     message += `📊 *Balance Remaining:* ₹${balanceRemaining}\n\n`;
     message += `Thank you for your payment! 🎊\n\n`;
     
@@ -228,7 +234,9 @@ function Payment({staffData, onSuccess, initialStudentId}) {
       const detectedType = formData.category;
       
       setType(detectedType);
-      setInstitution(formData.institution || "");
+      const inst = formData.institution || "";
+      setInstitution(inst);
+      setGpayAccount(inst.toLowerCase() === "nexus" ? "nsib" : "tsib");
       setCategory(formData.category || "");
       
       // Set group members for projects
@@ -332,6 +340,11 @@ function Payment({staffData, onSuccess, initialStudentId}) {
       return;
     }
 
+    if (paymentMethod === "gpay" && gpayAccount === "other" && !otherAccount.trim()) {
+      alert("Please specify the account name for 'Other' payment");
+      return;
+    }
+
     setLoading(true);
     setError("");
     setSuccess("");
@@ -342,6 +355,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
         type: type,
         paidAmount: parseFloat(payingAmount),
         paymentMethod: paymentMethod,
+        gpayAccount: paymentMethod === "gpay" ? gpayAccount : "",
+        otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? otherAccount.trim() : "",
         discount: discountVal,
         discountReason: discountReason,
         remarks: remarks,
@@ -811,7 +826,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
           <Row className="mb-4">
             <Col xs={12}>
               <Form.Label className="labels fw-semibold" style={{ color: "var(--text-primary)" }}>Payment Method</Form.Label>
-              <div className="d-flex gap-4">
+              <div className="d-flex gap-4 mb-2">
                 <Form.Check
                   type="radio"
                   label="Cash"
@@ -833,6 +848,66 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   style={{ color: "var(--text-primary)" }}
                 />
               </div>
+
+              {/* GPay Account Selector */}
+              {paymentMethod === "gpay" && (
+                <div
+                  className="p-3 rounded-3 mt-2 border"
+                  style={{
+                    background: "rgba(13, 202, 240, 0.05)",
+                    borderColor: "rgba(13, 202, 240, 0.25)"
+                  }}
+                >
+                  <Row className="g-2 align-items-center">
+                    <Col xs={12} md={gpayAccount === "other" ? 6 : 12}>
+                      <Form.Label className="small fw-bold mb-1" style={{ color: "var(--text-primary)" }}>
+                        Receiving GPay / UPI Account <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Select
+                        size="sm"
+                        value={gpayAccount}
+                        onChange={(e) => setGpayAccount(e.target.value)}
+                        disabled={loading}
+                        style={{
+                          background: "var(--input-bg)",
+                          border: "1px solid var(--input-border)",
+                          color: "var(--text-primary)",
+                          borderRadius: "8px"
+                        }}
+                      >
+                        <option value="nsib">NSIB (Nexus South Indian Bank)</option>
+                        <option value="tsib">TSIB (TryCode South Indian Bank)</option>
+                        <option value="other">Other Account (Specify)</option>
+                      </Form.Select>
+                    </Col>
+                    {gpayAccount === "other" && (
+                      <Col xs={12} md={6}>
+                        <Form.Label className="small fw-bold mb-1" style={{ color: "var(--text-primary)" }}>
+                          Account Name / Details <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="text"
+                          size="sm"
+                          placeholder="e.g., Federal Bank / Personal A/C"
+                          value={otherAccount}
+                          onChange={(e) => setOtherAccount(e.target.value)}
+                          disabled={loading}
+                          required
+                          style={{
+                            background: "var(--input-bg)",
+                            border: "1px solid var(--input-border)",
+                            color: "var(--text-primary)",
+                            borderRadius: "8px"
+                          }}
+                        />
+                      </Col>
+                    )}
+                  </Row>
+                  <small className="text-muted d-block mt-1" style={{ fontSize: "0.75rem" }}>
+                    Default auto-selected based on institution (Nexus &rarr; NSIB, TryCode &rarr; TSIB).
+                  </small>
+                </div>
+              )}
             </Col>
           </Row>
 
@@ -885,9 +960,21 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                               ₹{pay.paidAmount.toLocaleString("en-IN")}
                             </td>
                             <td className="py-2 text-capitalize" style={{ color: "var(--text-primary)", verticalAlign: "middle" }}>
-                              <Badge bg={pay.paymentMethod === 'cash' ? 'success' : 'info'} style={{ fontSize: '0.7rem' }}>
-                                {pay.paymentMethod}
-                              </Badge>
+                              <div className="d-flex flex-column align-items-center gap-1">
+                                <Badge bg={pay.paymentMethod === 'cash' ? 'success' : 'info'} style={{ fontSize: '0.7rem' }}>
+                                  {pay.paymentMethod}
+                                </Badge>
+                                {pay.paymentMethod === 'gpay' && pay.gpayAccount && (
+                                  <Badge 
+                                    bg={pay.gpayAccount === 'nsib' ? 'info' : pay.gpayAccount === 'tsib' ? 'success' : 'secondary'} 
+                                    className={pay.gpayAccount === 'nsib' || pay.gpayAccount === 'tsib' ? 'text-dark' : 'text-white'}
+                                    style={{ fontSize: '0.65rem' }}
+                                    title={pay.gpayAccount === 'other' ? pay.otherAccount : undefined}
+                                  >
+                                    {pay.gpayAccount === 'other' ? (pay.otherAccount ? `Other: ${pay.otherAccount}` : 'Other') : pay.gpayAccount.toUpperCase()}
+                                  </Badge>
+                                )}
+                              </div>
                             </td>
                             <td className="py-2 text-truncate" style={{ color: "var(--text-primary)", maxWidth: "120px", verticalAlign: "middle" }} title={pay.staffname}>
                               {pay.staffname || "N/A"}
@@ -910,7 +997,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                     }}
                   >
                     <div className="fw-bold text-info mb-1"><i className="bi bi-info-circle me-1"></i>Installment Details:</div>
-                    <div>• <strong>Paid Amount:</strong> ₹{selectedInstallment.paidAmount.toLocaleString("en-IN")} via <span className="text-uppercase">{selectedInstallment.paymentMethod}</span></div>
+                    <div>• <strong>Paid Amount:</strong> ₹{selectedInstallment.paidAmount.toLocaleString("en-IN")} via <span className="text-uppercase">{selectedInstallment.paymentMethod}</span> {selectedInstallment.paymentMethod === "gpay" && selectedInstallment.gpayAccount ? `(${selectedInstallment.gpayAccount === 'other' ? (selectedInstallment.otherAccount || 'Other A/C') : selectedInstallment.gpayAccount.toUpperCase()})` : ""}</div>
                     <div>• <strong>Date:</strong> {new Date(selectedInstallment.paymentDate).toLocaleDateString("en-IN")} {new Date(selectedInstallment.paymentDate).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}</div>
                     <div>• <strong>Recorded By:</strong> {selectedInstallment.staffname} ({selectedInstallment.staffemail})</div>
                     {selectedInstallment.discount > 0 && (

@@ -252,11 +252,13 @@ function SuperAdminProfile({ userData }) {
                 <Form.Group>
                   <Form.Label className="text-white">Phone Number</Form.Label>
                   <Form.Control 
-                    type="text" 
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={editData.phone} 
-                    onChange={(e) => setEditData({ ...editData, phone: e.target.value })} 
+                    onChange={(e) => setEditData({ ...editData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} 
                     className="bg-dark text-white border-secondary"
-                    placeholder="Enter phone number"
+                    placeholder="10-digit phone number"
                   />
                 </Form.Group>
               </Col>

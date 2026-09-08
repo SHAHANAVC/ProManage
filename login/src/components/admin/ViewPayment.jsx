@@ -65,6 +65,8 @@ const PaymentView = ({ staffData }) => {
   const [editFormData, setEditFormData] = useState({
     paidAmount: '',
     paymentMethod: 'cash',
+    gpayAccount: 'tsib',
+    otherAccount: '',
     discount: 0,
     discountReason: '',
     remarks: '',
@@ -85,6 +87,8 @@ const PaymentView = ({ staffData }) => {
     setEditFormData({
       paidAmount: payment.paidAmount || '',
       paymentMethod: payment.paymentMethod || 'cash',
+      gpayAccount: payment.gpayAccount || (payment.institution === 'nexus' ? 'nsib' : 'tsib'),
+      otherAccount: payment.otherAccount || '',
       discount: payment.discount || 0,
       discountReason: payment.discountReason || '',
       remarks: payment.remarks || '',
@@ -106,6 +110,11 @@ const PaymentView = ({ staffData }) => {
 
     if (!editFormData.paidAmount || editFormData.paidAmount <= 0) {
       alert("Please enter a valid payment amount.");
+      return;
+    }
+
+    if (editFormData.paymentMethod === 'gpay' && editFormData.gpayAccount === 'other' && !editFormData.otherAccount?.trim()) {
+      alert("Please specify the account name for 'Other' payment.");
       return;
     }
 
@@ -244,7 +253,28 @@ const PaymentView = ({ staffData }) => {
     }
 
     if (currentFilters.paymentMethod !== 'all') {
-      filteredData = filteredData.filter(payment => payment.paymentMethod === currentFilters.paymentMethod);
+      const pm = currentFilters.paymentMethod.toLowerCase();
+      if (pm === 'cash') {
+        filteredData = filteredData.filter(payment => payment.paymentMethod === 'cash');
+      } else if (pm === 'gpay') {
+        filteredData = filteredData.filter(payment => payment.paymentMethod === 'gpay');
+      } else if (pm === 'nsib') {
+        filteredData = filteredData.filter(payment => {
+          if (payment.paymentMethod !== 'gpay') return false;
+          if (payment.gpayAccount) return payment.gpayAccount.toLowerCase() === 'nsib';
+          return payment.institution?.toLowerCase() === 'nexus';
+        });
+      } else if (pm === 'tsib') {
+        filteredData = filteredData.filter(payment => {
+          if (payment.paymentMethod !== 'gpay') return false;
+          if (payment.gpayAccount) return payment.gpayAccount.toLowerCase() === 'tsib';
+          return payment.institution?.toLowerCase() !== 'nexus';
+        });
+      } else if (pm === 'other') {
+        filteredData = filteredData.filter(payment => payment.paymentMethod === 'gpay' && payment.gpayAccount?.toLowerCase() === 'other');
+      } else {
+        filteredData = filteredData.filter(payment => payment.paymentMethod === currentFilters.paymentMethod);
+      }
     }
 
     if (currentFilters.institution !== 'all') {
@@ -399,7 +429,9 @@ const PaymentView = ({ staffData }) => {
         'Form ID': payment.formId || payment.groupNo || 'N/A',
         'Amount': payment.paidAmount,
         'Completion %': `${getCompletionInfo(payment).percentage}%`,
-        'Payment Method': payment.paymentMethod,
+        'Payment Method': payment.paymentMethod === 'gpay'
+          ? `GPay (${payment.gpayAccount === 'other' ? (payment.otherAccount || 'Other') : (payment.gpayAccount || '').toUpperCase()})`
+          : payment.paymentMethod,
         'Institution': payment.institution,
         'Remarks': getPaymentRemark(payment)
       })));
@@ -422,7 +454,9 @@ const PaymentView = ({ staffData }) => {
         'Category': payment.category,
         'Form ID': payment.formId || payment.groupNo || 'N/A',
         'Amount': payment.paidAmount,
-        'Payment Method': payment.paymentMethod,
+        'Payment Method': payment.paymentMethod === 'gpay'
+          ? `GPay (${payment.gpayAccount === 'other' ? (payment.otherAccount || 'Other') : (payment.gpayAccount || '').toUpperCase()})`
+          : payment.paymentMethod,
         'Institution': payment.institution
       })));
 
@@ -489,7 +523,9 @@ const PaymentView = ({ staffData }) => {
         payment.category.toUpperCase(),
         payment.formId || payment.groupNo || 'N/A',
         `₹${payment.paidAmount.toLocaleString('en-IN')}`,
-        payment.paymentMethod.toUpperCase(),
+        payment.paymentMethod === 'gpay'
+          ? `GPAY (${payment.gpayAccount === 'other' ? (payment.otherAccount || 'OTHER') : (payment.gpayAccount || '').toUpperCase()})`
+          : payment.paymentMethod.toUpperCase(),
         payment.institution,
         getPaymentRemark(payment)
       ]);
@@ -618,16 +654,28 @@ const PaymentView = ({ staffData }) => {
         <div className="row g-2 mb-2">
           <Col xs={6}>
             <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Method</small>
-            <Badge
-              bg={
-                payment.paymentMethod === 'cash' ? 'success' :
-                  payment.paymentMethod === 'gpay' ? 'info' : 'secondary'
-              }
-              className="text-capitalize"
-              style={{ fontSize: '0.7rem' }}
-            >
-              {payment.paymentMethod}
-            </Badge>
+            <div className="d-flex align-items-center gap-1 flex-wrap">
+              <Badge
+                bg={
+                  payment.paymentMethod === 'cash' ? 'success' :
+                    payment.paymentMethod === 'gpay' ? 'info' : 'secondary'
+                }
+                className="text-capitalize"
+                style={{ fontSize: '0.7rem' }}
+              >
+                {payment.paymentMethod}
+              </Badge>
+              {payment.paymentMethod === 'gpay' && payment.gpayAccount && (
+                <Badge
+                  bg={payment.gpayAccount === 'nsib' ? 'info' : payment.gpayAccount === 'tsib' ? 'success' : 'secondary'}
+                  className={payment.gpayAccount === 'nsib' || payment.gpayAccount === 'tsib' ? 'text-dark' : 'text-white'}
+                  style={{ fontSize: '0.62rem' }}
+                  title={payment.gpayAccount === 'other' ? payment.otherAccount : undefined}
+                >
+                  {payment.gpayAccount === 'other' ? (payment.otherAccount ? `Other: ${payment.otherAccount}` : 'Other') : payment.gpayAccount.toUpperCase()}
+                </Badge>
+              )}
+            </div>
           </Col>
           <Col xs={6}>
             <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Status</small>
@@ -796,15 +844,27 @@ const PaymentView = ({ staffData }) => {
           fontSize: '0.8rem'
         }}
       >
-        <Badge
-          bg={
-            payment.paymentMethod === 'cash' ? 'success' :
-              payment.paymentMethod === 'gpay' ? 'info' : 'secondary'
-          }
-          className="text-capitalize small"
-        >
-          {payment.paymentMethod}
-        </Badge>
+        <div className="d-flex align-items-center gap-1 flex-wrap">
+          <Badge
+            bg={
+              payment.paymentMethod === 'cash' ? 'success' :
+                payment.paymentMethod === 'gpay' ? 'info' : 'secondary'
+            }
+            className="text-capitalize small"
+          >
+            {payment.paymentMethod}
+          </Badge>
+          {payment.paymentMethod === 'gpay' && payment.gpayAccount && (
+            <Badge
+              bg={payment.gpayAccount === 'nsib' ? 'info' : payment.gpayAccount === 'tsib' ? 'success' : 'secondary'}
+              className={payment.gpayAccount === 'nsib' || payment.gpayAccount === 'tsib' ? 'text-dark' : 'text-white'}
+              style={{ fontSize: '0.62rem' }}
+              title={payment.gpayAccount === 'other' ? payment.otherAccount : undefined}
+            >
+              {payment.gpayAccount === 'other' ? (payment.otherAccount ? `Other: ${payment.otherAccount}` : 'Other') : payment.gpayAccount.toUpperCase()}
+            </Badge>
+          )}
+        </div>
       </td>
       <td
         style={{
@@ -1399,7 +1459,7 @@ const PaymentView = ({ staffData }) => {
             {/* Payment Method Filter */}
             <Col xs={6} sm={4} md={2}>
               <Form.Group>
-                <Form.Label className="fw-medium mb-1 small">Method</Form.Label>
+                <Form.Label className="fw-medium mb-1 small">Mode / Account</Form.Label>
                 <Form.Select
                   value={filters.paymentMethod}
                   onChange={(e) => handleFilterChange('paymentMethod', e.target.value)}
@@ -1407,9 +1467,12 @@ const PaymentView = ({ staffData }) => {
                   size="sm"
                   style={{ fontSize: '0.875rem' }}
                 >
-                  <option value="all">All</option>
-                  <option value="cash">Cash</option>
-                  <option value="gpay">GPay</option>
+                  <option value="all">All Modes / A/C</option>
+                  <option value="cash">Cash Only</option>
+                  <option value="gpay">GPay (All)</option>
+                  <option value="nsib">NSIB (Nexus Bank)</option>
+                  <option value="tsib">TSIB (TryCode Bank)</option>
+                  <option value="other">Other Account</option>
                 </Form.Select>
               </Form.Group>
             </Col>
@@ -1655,12 +1718,24 @@ const PaymentView = ({ staffData }) => {
                           {formatAmount(pay.paidAmount)}
                         </td>
                         <td className="py-2 text-capitalize">
-                          <Badge 
-                            bg={pay.paymentMethod === 'cash' ? 'success' : pay.paymentMethod === 'gpay' ? 'info' : 'secondary'} 
-                            style={{ fontSize: '0.7rem' }}
-                          >
-                            {pay.paymentMethod}
-                          </Badge>
+                          <div className="d-flex flex-column align-items-center gap-1">
+                            <Badge 
+                              bg={pay.paymentMethod === 'cash' ? 'success' : pay.paymentMethod === 'gpay' ? 'info' : 'secondary'} 
+                              style={{ fontSize: '0.7rem' }}
+                            >
+                              {pay.paymentMethod}
+                            </Badge>
+                            {pay.paymentMethod === 'gpay' && pay.gpayAccount && (
+                              <Badge 
+                                bg={pay.gpayAccount === 'nsib' ? 'info' : pay.gpayAccount === 'tsib' ? 'success' : 'secondary'} 
+                                className={pay.gpayAccount === 'nsib' || pay.gpayAccount === 'tsib' ? 'text-dark' : 'text-white'}
+                                style={{ fontSize: '0.62rem' }}
+                                title={pay.gpayAccount === 'other' ? pay.otherAccount : undefined}
+                              >
+                                {pay.gpayAccount === 'other' ? (pay.otherAccount ? `Other: ${pay.otherAccount}` : 'Other') : pay.gpayAccount.toUpperCase()}
+                              </Badge>
+                            )}
+                          </div>
                         </td>
                         <td className="py-2 text-danger fw-bold">
                           {pay.balance !== undefined ? `₹${pay.balance.toLocaleString('en-IN')}` : 'N/A'}
@@ -1716,7 +1791,7 @@ const PaymentView = ({ staffData }) => {
                   }}
                 >
                   <div className="fw-bold text-info mb-1"><i className="bi bi-info-circle me-1"></i>Installment Details:</div>
-                  <div>• <strong>Paid Amount:</strong> ₹{selectedInstallment.paidAmount.toLocaleString("en-IN")} via <span className="text-uppercase">{selectedInstallment.paymentMethod}</span></div>
+                  <div>• <strong>Paid Amount:</strong> ₹{selectedInstallment.paidAmount.toLocaleString("en-IN")} via <span className="text-uppercase">{selectedInstallment.paymentMethod}</span> {selectedInstallment.paymentMethod === "gpay" && selectedInstallment.gpayAccount ? `(${selectedInstallment.gpayAccount === 'other' ? (selectedInstallment.otherAccount || 'Other A/C') : selectedInstallment.gpayAccount.toUpperCase()})` : ""}</div>
                   <div>• <strong>Date:</strong> {new Date(selectedInstallment.paymentDate).toLocaleDateString("en-IN")} {new Date(selectedInstallment.paymentDate).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}</div>
                   <div>• <strong>Recorded By:</strong> {selectedInstallment.staffname} ({selectedInstallment.staffemail})</div>
                   {selectedInstallment.discount > 0 && (
@@ -1908,6 +1983,42 @@ const PaymentView = ({ staffData }) => {
                   </Form.Select>
                 </Form.Group>
               </Col>
+
+              {editFormData.paymentMethod === 'gpay' && (
+                <Col xs={12}>
+                  <div className="p-2 rounded border border-secondary mb-2" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                    <Row className="g-2">
+                      <Col xs={12} md={editFormData.gpayAccount === 'other' ? 6 : 12}>
+                        <Form.Label className="small fw-semibold text-light">Receiving Account <span className="text-danger">*</span></Form.Label>
+                        <Form.Select
+                          value={editFormData.gpayAccount || (editFormData.institution === 'nexus' ? 'nsib' : 'tsib')}
+                          onChange={(e) => setEditFormData({ ...editFormData, gpayAccount: e.target.value })}
+                          className="bg-dark text-white border-secondary"
+                          size="sm"
+                        >
+                          <option value="nsib">NSIB (Nexus South Indian Bank)</option>
+                          <option value="tsib">TSIB (TryCode South Indian Bank)</option>
+                          <option value="other">Other Account (Specify)</option>
+                        </Form.Select>
+                      </Col>
+                      {editFormData.gpayAccount === 'other' && (
+                        <Col xs={12} md={6}>
+                          <Form.Label className="small fw-semibold text-light">Account Name / Details <span className="text-danger">*</span></Form.Label>
+                          <Form.Control
+                            type="text"
+                            required
+                            placeholder="e.g., Federal Bank / Personal A/C"
+                            value={editFormData.otherAccount || ''}
+                            onChange={(e) => setEditFormData({ ...editFormData, otherAccount: e.target.value })}
+                            className="bg-dark text-white border-secondary"
+                            size="sm"
+                          />
+                        </Col>
+                      )}
+                    </Row>
+                  </div>
+                </Col>
+              )}
 
               <Col xs={6} md={6}>
                 <Form.Group>

@@ -130,15 +130,19 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
   };
 
   const handleGroupMemberChange = (index, field, value) => {
+    let finalVal = value;
+    if (field === 'phone') {
+      finalVal = value.replace(/\D/g, '').slice(0, 10);
+    }
     const updatedMembers = [...formData.groupMembers];
-    updatedMembers[index][field] = value;
+    updatedMembers[index][field] = finalVal;
     setFormData(prev => {
       const nextData = {
         ...prev,
         groupMembers: updatedMembers
       };
       if (index === 0 && field === 'name') {
-        nextData.leaderName = value;
+        nextData.leaderName = finalVal;
       }
       return nextData;
     });
@@ -737,11 +741,13 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
                     <Form.Label>Phone *</Form.Label>
                     <Form.Control
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
                       value={member.phone}
                       onChange={(e) => handleGroupMemberChange(index, 'phone', e.target.value)}
                       isInvalid={!!errors[`memberPhone_${index}`]}
                       className="bg-dark text-white"
-                      placeholder="Phone number"
+                      placeholder="10-digit phone number"
                       disabled={isLoading}
                     />
                     <Form.Control.Feedback type="invalid">

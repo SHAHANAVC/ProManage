@@ -1,0 +1,198 @@
+import React from "react";
+import { Card, Table, Badge, Button, Spinner } from "react-bootstrap";
+import PaginationBar from "../../common/PaginationBar";
+import { formatINR } from "./expenseUtils";
+
+const ExpenseTable = ({
+  expenses,
+  loading,
+  totalItems,
+  currentPage,
+  totalPages,
+  itemsPerPage,
+  setCurrentPage,
+  setItemsPerPage,
+  canModify,
+  handleOpenEdit,
+  handleOpenDelete,
+}) => {
+  return (
+    <>
+      <Card className="bg-dark text-white border-secondary shadow-sm mb-3">
+        <Card.Header className="border-secondary py-2 d-flex justify-content-between align-items-center">
+          <div className="d-flex align-items-center gap-2">
+            <h5 className="mb-0 fs-6 fw-bold">Expense Records</h5>
+            <Badge bg="secondary">{totalItems} Total</Badge>
+          </div>
+          {!canModify && (
+            <small className="text-muted">
+              <i className="bi bi-info-circle me-1"></i> Edit/Delete restricted to Admin & SuperAdmin
+            </small>
+          )}
+        </Card.Header>
+        <Card.Body className="p-0">
+          <div className="table-responsive">
+            <Table hover variant="dark" className="align-middle mb-0 text-nowrap">
+              <thead style={{ backgroundColor: "#1e293b" }}>
+                <tr>
+                  <th className="py-3 ps-3">#</th>
+                  <th className="py-3">Date</th>
+                  <th className="py-3">Company</th>
+                  <th className="py-3">Category</th>
+                  <th className="py-3">Amount</th>
+                  <th className="py-3">Payment Mode</th>
+                  <th className="py-3">Remark</th>
+                  <th className="py-3">Recorded By</th>
+                  <th className="py-3">Created Timestamp</th>
+                  {canModify && <th className="py-3 text-end pe-3">Actions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={canModify ? 10 : 9} className="text-center py-5 text-muted">
+                      <Spinner animation="border" size="sm" className="me-2" />
+                      Loading expense records...
+                    </td>
+                  </tr>
+                ) : expenses.length === 0 ? (
+                  <tr>
+                    <td colSpan={canModify ? 10 : 9} className="text-center py-5 text-muted">
+                      <i className="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>
+                      No expense records found matching your filters.
+                    </td>
+                  </tr>
+                ) : (
+                  expenses.map((exp, idx) => {
+                    const isTrycode = exp.company?.toLowerCase() === "trycode";
+                    return (
+                      <tr key={exp._id} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+                        <td className="ps-3 text-muted small">
+                          {(currentPage - 1) * itemsPerPage + idx + 1}
+                        </td>
+                        <td className="fw-semibold">
+                          {new Date(exp.date).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </td>
+                        <td>
+                          <Badge
+                            bg={isTrycode ? "success" : "info"}
+                            className="text-uppercase px-2 py-1"
+                          >
+                            {exp.company}
+                          </Badge>
+                        </td>
+                        <td>
+                          <Badge bg="secondary" className="px-2 py-1 fw-normal">
+                            {exp.category}
+                          </Badge>
+                        </td>
+                        <td className="fw-bold text-white fs-6">
+                          {formatINR(exp.amount)}
+                        </td>
+                        <td>
+                          <div className="d-flex flex-column gap-1 align-items-start">
+                            <span className="text-uppercase badge bg-dark border border-secondary text-light">
+                              {exp.paymentMethod}
+                            </span>
+                            {exp.paymentMethod === "gpay" && exp.gpayAccount && (
+                              <Badge
+                                bg={
+                                  exp.gpayAccount === "nsib"
+                                    ? "info"
+                                    : exp.gpayAccount === "tsib"
+                                    ? "success"
+                                    : "secondary"
+                                }
+                                className={`fw-semibold ${
+                                  exp.gpayAccount === "nsib" || exp.gpayAccount === "tsib"
+                                    ? "text-dark"
+                                    : "text-white"
+                                }`}
+                                style={{ fontSize: "0.68rem" }}
+                                title={exp.gpayAccount === "other" ? exp.otherAccount : undefined}
+                              >
+                                {exp.gpayAccount === "other"
+                                  ? exp.otherAccount
+                                    ? `Other: ${exp.otherAccount}`
+                                    : "Other A/C"
+                                  : exp.gpayAccount.toUpperCase()}
+                              </Badge>
+                            )}
+                          </div>
+                        </td>
+                        <td
+                          className="text-truncate"
+                          style={{ maxWidth: "200px" }}
+                          title={exp.remark}
+                        >
+                          {exp.remark || <span className="text-muted small">-</span>}
+                        </td>
+                        <td>
+                          <div className="d-flex flex-column">
+                            <span className="fw-semibold small">{exp.createdByName}</span>
+                            <small className="text-muted" style={{ fontSize: "0.7rem" }}>
+                              {exp.createdByRole}
+                            </small>
+                          </div>
+                        </td>
+                        <td className="text-muted small">
+                          {new Date(exp.createdAt).toLocaleString("en-IN", {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                          })}
+                        </td>
+                        {canModify && (
+                          <td className="text-end pe-3">
+                            <div className="d-inline-flex gap-1">
+                              <Button
+                                variant="outline-primary"
+                                size="sm"
+                                className="py-0 px-2"
+                                title="Edit Expense"
+                                onClick={() => handleOpenEdit(exp)}
+                              >
+                                <i className="bi bi-pencil-square"></i>
+                              </Button>
+                              <Button
+                                variant="outline-danger"
+                                size="sm"
+                                className="py-0 px-2"
+                                title="Delete Expense"
+                                onClick={() => handleOpenDelete(exp)}
+                              >
+                                <i className="bi bi-trash3"></i>
+                              </Button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </Table>
+          </div>
+        </Card.Body>
+      </Card>
+
+      {/* Pagination Bar */}
+      <PaginationBar
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        itemsPerPage={itemsPerPage}
+        onPageChange={(page) => setCurrentPage(page)}
+        onItemsPerPageChange={(size) => {
+          setItemsPerPage(size);
+          setCurrentPage(1);
+        }}
+      />
+    </>
+  );
+};
+
+export default ExpenseTable;

@@ -61,10 +61,12 @@ const ProjectMembersTable = ({ groupMembers, handleMemberChange, addMember, remo
               <Form.Group>
                 <Form.Label className="small text-muted">Phone *</Form.Label>
                 <Form.Control
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
                   value={member.phone || ''}
-                  onChange={(e) => handleMemberChange(index, 'phone', e.target.value)}
-                  placeholder="Phone Number"
+                  onChange={(e) => handleMemberChange(index, 'phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit mobile"
                   isInvalid={!!errors[`memberPhone_${index}`]}
                   className="bg-dark text-white border-secondary form-control-sm"
                 />

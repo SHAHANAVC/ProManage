@@ -22,6 +22,10 @@ export const createClient = async (req, res) => {
       billingCycleDay = 1,
       projectCost = 0
     } = req.body;
+
+    if (!phoneNumber || !/^\d{10}$/.test(String(phoneNumber).trim())) {
+      return res.status(400).json({ success: false, message: "A valid 10-digit phone number is required" });
+    }
     
     const assignedStaffIds = Array.isArray(assignedTo) ? assignedTo.filter(Boolean) : (assignedTo ? [assignedTo] : []);
     const isMonthly = billingType === "monthly";
@@ -148,7 +152,12 @@ export const updateClient = async (req, res) => {
       client.type = req.body.type || client.type;
       client.joiningDate = req.body.joiningDate || client.joiningDate;
       client.expectedCompletionDate = req.body.expectedCompletionDate !== undefined ? req.body.expectedCompletionDate : client.expectedCompletionDate;
-      client.phoneNumber = req.body.phoneNumber || client.phoneNumber;
+      if (req.body.phoneNumber !== undefined) {
+        if (!/^\d{10}$/.test(String(req.body.phoneNumber).trim())) {
+          return res.status(400).json({ success: false, message: "A valid 10-digit phone number is required" });
+        }
+        client.phoneNumber = String(req.body.phoneNumber).trim();
+      }
       client.email = req.body.email !== undefined ? req.body.email.trim().toLowerCase() : client.email;
       if (req.body.gstNumber !== undefined) client.gstNumber = req.body.gstNumber ? req.body.gstNumber.trim().toUpperCase() : "";
       client.companyAddress = req.body.companyAddress !== undefined ? req.body.companyAddress : client.companyAddress;

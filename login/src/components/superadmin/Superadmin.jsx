@@ -134,7 +134,10 @@ const handleLogout = async () => {
         onHide={() => setSidebarOpen(false)}
         responsive="lg"
         style={{
-          width: "300px",
+          width: "280px",
+          minWidth: "280px",
+          maxWidth: "280px",
+          flexShrink: 0,
           background: "var(--sidebar-bg)",
           backdropFilter: "blur(20px)",
           WebkitBackdropFilter: "blur(20px)",
@@ -143,7 +146,7 @@ const handleLogout = async () => {
         }}
       >
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
-          <h3 className="mb-0 fw-bolder">Super Admin Panel</h3>
+          <h3 className="mb-0 fw-bolder">Super Admin</h3>
           <button
             className="buttons d-lg-none p-2 text-white"
             style={{ background: "none", border: "none" }}

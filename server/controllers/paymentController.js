@@ -344,6 +344,8 @@ export const updatePayment = async (req, res) => {
     const {
       paidAmount,
       paymentMethod,
+      gpayAccount,
+      otherAccount,
       discount,
       discountReason,
       remarks,
@@ -382,6 +384,13 @@ export const updatePayment = async (req, res) => {
 
     payment.paidAmount = Number(paidAmount);
     payment.paymentMethod = paymentMethod;
+    if (paymentMethod === "gpay") {
+      if (gpayAccount !== undefined) payment.gpayAccount = gpayAccount;
+      if (otherAccount !== undefined) payment.otherAccount = gpayAccount === "other" ? (otherAccount || "").trim() : "";
+    } else {
+      payment.gpayAccount = "";
+      payment.otherAccount = "";
+    }
     payment.discount = discountVal;
     payment.discountReason = discountReason || "";
     payment.remarks = remarks || "";

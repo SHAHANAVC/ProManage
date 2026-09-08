@@ -87,6 +87,10 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    let cleanedValue = type === 'checkbox' ? checked : value;
+    if (name === 'phone' || name === 'emergencyContact.phone') {
+      cleanedValue = String(value).replace(/\D/g, '').slice(0, 10);
+    }
     
     if (name.startsWith('emergencyContact.')) {
       const field = name.split('.')[1];
@@ -94,7 +98,7 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
         ...prev,
         emergencyContact: {
           ...prev.emergencyContact,
-          [field]: value
+          [field]: cleanedValue
         }
       }));
     } 
@@ -104,7 +108,7 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
     else {
       setStaffData(prev => ({
         ...prev,
-        [name]: type === 'checkbox' ? checked : value
+        [name]: cleanedValue
       }));
     }
 
@@ -547,6 +551,8 @@ const StaffFormContent = ({
                         </InputGroup.Text>
                         <Form.Control
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
                           name="phone"
                           value={staffData.phone}
                           onChange={onHandleChange}
@@ -642,6 +648,8 @@ const StaffFormContent = ({
                         </InputGroup.Text>
                         <Form.Control
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
                           name="emergencyContact.phone"
                           value={staffData.emergencyContact.phone}
                           onChange={onHandleChange}

@@ -48,6 +48,8 @@ const ClientList = () => {
   const [paymentData, setPaymentData] = useState({
     paidAmount: '',
     paymentMethod: 'cash',
+    gpayAccount: 'tsib',
+    otherAccount: '',
     discount: '',
     discountReason: '',
     remarks: ''
@@ -244,7 +246,7 @@ const ClientList = () => {
 
   const handleShowPaymentModal = (client) => {
     setPaymentClient(client);
-    setPaymentData({ paidAmount: '', paymentMethod: 'cash', discount: '', discountReason: '', remarks: '' });
+    setPaymentData({ paidAmount: '', paymentMethod: 'cash', gpayAccount: 'tsib', otherAccount: '', discount: '', discountReason: '', remarks: '' });
     setShowPaymentModal(true);
   };
 
@@ -253,6 +255,11 @@ const ClientList = () => {
 
     if (!paymentData.paidAmount) {
       alert("Amount is required");
+      return;
+    }
+
+    if (paymentData.paymentMethod === 'gpay' && paymentData.gpayAccount === 'other' && !paymentData.otherAccount.trim()) {
+      alert("Please specify the account name for 'Other' payment");
       return;
     }
     
@@ -271,6 +278,8 @@ const ClientList = () => {
         id: paymentClient._id,
         paidAmount: Number(paymentData.paidAmount),
         paymentMethod: paymentData.paymentMethod,
+        gpayAccount: paymentData.paymentMethod === 'gpay' ? paymentData.gpayAccount : '',
+        otherAccount: paymentData.paymentMethod === 'gpay' && paymentData.gpayAccount === 'other' ? paymentData.otherAccount.trim() : '',
         discount: paymentData.discount ? Number(paymentData.discount) : 0,
         discountReason: paymentData.discountReason,
         remarks: paymentData.remarks,
@@ -647,11 +656,22 @@ const ClientList = () => {
                 <Form.Group className="mb-3">
                   <Form.Label>Phone Number *</Form.Label>
                   <Form.Control
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    placeholder="10-digit mobile number"
                     className="bg-dark text-white border-secondary"
                     value={formData.phoneNumber}
-                    onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
+                    onChange={(e) => {
+                      const numericVal = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      setFormData({ ...formData, phoneNumber: numericVal });
+                    }}
                   />
+                  {formData.phoneNumber && formData.phoneNumber.length < 10 && (
+                    <Form.Text className="text-warning small">
+                      {10 - formData.phoneNumber.length} digits remaining
+                    </Form.Text>
+                  )}
                 </Form.Group>
               </Col>
               <Col md={6}>
@@ -720,7 +740,11 @@ const ClientList = () => {
                       placeholder="e.g. 1"
                       className="bg-dark text-white border-secondary"
                       value={formData.billingCycleDay}
-                      onChange={(e) => setFormData({...formData, billingCycleDay: e.target.value})}
+                      onChange={(e) => {
+                        let val = e.target.value.replace(/\D/g, '');
+                        if (val && Number(val) > 31) val = '31';
+                        setFormData({...formData, billingCycleDay: val});
+                      }}
                     />
                   </Form.Group>
                 </Col>
@@ -901,13 +925,44 @@ const ClientList = () => {
                   <Form.Control type="number" className="bg-dark text-white border-secondary" value={paymentData.paidAmount} onChange={e => setPaymentData({...paymentData, paidAmount: e.target.value})} />
                </Form.Group>
                <Form.Group className="mb-3">
-                  <Form.Label>Payment Method</Form.Label>
-                  <Form.Select className="bg-dark text-white border-secondary" value={paymentData.paymentMethod} onChange={e => setPaymentData({...paymentData, paymentMethod: e.target.value})}>
-                     <option value="cash">Cash</option>
-                     <option value="gpay">Google Pay</option>
-                     <option value="bank">Bank Transfer</option>
-                  </Form.Select>
-               </Form.Group>
+                   <Form.Label>Payment Method</Form.Label>
+                   <Form.Select className="bg-dark text-white border-secondary" value={paymentData.paymentMethod} onChange={e => setPaymentData({...paymentData, paymentMethod: e.target.value})}>
+                      <option value="cash">Cash</option>
+                      <option value="gpay">Google Pay / UPI</option>
+                      <option value="bank">Bank Transfer</option>
+                   </Form.Select>
+                </Form.Group>
+                {paymentData.paymentMethod === 'gpay' && (
+                  <div className="p-3 rounded mb-3 border border-secondary" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small fw-bold">Receiving Account</Form.Label>
+                      <Form.Select 
+                        size="sm" 
+                        className="bg-dark text-white border-secondary" 
+                        value={paymentData.gpayAccount} 
+                        onChange={e => setPaymentData({...paymentData, gpayAccount: e.target.value})}
+                      >
+                        <option value="tsib">TSIB (TryCode South Indian Bank)</option>
+                        <option value="nsib">NSIB (Nexus South Indian Bank)</option>
+                        <option value="other">Other Account (Specify)</option>
+                      </Form.Select>
+                    </Form.Group>
+                    {paymentData.gpayAccount === 'other' && (
+                      <Form.Group>
+                        <Form.Label className="small fw-bold">Account Name / Details <span className="text-danger">*</span></Form.Label>
+                        <Form.Control 
+                          type="text" 
+                          size="sm" 
+                          className="bg-dark text-white border-secondary" 
+                          placeholder="e.g., Federal Bank / Personal A/C" 
+                          value={paymentData.otherAccount} 
+                          onChange={e => setPaymentData({...paymentData, otherAccount: e.target.value})} 
+                          required 
+                        />
+                      </Form.Group>
+                    )}
+                  </div>
+                )}
                <Row>
                   <Col md={6}>
                      <Form.Group className="mb-3">

@@ -37,6 +37,8 @@ The Mongoose model is structured under `Expense` with automatic indexation for f
 | `company` | `String` | **Yes** | Enum: `["trycode", "nexus", "other"]` | The institution/entity to which the expense belongs. |
 | `amount` | `Number` | **Yes** | `min: 0.01` | Monetary amount in INR (₹). Negative or 0 values rejected. |
 | `paymentMethod` | `String` | **Yes** | Enum: `["cash", "gpay", "bank", "card", "other"]` | Payment channel utilized. |
+| `gpayAccount` | `String` | Conditionally | Enum: `["nsib", "tsib", "other"]` | Source account when paymentMethod is `gpay`. Defaults to `nsib` for Nexus and `tsib` for TryCode. |
+| `otherAccount` | `String` | Conditionally | Trimmed string | Custom bank/account name when `gpayAccount` is `other`. |
 | `remark` | `String` | No | Empty string | Contextual description, vendor details, or item specifics. |
 | `createdBy` | `ObjectId` | **Yes** | References `Staff` model | Database ID of the staff member logging the expense. |
 | `createdByName`| `String` | **Yes** | Set from authenticated session | Full name of the user who recorded the entry. |

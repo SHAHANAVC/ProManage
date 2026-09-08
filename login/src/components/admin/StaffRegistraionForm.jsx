@@ -73,6 +73,10 @@ const StaffRegistrationForm = ({
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
+    let cleanedValue = value;
+    if (name === 'phone' || name === 'emergencyContact.phone') {
+      cleanedValue = value.replace(/\D/g, '').slice(0, 10);
+    }
 
     // if (name === 'documents') {
     //   setDocumentFiles(Array.from(files));
@@ -83,13 +87,13 @@ const StaffRegistrationForm = ({
         ...prev,
         emergencyContact: {
           ...prev.emergencyContact,
-          [key]: value
+          [key]: cleanedValue
         }
       }));
     } else {
       setStaffData(prev => ({
         ...prev,
-        [name]: value
+        [name]: cleanedValue
       }));
     }
 
@@ -337,6 +341,8 @@ const StaffRegistrationForm = ({
                   </InputGroup.Text>
                   <Form.Control
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     name="phone"
                     value={staffData.phone}
                     onChange={handleChange}
@@ -388,11 +394,13 @@ const StaffRegistrationForm = ({
                     <Form.Control
                       size="sm"
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
                       name="emergencyContact.phone"
                       value={staffData.emergencyContact.phone}
                       onChange={handleChange}
                       className="bg-dark text-white border-secondary"
-                      placeholder="Contact Number"
+                      placeholder="10-digit contact number"
                     />
                   </Col>
                   <Col xs={12} md={4}>

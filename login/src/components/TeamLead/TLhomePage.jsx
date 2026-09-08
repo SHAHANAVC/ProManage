@@ -113,7 +113,13 @@ function TeamLead() {
   };
 
   const handleLogout = async () => {
-    await logout();
+    if (window.confirm("Are you sure you want to logout?")) {
+      try {
+        await logout();
+      } catch (error) {
+        console.error("Logout error:", error);
+      }
+    }
   };
 
   const menuItems = [
@@ -144,9 +150,13 @@ function TeamLead() {
         onHide={() => setSidebarOpen(false)}
         responsive="lg"
         style={{
-          width: "300px",
+          width: "280px",
+          minWidth: "280px",
+          maxWidth: "280px",
+          flexShrink: 0,
           background: "var(--sidebar-bg)",
           backdropFilter: "blur(20px)",
+          WebkitBackdropFilter: "blur(20px)",
           borderRight: "1px solid var(--sidebar-border)",
           zIndex: 1045,
         }}

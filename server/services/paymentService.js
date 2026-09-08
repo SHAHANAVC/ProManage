@@ -18,6 +18,8 @@ export const recordPaymentTransaction = async (paymentData) => {
     discountReason,
     remarks,
     category,
+    gpayAccount = "",
+    otherAccount = "",
   } = paymentData;
 
   const discountVal = Number(discount) || 0;
@@ -78,6 +80,8 @@ export const recordPaymentTransaction = async (paymentData) => {
             memberName: clientRecord.clientName,
             paidAmount: Number(paidAmount),
             paymentMethod,
+            gpayAccount: paymentMethod === "gpay" ? (gpayAccount || "tsib") : "",
+            otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? (otherAccount || "").trim() : "",
             discount: discountVal,
             discountReason,
             remarks,
@@ -143,6 +147,8 @@ export const recordPaymentTransaction = async (paymentData) => {
           memberName,
           paidAmount: Number(paidAmount),
           paymentMethod,
+          gpayAccount: paymentMethod === "gpay" ? (gpayAccount || (registration.institution === "nexus" ? "nsib" : "tsib")) : "",
+          otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? (otherAccount || "").trim() : "",
           discount: discountVal,
           discountReason,
           remarks,

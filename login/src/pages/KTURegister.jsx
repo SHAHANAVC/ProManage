@@ -250,8 +250,13 @@ const KTURegister = () => {
                           <Form.Label className="small fw-semibold text-muted">Mobile No *</Form.Label>
                           <Form.Control
                             type="tel"
+                            inputMode="numeric"
                             maxLength={10}
-                            {...register("phone")}
+                            {...register("phone", {
+                              onChange: (e) => {
+                                e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                              }
+                            })}
                             isInvalid={!!errors.phone}
                             placeholder="10 digit mobile number (e.g. 9876543210)"
                             className="premium-input"

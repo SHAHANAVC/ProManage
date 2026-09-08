@@ -19,6 +19,8 @@ const ClientDetails = () => {
   const [paymentData, setPaymentData] = useState({
     paidAmount: '',
     paymentMethod: 'cash',
+    gpayAccount: 'tsib',
+    otherAccount: '',
     discount: '',
     discountReason: '',
     remarks: ''
@@ -83,6 +85,11 @@ const ClientDetails = () => {
       alert("Amount is required");
       return;
     }
+
+    if (paymentData.paymentMethod === 'gpay' && paymentData.gpayAccount === 'other' && !paymentData.otherAccount.trim()) {
+      alert("Please specify the account name for 'Other' payment");
+      return;
+    }
     
     // Get logged in staff details from auth context or userData
     const storedUserData = JSON.parse(localStorage.getItem("userData") || "{}");
@@ -96,6 +103,8 @@ const ClientDetails = () => {
         id: client._id,
         paidAmount: Number(paymentData.paidAmount),
         paymentMethod: paymentData.paymentMethod,
+        gpayAccount: paymentData.paymentMethod === 'gpay' ? paymentData.gpayAccount : '',
+        otherAccount: paymentData.paymentMethod === 'gpay' && paymentData.gpayAccount === 'other' ? paymentData.otherAccount.trim() : '',
         discount: paymentData.discount ? Number(paymentData.discount) : 0,
         discountReason: paymentData.discountReason,
         remarks: paymentData.remarks,
@@ -106,7 +115,7 @@ const ClientDetails = () => {
       await api.post('/payment', payload);
       alert('Payment recorded successfully');
       setShowPaymentModal(false);
-      setPaymentData({ paidAmount: '', paymentMethod: 'cash', discount: '', discountReason: '', remarks: '' });
+      setPaymentData({ paidAmount: '', paymentMethod: 'cash', gpayAccount: 'tsib', otherAccount: '', discount: '', discountReason: '', remarks: '' });
       fetchPaymentHistory();
       fetchClientDetails();
     } catch (error) {
@@ -259,7 +268,21 @@ const ClientDetails = () => {
                               <tr key={p._id}>
                                  <td>{new Date(p.paymentDate).toLocaleDateString()}</td>
                                  <td className="text-success fw-bold">₹{p.paidAmount}</td>
-                                 <td className="text-capitalize">{p.paymentMethod}</td>
+                                 <td className="text-capitalize">
+                                   <div className="d-flex align-items-center gap-1">
+                                     <span>{p.paymentMethod}</span>
+                                     {p.paymentMethod === 'gpay' && p.gpayAccount && (
+                                       <Badge 
+                                         bg={p.gpayAccount === 'tsib' ? 'success' : p.gpayAccount === 'nsib' ? 'info' : 'secondary'} 
+                                         className={p.gpayAccount === 'tsib' || p.gpayAccount === 'nsib' ? 'text-dark' : 'text-white'}
+                                         style={{ fontSize: '0.65rem' }}
+                                         title={p.gpayAccount === 'other' ? p.otherAccount : undefined}
+                                       >
+                                         {p.gpayAccount === 'other' ? (p.otherAccount ? `Other: ${p.otherAccount}` : 'Other') : p.gpayAccount.toUpperCase()}
+                                       </Badge>
+                                     )}
+                                   </div>
+                                 </td>
                                  <td className="text-capitalize">{p.staffname}</td>
                                  <td className="text-danger">₹{p.balance}</td>
                               </tr>
@@ -350,10 +373,41 @@ const ClientDetails = () => {
                   <Form.Label>Payment Method</Form.Label>
                   <Form.Select className="bg-dark text-white border-secondary" value={paymentData.paymentMethod} onChange={e => setPaymentData({...paymentData, paymentMethod: e.target.value})}>
                      <option value="cash">Cash</option>
-                     <option value="gpay">Google Pay</option>
+                     <option value="gpay">Google Pay / UPI</option>
                      <option value="bank">Bank Transfer</option>
                   </Form.Select>
                </Form.Group>
+               {paymentData.paymentMethod === 'gpay' && (
+                 <div className="p-3 rounded mb-3 border border-secondary" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                   <Form.Group className="mb-2">
+                     <Form.Label className="small fw-bold">Receiving Account</Form.Label>
+                     <Form.Select 
+                       size="sm" 
+                       className="bg-dark text-white border-secondary" 
+                       value={paymentData.gpayAccount} 
+                       onChange={e => setPaymentData({...paymentData, gpayAccount: e.target.value})}
+                     >
+                       <option value="tsib">TSIB (TryCode South Indian Bank)</option>
+                       <option value="nsib">NSIB (Nexus South Indian Bank)</option>
+                       <option value="other">Other Account (Specify)</option>
+                     </Form.Select>
+                   </Form.Group>
+                   {paymentData.gpayAccount === 'other' && (
+                     <Form.Group>
+                       <Form.Label className="small fw-bold">Account Name / Details <span className="text-danger">*</span></Form.Label>
+                       <Form.Control 
+                         type="text" 
+                         size="sm" 
+                         className="bg-dark text-white border-secondary" 
+                         placeholder="e.g., Federal Bank / Personal A/C" 
+                         value={paymentData.otherAccount} 
+                         onChange={e => setPaymentData({...paymentData, otherAccount: e.target.value})} 
+                         required 
+                       />
+                     </Form.Group>
+                   )}
+                 </div>
+               )}
                <Row>
                   <Col md={6}>
                      <Form.Group className="mb-3">

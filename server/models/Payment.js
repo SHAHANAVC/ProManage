@@ -18,6 +18,16 @@ const paymentSchema = new Schema({
   memberName: String,
   paidAmount: { type: Number, required: true },
   paymentMethod: { type: String, enum: ["cash", "gpay", "bank"], required: true },
+  gpayAccount: {
+    type: String,
+    enum: ["nsib", "tsib", "other", "", null],
+    default: "",
+  },
+  otherAccount: {
+    type: String,
+    default: "",
+    trim: true,
+  },
   paymentDate: { type: Date, default: Date.now }, 
   staffemail: { type: String, required: true },
   staffname: { type: String, required: true },

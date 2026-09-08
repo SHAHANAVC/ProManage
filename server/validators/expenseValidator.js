@@ -14,6 +14,8 @@ export const createExpenseSchema = z.object({
       }),
     })
     .optional(),
+  gpayAccount: z.string().trim().optional().nullable(),
+  otherAccount: z.string().trim().optional().nullable(),
   remark: z.string().trim().optional(),
 });
 
@@ -32,6 +34,8 @@ export const updateExpenseSchema = z.object({
       }),
     })
     .optional(),
+  gpayAccount: z.string().trim().optional().nullable(),
+  otherAccount: z.string().trim().optional().nullable(),
   remark: z.string().trim().optional(),
 });
 
@@ -40,6 +44,8 @@ export const queryExpenseSchema = z.object({
   limit: z.coerce.number().int().positive().optional(),
   company: z.string().optional(),
   category: z.string().optional(),
+  paymentMethod: z.string().optional(),
+  gpayAccount: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   search: z.string().optional(),
