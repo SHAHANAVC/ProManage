@@ -1,7 +1,7 @@
 import Payment from "../models/Payment.js";
 import Student from "../models/Student.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
-import { recordPaymentTransaction } from "../services/paymentService.js";
+import { recordPaymentTransaction, calculateClientExpectedTotal } from "../services/paymentService.js";
 import { notifySuperAdmins } from "./notificationController.js";
 
 // In-memory cache to prevent duplicate multi-click submissions (within 3 seconds)
@@ -191,7 +191,7 @@ export const getAllPayments = async (req, res) => {
       if (student) {
         totalFees = student.fees;
       } else if (client) {
-        totalFees = client.projectCost || 0;
+        totalFees = client.billingType === "monthly" ? calculateClientExpectedTotal(client) : (client.projectCost || 0);
       } else if (firstPayment && firstPayment.fees) {
         totalFees = firstPayment.fees;
       }
@@ -283,14 +283,7 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
 
       let balance = 0;
       if (clientRecord.billingType === "monthly") {
-        const monthlyFee = Number(clientRecord.monthlyAmount) || Number(clientRecord.projectCost) || 0;
-        const startDate = new Date(clientRecord.joiningDate || clientRecord.createdAt || Date.now());
-        const endDate = clientRecord.status === "Completed" && clientRecord.expectedCompletionDate
-          ? new Date(clientRecord.expectedCompletionDate)
-          : new Date();
-        let months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + (endDate.getMonth() - startDate.getMonth()) + 1;
-        if (months < 1) months = 1;
-        const expectedTotal = monthlyFee * months;
+        const expectedTotal = calculateClientExpectedTotal(clientRecord);
         balance = Math.max(0, expectedTotal - totalPaid - totalDiscount);
       } else {
         balance = Math.max(0, (clientRecord.projectCost || 0) - totalPaid - totalDiscount);

@@ -1,5 +1,6 @@
 import Client from "../models/Client.js";
 import { createNotificationInternal, notifySuperAdmins } from "./notificationController.js";
+import { calculateClientExpectedTotal } from "../services/paymentService.js";
 
 // @desc    Create a new client
 // @route   POST /api/clients
@@ -32,6 +33,23 @@ export const createClient = async (req, res) => {
     const monthlyVal = Number(monthlyAmount) || Number(projectCost) || 0;
     const costVal = isMonthly ? monthlyVal : (Number(projectCost) || 0);
 
+    const initialRateHistory = isMonthly && monthlyVal > 0 ? [
+      {
+        amount: monthlyVal,
+        effectiveFrom: new Date(joiningDate || Date.now()),
+        changedAt: new Date(),
+      }
+    ] : [];
+
+    const initialBalance = isMonthly
+      ? calculateClientExpectedTotal({
+          billingType: "monthly",
+          monthlyAmount: monthlyVal,
+          joiningDate,
+          rateHistory: initialRateHistory,
+        })
+      : costVal;
+
     const client = new Client({
       clientName,
       projectName,
@@ -47,10 +65,11 @@ export const createClient = async (req, res) => {
       monthlyAmount: monthlyVal,
       billingCycleDay: Number(billingCycleDay) || 1,
       projectCost: costVal,
+      rateHistory: initialRateHistory,
       paymentInfo: {
         totalPaid: 0,
         totalDiscount: 0,
-        balance: isMonthly ? monthlyVal : costVal
+        balance: initialBalance
       }
     });
 
@@ -166,7 +185,47 @@ export const updateClient = async (req, res) => {
         client.billingType = req.body.billingType === "monthly" ? "monthly" : "one_time";
       }
       if (req.body.monthlyAmount !== undefined) {
-        client.monthlyAmount = Number(req.body.monthlyAmount) || 0;
+        const newMonthlyAmount = Number(req.body.monthlyAmount) || 0;
+        if (newMonthlyAmount !== client.monthlyAmount) {
+          if (!client.rateHistory) client.rateHistory = [];
+          const now = new Date();
+          const startOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+          // If rateHistory is empty, seed it with the original rate first
+          if (client.rateHistory.length === 0 && (client.monthlyAmount > 0 || client.projectCost > 0)) {
+            const origRate = client.monthlyAmount || client.projectCost || 0;
+            const origStart = new Date(client.joiningDate || client.createdAt || startOfCurrentMonth);
+            client.rateHistory.push({
+              amount: origRate,
+              effectiveFrom: new Date(origStart.getFullYear(), origStart.getMonth(), 1),
+              changedAt: client.createdAt || now
+            });
+          }
+
+          // If last entry was already in current month, modify it in-place instead of creating duplicate
+          const lastEntry = client.rateHistory.length > 0 ? client.rateHistory[client.rateHistory.length - 1] : null;
+          if (lastEntry) {
+            const lastEntryDate = new Date(lastEntry.effectiveFrom);
+            if (lastEntryDate.getFullYear() === now.getFullYear() && lastEntryDate.getMonth() === now.getMonth()) {
+              lastEntry.amount = newMonthlyAmount;
+              lastEntry.changedAt = now;
+            } else {
+              client.rateHistory.push({
+                amount: newMonthlyAmount,
+                effectiveFrom: startOfCurrentMonth,
+                changedAt: now
+              });
+            }
+          } else {
+            client.rateHistory.push({
+              amount: newMonthlyAmount,
+              effectiveFrom: startOfCurrentMonth,
+              changedAt: now
+            });
+          }
+
+          client.monthlyAmount = newMonthlyAmount;
+        }
       }
       if (req.body.billingCycleDay !== undefined) {
         client.billingCycleDay = Number(req.body.billingCycleDay) || 1;
@@ -201,14 +260,7 @@ export const updateClient = async (req, res) => {
       const totalDiscount = client.paymentInfo?.totalDiscount || 0;
 
       if (client.billingType === "monthly") {
-        const monthlyFee = Number(client.monthlyAmount) || Number(client.projectCost) || 0;
-        const startDate = new Date(client.joiningDate || client.createdAt || Date.now());
-        const endDate = client.status === "Completed" && client.expectedCompletionDate
-          ? new Date(client.expectedCompletionDate)
-          : new Date();
-        let months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + (endDate.getMonth() - startDate.getMonth()) + 1;
-        if (months < 1) months = 1;
-        const expectedTotal = monthlyFee * months;
+        const expectedTotal = calculateClientExpectedTotal(client);
         client.paymentInfo.balance = Math.max(0, expectedTotal - totalPaid - totalDiscount);
       } else {
         client.paymentInfo.balance = Math.max(0, (client.projectCost || 0) - totalPaid - totalDiscount);

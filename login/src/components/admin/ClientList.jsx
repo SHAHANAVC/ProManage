@@ -762,9 +762,16 @@ const ClientList = () => {
                       {!isTeamLead && (
                         <td>
                           <div className="d-flex align-items-center justify-content-between mb-1">
-                            <span className="fw-semibold small text-light">
+                            <span className="fw-semibold small text-light d-flex align-items-center gap-1">
                               {client.billingType === 'monthly' ? (
-                                <>₹{(client.monthlyAmount || client.projectCost || 0).toLocaleString('en-IN')}<small className="text-muted">/mo</small></>
+                                <>
+                                  ₹{(client.monthlyAmount || client.projectCost || 0).toLocaleString('en-IN')}<small className="text-muted">/mo</small>
+                                  {client.rateHistory && client.rateHistory.length > 1 && (
+                                    <span className="badge bg-info bg-opacity-25 text-info ms-1" style={{ fontSize: '0.62rem' }} title="Rate revised">
+                                      Revised
+                                    </span>
+                                  )}
+                                </>
                               ) : (
                                 <>₹{(client.projectCost || 0).toLocaleString('en-IN')}</>
                               )}
@@ -1592,6 +1599,26 @@ const ClientList = () => {
                       </div>
                     </Col>
                   </Row>
+
+                  {/* Rate History Notice if revisions exist */}
+                  {viewClient.billingType === 'monthly' && viewClient.rateHistory && viewClient.rateHistory.length > 1 && (
+                    <div className="p-2 mb-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-50">
+                      <div className="d-flex align-items-center gap-2 mb-1">
+                        <i className="bi bi-clock-history text-info small"></i>
+                        <span className="fw-semibold text-info" style={{ fontSize: '0.75rem' }}>Rate Revision Timeline:</span>
+                      </div>
+                      <div className="d-flex flex-wrap gap-1 align-items-center">
+                        {viewClient.rateHistory.map((h, i) => (
+                          <div key={i} className="d-flex align-items-center gap-1">
+                            {i > 0 && <i className="bi bi-arrow-right text-muted mx-1" style={{ fontSize: '0.7rem' }}></i>}
+                            <span className={`badge ${i === viewClient.rateHistory.length - 1 ? 'bg-primary' : 'bg-secondary bg-opacity-50 text-light'}`} style={{ fontSize: '0.7rem' }}>
+                              ₹{(h.amount || 0).toLocaleString('en-IN')}/mo ({new Date(h.effectiveFrom).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Payment Records Table */}
                   <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary">

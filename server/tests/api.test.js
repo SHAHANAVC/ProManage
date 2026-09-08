@@ -4,6 +4,7 @@ import request from "supertest";
 import app from "../index.js";
 import mongoose from "mongoose";
 import { escapeRegex } from "../utils/sanitize.js";
+import { calculateClientExpectedTotal } from "../services/paymentService.js";
 
 describe("ProManage API System & Security Integration Tests", () => {
   after(async () => {
@@ -159,6 +160,54 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.equal(escapeRegex(""), "");
       assert.equal(escapeRegex(null), "");
       assert.equal(escapeRegex(undefined), "");
+    });
+  });
+
+  describe("5. Client Smart Rate-History Billing Engine", () => {
+    it("returns projectCost for one_time billing clients", () => {
+      const client = {
+        billingType: "one_time",
+        projectCost: 45000
+      };
+      assert.equal(calculateClientExpectedTotal(client), 45000);
+    });
+
+    it("calculates standard monthly fee without rate changes", () => {
+      const client = {
+        billingType: "monthly",
+        monthlyAmount: 4000,
+        joiningDate: new Date("2026-01-01"),
+        status: "In Progress"
+      };
+      // As of March 2026 (Jan, Feb, Mar = 3 months)
+      const asOf = new Date("2026-03-15");
+      const total = calculateClientExpectedTotal(client, asOf);
+      assert.equal(total, 12000); // 3 * 4000
+    });
+
+    it("accurately handles rate revision from ₹4,000 to ₹8,000 across billing cycles", () => {
+      const client = {
+        billingType: "monthly",
+        monthlyAmount: 8000,
+        joiningDate: new Date("2026-01-01"),
+        status: "In Progress",
+        rateHistory: [
+          {
+            amount: 4000,
+            effectiveFrom: new Date("2026-01-01"),
+            changedAt: new Date("2026-01-01")
+          },
+          {
+            amount: 8000,
+            effectiveFrom: new Date("2026-02-01"),
+            changedAt: new Date("2026-02-01")
+          }
+        ]
+      };
+      // As of March 2026 (Jan: 4000, Feb: 8000, Mar: 8000 = 20,000)
+      const asOf = new Date("2026-03-15");
+      const total = calculateClientExpectedTotal(client, asOf);
+      assert.equal(total, 20000);
     });
   });
 });

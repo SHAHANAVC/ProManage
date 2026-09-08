@@ -59,6 +59,11 @@ const clientSchema = new mongoose.Schema({
     type: Number, 
     default: 0 
   },
+  rateHistory: [{
+    amount: { type: Number, required: true },
+    effectiveFrom: { type: Date, required: true },
+    changedAt: { type: Date, default: Date.now }
+  }],
   paymentInfo: { 
     totalPaid: { type: Number, default: 0 }, 
     totalDiscount: { type: Number, default: 0 }, 

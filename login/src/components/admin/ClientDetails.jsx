@@ -246,9 +246,31 @@ const ClientDetails = () => {
                      <div className="text-muted mb-1">Current Balance</div>
                      <div className="fs-4 fw-bold text-danger">₹{client.paymentInfo?.balance || 0}</div>
                   </Col>
-               </Row>
+                </Row>
 
-               <h6 className="mt-4 mb-3">Payment History</h6>
+                {client.billingType === 'monthly' && client.rateHistory && client.rateHistory.length > 1 && (
+                  <div className="p-3 mb-4 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-50">
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <i className="bi bi-clock-history text-info"></i>
+                      <span className="fw-semibold small text-info">Rate Revision History:</span>
+                    </div>
+                    <div className="d-flex flex-wrap gap-2 align-items-center">
+                      {client.rateHistory.map((h, i) => (
+                        <div key={i} className="d-flex align-items-center gap-1">
+                          {i > 0 && <i className="bi bi-arrow-right text-muted mx-1"></i>}
+                          <span className={`badge ${i === client.rateHistory.length - 1 ? 'bg-primary' : 'bg-secondary bg-opacity-50 text-light'}`}>
+                            ₹{(h.amount || 0).toLocaleString('en-IN')}/mo
+                            <span className="ms-1 opacity-75 fw-normal">
+                              ({new Date(h.effectiveFrom).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })})
+                            </span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <h6 className="mt-4 mb-3">Payment History</h6>
                {payments.length === 0 ? (
                   <div className="text-center text-muted py-3">No payments recorded yet.</div>
                ) : (

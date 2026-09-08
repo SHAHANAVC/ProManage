@@ -4,6 +4,57 @@ import Student from "../models/Student.js";
 import Client from "../models/Client.js";
 
 /**
+ * Calculates the total expected fee for a client, accounting for monthly rate revisions over time.
+ */
+export const calculateClientExpectedTotal = (clientRecord, asOfDate = new Date()) => {
+  if (!clientRecord) return 0;
+  if (clientRecord.billingType !== "monthly") {
+    return Number(clientRecord.projectCost) || 0;
+  }
+
+  const startDate = new Date(clientRecord.joiningDate || clientRecord.createdAt || Date.now());
+  const endDate = clientRecord.status === "Completed" && clientRecord.expectedCompletionDate
+    ? new Date(clientRecord.expectedCompletionDate)
+    : asOfDate;
+
+  const startYear = startDate.getFullYear();
+  const startMonth = startDate.getMonth();
+  const endYear = endDate.getFullYear();
+  const endMonth = endDate.getMonth();
+
+  const totalMonths = (endYear - startYear) * 12 + (endMonth - startMonth) + 1;
+  const defaultRate = Number(clientRecord.monthlyAmount) || Number(clientRecord.projectCost) || 0;
+
+  if (totalMonths <= 0) {
+    return defaultRate;
+  }
+
+  const rateHistory = Array.isArray(clientRecord.rateHistory) && clientRecord.rateHistory.length > 0
+    ? [...clientRecord.rateHistory].sort((a, b) => new Date(a.effectiveFrom) - new Date(b.effectiveFrom))
+    : [];
+
+  if (rateHistory.length === 0) {
+    return defaultRate * totalMonths;
+  }
+
+  let expectedTotal = 0;
+  for (let m = 0; m < totalMonths; m++) {
+    const monthDate = new Date(startYear, startMonth + m, 28, 23, 59, 59);
+    let monthRate = defaultRate;
+    for (const r of rateHistory) {
+      if (new Date(r.effectiveFrom) <= monthDate) {
+        monthRate = Number(r.amount) || 0;
+      } else {
+        break;
+      }
+    }
+    expectedTotal += monthRate;
+  }
+
+  return expectedTotal;
+};
+
+/**
  * Records a payment with transactional integrity
  */
 export const recordPaymentTransaction = async (paymentData) => {
@@ -46,20 +97,8 @@ export const recordPaymentTransaction = async (paymentData) => {
       const totalPaid = (clientRecord.paymentInfo?.totalPaid || 0) + Number(paidAmount);
       const totalDiscount = (clientRecord.paymentInfo?.totalDiscount || 0) + discountVal;
       
-      let clientBalance = 0;
-      if (clientRecord.billingType === "monthly") {
-        const monthlyFee = Number(clientRecord.monthlyAmount) || Number(clientRecord.projectCost) || 0;
-        const startDate = new Date(clientRecord.joiningDate || clientRecord.createdAt || Date.now());
-        const endDate = clientRecord.status === "Completed" && clientRecord.expectedCompletionDate
-          ? new Date(clientRecord.expectedCompletionDate)
-          : new Date();
-        let months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + (endDate.getMonth() - startDate.getMonth()) + 1;
-        if (months < 1) months = 1;
-        const expectedTotal = monthlyFee * months;
-        clientBalance = Math.max(0, expectedTotal - totalPaid - totalDiscount);
-      } else {
-        clientBalance = Math.max(0, (clientRecord.projectCost || 0) - totalPaid - totalDiscount);
-      }
+      const expectedTotal = calculateClientExpectedTotal(clientRecord);
+      const clientBalance = Math.max(0, expectedTotal - totalPaid - totalDiscount);
 
       clientRecord.paymentInfo = {
         totalPaid,
