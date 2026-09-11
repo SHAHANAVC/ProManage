@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badge, ProgressBar, Accordion } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
@@ -10,6 +10,8 @@ const KTUInternshipList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [selectedStudentForDetails, setSelectedStudentForDetails] = useState(null);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [editData, setEditData] = useState({
     registrationStatus: 'pending',
@@ -33,7 +35,8 @@ const KTUInternshipList = () => {
   });
 
   const handleViewDetails = (student) => {
-    navigate('/student-details', { state: { student } });
+    setSelectedStudentForDetails(student);
+    setShowDetailsModal(true);
   };
 
   const handleEditClick = (student) => {
@@ -294,6 +297,205 @@ const KTUInternshipList = () => {
           </Col>
         </Row>
       </div>
+
+      {/* Student Details Modal */}
+      <Modal
+        show={showDetailsModal}
+        onHide={() => {
+          setShowDetailsModal(false);
+          setSelectedStudentForDetails(null);
+        }}
+        size="xl"
+        centered
+        scrollable
+        contentClassName="bg-dark text-white border-secondary"
+      >
+        <Modal.Header closeButton closeVariant="white" className="border-secondary py-3">
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <Modal.Title className="fs-5 fw-bold text-white mb-0 d-flex align-items-center gap-2">
+              <i className="bi bi-person-badge text-primary"></i>
+              KTU / Internship Student Details
+            </Modal.Title>
+            {selectedStudentForDetails?.formId && (
+              <Badge bg="secondary" className="px-2 py-1 font-monospace" style={{ fontSize: '0.75rem' }}>
+                {selectedStudentForDetails.formId}
+              </Badge>
+            )}
+            <Badge bg={selectedStudentForDetails?.institution === 'nexus' ? 'info' : 'primary'} className="text-uppercase" style={{ fontSize: '0.7rem' }}>
+              {selectedStudentForDetails?.institution}
+            </Badge>
+            <Badge bg="info" text="dark" className="text-capitalize" style={{ fontSize: '0.7rem' }}>
+              {selectedStudentForDetails?.internshipOption || selectedStudentForDetails?.category || 'Internship'}
+            </Badge>
+            <Badge bg={selectedStudentForDetails?.registrationStatus === 'approved' ? 'success' : selectedStudentForDetails?.registrationStatus === 'rejected' ? 'danger' : 'warning'} text={selectedStudentForDetails?.registrationStatus === 'pending' ? 'dark' : 'white'} className="text-capitalize" style={{ fontSize: '0.7rem' }}>
+              {selectedStudentForDetails?.registrationStatus || 'pending'}
+            </Badge>
+          </div>
+        </Modal.Header>
+
+        <Modal.Body className="bg-dark text-white p-3 p-md-4">
+          {selectedStudentForDetails && (
+            <div className="d-flex flex-column gap-4">
+              {/* Hero Banner */}
+              <div 
+                className="p-3 rounded border border-secondary border-opacity-50"
+                style={{ background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.95))' }}
+              >
+                <Row className="align-items-center g-3">
+                  <Col md={8}>
+                    <h4 className="fw-bold text-white mb-1">
+                      {selectedStudentForDetails.name || 'N/A'}
+                    </h4>
+                    <div className="d-flex flex-wrap align-items-center gap-3 mt-2 text-light opacity-90 small">
+                      <span className="d-flex align-items-center gap-1 text-warning fw-semibold">
+                        <i className="bi bi-building"></i>
+                        {selectedStudentForDetails.college || selectedStudentForDetails.qualification || 'College Not Specified'}
+                      </span>
+                      {selectedStudentForDetails.department && (
+                        <span className="d-flex align-items-center gap-1 text-info">
+                          <i className="bi bi-diagram-3"></i>
+                          {selectedStudentForDetails.department}
+                        </span>
+                      )}
+                      {(selectedStudentForDetails.course || selectedStudentForDetails.technologyPreferred) && (
+                        <span className="badge bg-primary text-white">
+                          <i className="bi bi-cpu me-1"></i>
+                          {selectedStudentForDetails.course || selectedStudentForDetails.technologyPreferred}
+                        </span>
+                      )}
+                      {selectedStudentForDetails.semester && (
+                        <span className="badge bg-secondary">
+                          Sem: {selectedStudentForDetails.semester}
+                        </span>
+                      )}
+                    </div>
+                  </Col>
+                  <Col md={4} className="text-md-end">
+                    <div className="d-flex flex-column align-items-md-end gap-1">
+                      <span className="text-secondary small">Completion Progress</span>
+                      <div className="d-flex align-items-center gap-2">
+                        <ProgressBar 
+                          now={selectedStudentForDetails.completionPercentage || 0} 
+                          variant={selectedStudentForDetails.completionPercentage === 100 ? "success" : "primary"} 
+                          style={{ width: '120px', height: '8px', borderRadius: '4px' }}
+                        />
+                        <span className="fw-bold text-success fs-6">{selectedStudentForDetails.completionPercentage || 0}%</span>
+                      </div>
+                    </div>
+                  </Col>
+                </Row>
+              </div>
+
+              {/* Basic Academic Info */}
+              <Row className="g-2.5">
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>College</small>
+                    <span className="fw-bold text-white d-block text-wrap-break" style={{ fontSize: '0.85rem' }}>
+                      <i className="bi bi-building text-warning me-1"></i>
+                      {selectedStudentForDetails.college || selectedStudentForDetails.qualification || 'N/A'}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Course / Stream</small>
+                    <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
+                      <i className="bi bi-mortarboard text-info me-1"></i>
+                      {selectedStudentForDetails.course || selectedStudentForDetails.technologyPreferred || 'N/A'}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Exam Reg No</small>
+                    <span className="fw-bold text-info d-block font-monospace" style={{ fontSize: '0.85rem' }}>
+                      {selectedStudentForDetails.examRegistrationNumber || 'N/A'}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Date of Joining</small>
+                    <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
+                      <i className="bi bi-calendar-check text-success me-1"></i>
+                      {selectedStudentForDetails.dateOfJoining 
+                        ? new Date(selectedStudentForDetails.dateOfJoining).toLocaleDateString('en-GB')
+                        : (selectedStudentForDetails.createdAt ? new Date(selectedStudentForDetails.createdAt).toLocaleDateString('en-GB') : 'N/A')}
+                    </span>
+                  </div>
+                </Col>
+
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Fees</small>
+                    <span className="fw-bold text-success d-block" style={{ fontSize: '0.9rem' }}>
+                      ₹{selectedStudentForDetails.fees || 0}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Phone</small>
+                    <div className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
+                      {selectedStudentForDetails.phone ? (
+                        <a href={`tel:${selectedStudentForDetails.phone}`} className="text-warning text-decoration-none">
+                          <i className="bi bi-telephone-fill me-1"></i>{selectedStudentForDetails.phone}
+                        </a>
+                      ) : <span className="text-secondary fst-italic">No phone</span>}
+                    </div>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Email</small>
+                    <div className="fw-bold text-white d-block text-truncate" style={{ fontSize: '0.85rem' }}>
+                      {selectedStudentForDetails.email ? (
+                        <a href={`mailto:${selectedStudentForDetails.email}`} className="text-info text-decoration-none">
+                          {selectedStudentForDetails.email}
+                        </a>
+                      ) : <span className="text-secondary fst-italic">N/A</span>}
+                    </div>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Laptop Available</small>
+                    <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
+                      {selectedStudentForDetails.laptopAvailable ? 'Yes' : 'No'}
+                    </span>
+                  </div>
+                </Col>
+              </Row>
+            </div>
+          )}
+        </Modal.Body>
+
+        <Modal.Footer className="border-secondary d-flex justify-content-between">
+          <Button 
+            variant="secondary" 
+            size="sm" 
+            onClick={() => {
+              setShowDetailsModal(false);
+              setSelectedStudentForDetails(null);
+            }}
+          >
+            Close
+          </Button>
+          <Button 
+            variant="primary" 
+            size="sm" 
+            onClick={() => {
+              const s = selectedStudentForDetails;
+              setShowDetailsModal(false);
+              handleEditClick(s);
+            }}
+          >
+            <i className="bi bi-pencil me-1"></i>
+            Edit Status
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       <Modal 
         show={showEditModal} 

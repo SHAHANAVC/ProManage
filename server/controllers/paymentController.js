@@ -18,14 +18,19 @@ setInterval(() => {
 
 export const recordPayment = async (req, res) => {
   try {
-    const { id, paidAmount, paymentMethod } = req.body;
+    const { id, paidAmount, paymentMethod, category, payerName, memberName } = req.body;
 
-    if (!id || !paidAmount || !paymentMethod) {
+    const isThirdParty = category === "third_party";
+    if (!isThirdParty && (!id || !paidAmount || !paymentMethod)) {
       return res.status(400).json({ success: false, message: "Missing required fields" });
+    }
+    if (isThirdParty && (!paidAmount || !paymentMethod || (!payerName?.trim() && !memberName?.trim()))) {
+      return res.status(400).json({ success: false, message: "Missing required fields for third party income" });
     }
 
     // Prevent double-click / rapid duplicate submissions
-    const submissionKey = `${req.user?._id || req.body.staffemail || "user"}_${id}_${paidAmount}_${req.body.category || ""}`;
+    const identityKey = id || payerName || memberName || "third_party";
+    const submissionKey = `${req.user?._id || req.body.staffemail || "user"}_${identityKey}_${paidAmount}_${category || ""}`;
     const now = Date.now();
     if (recentPaymentSubmissions.has(submissionKey) && now - recentPaymentSubmissions.get(submissionKey) < 3000) {
       return res.status(409).json({
@@ -45,18 +50,25 @@ export const recordPayment = async (req, res) => {
       staffemail,
     });
 
-    const targetDesc = result.payment?.formId || result.payment?.groupNo || req.body.id || 'Client';
+    const targetDesc = isThirdParty 
+      ? (result.payment?.memberName || payerName || 'Third Party Income') 
+      : (result.payment?.formId || result.payment?.groupNo || req.body.id || 'Client');
+    const methodDesc = paymentMethod === "split" && req.body.splitDetails 
+      ? `Split: ₹${req.body.splitDetails.cashAmount} Cash + ₹${req.body.splitDetails.onlineAmount} ${(req.body.splitDetails.onlineMethod || 'online').toUpperCase()}`
+      : paymentMethod;
+
     await notifySuperAdmins({
-      title: `Payment Recorded: ₹${paidAmount} 💰`,
-      message: `${staffname} recorded payment of ₹${paidAmount} (${paymentMethod}) for ${targetDesc}`,
+      title: isThirdParty ? `Income Recorded: ₹${paidAmount} 💰` : `Payment Recorded: ₹${paidAmount} 💰`,
+      message: `${staffname} recorded ${isThirdParty ? 'income' : 'payment'} of ₹${paidAmount} (${methodDesc}) for ${targetDesc}`,
       type: "payment",
-      link: "/admin/students"
+      link: isThirdParty ? "/admin/payment" : "/admin/students"
     });
 
     res.status(201).json({
       success: true,
       message: "Payment recorded successfully",
       payment: result.payment,
+      payments: result.payments,
       paymentInfo: result.paymentInfo,
       registrationPaymentInfo: result.paymentInfo,
     });
@@ -64,6 +76,31 @@ export const recordPayment = async (req, res) => {
     console.error("Payment recording error:", error);
     res.status(500).json({ success: false, message: error.message || "Server Error" });
   }
+};
+
+// Deterministic sort helpers: Ascending (oldest to newest) & Descending (newest to oldest)
+export const sortPaymentsAscending = (a, b) => {
+  const dateA = new Date(a.paymentDate).toISOString().slice(0, 10);
+  const dateB = new Date(b.paymentDate).toISOString().slice(0, 10);
+  if (dateA !== dateB) return dateA.localeCompare(dateB);
+
+  const timeA = new Date(a.createdAt || a.addedDate || a.paymentDate).getTime();
+  const timeB = new Date(b.createdAt || b.addedDate || b.paymentDate).getTime();
+  if (timeA !== timeB) return timeA - timeB;
+
+  return String(a._id || '').localeCompare(String(b._id || ''));
+};
+
+export const sortPaymentsDescending = (a, b) => {
+  const dateA = new Date(a.paymentDate).toISOString().slice(0, 10);
+  const dateB = new Date(b.paymentDate).toISOString().slice(0, 10);
+  if (dateB !== dateA) return dateB.localeCompare(dateA);
+
+  const timeA = new Date(a.createdAt || a.addedDate || a.paymentDate).getTime();
+  const timeB = new Date(b.createdAt || b.addedDate || b.paymentDate).getTime();
+  if (timeB !== timeA) return timeB - timeA;
+
+  return String(b._id || '').localeCompare(String(a._id || ''));
 };
 
 export const getAllPayments = async (req, res) => {
@@ -100,7 +137,7 @@ export const getAllPayments = async (req, res) => {
 
     console.log("Filter:", filter);
 
-    const payments = await Payment.find(filter).sort({ paymentDate: -1 }).lean();
+    const payments = await Payment.find(filter).sort({ paymentDate: -1, createdAt: -1, _id: -1 }).lean();
     console.log("Payments found:", payments.length);
 
     if (!payments.length) {
@@ -110,6 +147,9 @@ export const getAllPayments = async (req, res) => {
         data: []
       });
     }
+
+    // Ensure intra-day sequence is deterministically sorted newest first
+    payments.sort(sortPaymentsDescending);
 
     // Enhance payments with fees and balance if missing
     const formIds = payments.filter(p => p.formId).map(p => p.formId);
@@ -137,7 +177,7 @@ export const getAllPayments = async (req, res) => {
       if (formIds.length > 0) orConditions.push({ formId: { $in: formIds } });
       if (groupNos.length > 0) orConditions.push({ groupNo: { $in: groupNos } });
       
-      allRelatedPayments = await Payment.find({ $or: orConditions }).sort({ paymentDate: 1 });
+      allRelatedPayments = await Payment.find({ $or: orConditions }).sort({ paymentDate: 1, createdAt: 1, _id: 1 });
     }
 
     // Group all payments by student key (formId/groupNo) or clientId
@@ -164,7 +204,7 @@ export const getAllPayments = async (req, res) => {
 
     // Fetch all related client payments
     if (clientIds.length > 0) {
-      const allClientPayments = await Payment.find({ clientId: { $in: clientIds } }).sort({ paymentDate: 1 });
+      const allClientPayments = await Payment.find({ clientId: { $in: clientIds } }).sort({ paymentDate: 1, createdAt: 1, _id: 1 });
       allClientPayments.forEach(p => {
         const key = p.clientId.toString();
         if (!paymentsByStudent[key]) paymentsByStudent[key] = [];
@@ -173,11 +213,12 @@ export const getAllPayments = async (req, res) => {
           paymentsByStudent[key].push(p);
         }
       });
-      // Re-sort just in case
-      Object.keys(paymentsByStudent).forEach(k => {
-        paymentsByStudent[k].sort((a, b) => new Date(a.paymentDate) - new Date(b.paymentDate));
-      });
     }
+
+    // Sort every group in strict chronological ascending order before computing running balance
+    Object.keys(paymentsByStudent).forEach(k => {
+      paymentsByStudent[k].sort(sortPaymentsAscending);
+    });
 
     // Calculate chronological running balance for each payment
     const computedBalances = {};
@@ -293,7 +334,7 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
         totalPaid,
         totalDiscount,
         balance,
-        lastPaymentDate: payments.length ? payments.sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate))[0].paymentDate : null
+        lastPaymentDate: payments.length ? [...payments].sort(sortPaymentsDescending)[0].paymentDate : null
       };
       await clientRecord.save();
     } else if (formId || groupNo) {
@@ -319,7 +360,7 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
         totalPaid,
         totalDiscount,
         balance,
-        lastPaymentDate: payments.length ? payments.sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate))[0].paymentDate : null
+        lastPaymentDate: payments.length ? [...payments].sort(sortPaymentsDescending)[0].paymentDate : null
       };
 
       if (totalPaid + totalDiscount < (student.fees || 0)) {

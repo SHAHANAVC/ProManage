@@ -54,28 +54,119 @@ export const calculateClientExpectedTotal = (clientRecord, asOfDate = new Date()
   return expectedTotal;
 };
 
+// Normalizes paymentDate to preserve exact current time when today is selected,
+// or retains local hours/minutes for backdated dates to ensure proper time-based sorting
+export const normalizePaymentDate = (rawDate) => {
+  if (!rawDate) return new Date();
+  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
+
+  if (typeof rawDate === "string") {
+    const trimmed = rawDate.trim();
+    // Pure YYYY-MM-DD from <input type="date">
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const [year, month, day] = trimmed.split("-").map(Number);
+      const now = new Date();
+      // If user selected today's date in picker, use exact current timestamp!
+      if (
+        now.getFullYear() === year &&
+        now.getMonth() + 1 === month &&
+        now.getDate() === day
+      ) {
+        return now;
+      }
+      // If backdated or different date, set local hours/minutes to current time of day so intra-day sequence is preserved
+      return new Date(year, month - 1, day, now.getHours(), now.getMinutes(), now.getSeconds());
+    }
+  }
+
+  const parsed = new Date(rawDate);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+};
+
+// Helper to prepare payment document(s) for creation (handles single & split modes atomically)
+const preparePaymentDocs = ({
+  baseData,
+  paidAmount,
+  paymentMethod,
+  gpayAccount,
+  otherAccount,
+  splitDetails,
+  inst
+}) => {
+  if (paymentMethod === "split" && splitDetails) {
+    const cashAmount = Number(splitDetails.cashAmount || 0);
+    const onlineAmount = Number(splitDetails.onlineAmount || 0);
+    const onlineMethod = splitDetails.onlineMethod || "gpay";
+    const onlineGpayAccount = onlineMethod === "gpay" 
+      ? (splitDetails.gpayAccount || (inst === "nexus" ? "nsib" : "tsib")) 
+      : "";
+    const onlineOtherAccount = onlineMethod === "gpay" && splitDetails.gpayAccount === "other" 
+      ? (splitDetails.otherAccount || "").trim() 
+      : "";
+    const splitGroupId = `SPLIT_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const baseRemarks = baseData.remarks || "";
+
+    return [
+      {
+        ...baseData,
+        paidAmount: cashAmount,
+        paymentMethod: "cash",
+        gpayAccount: "",
+        otherAccount: "",
+        isSplit: true,
+        splitGroupId,
+        remarks: baseRemarks 
+          ? `${baseRemarks} (Split: Cash ₹${cashAmount.toLocaleString("en-IN")})` 
+          : `Split: Cash ₹${cashAmount.toLocaleString("en-IN")}`,
+      },
+      {
+        ...baseData,
+        paidAmount: onlineAmount,
+        paymentMethod: onlineMethod,
+        gpayAccount: onlineGpayAccount,
+        otherAccount: onlineOtherAccount,
+        isSplit: true,
+        splitGroupId,
+        remarks: baseRemarks 
+          ? `${baseRemarks} (Split: ${onlineMethod.toUpperCase()} ₹${onlineAmount.toLocaleString("en-IN")})` 
+          : `Split: ${onlineMethod.toUpperCase()} ₹${onlineAmount.toLocaleString("en-IN")}`,
+      }
+    ];
+  }
+
+  return [
+    {
+      ...baseData,
+      paidAmount: Number(paidAmount),
+      paymentMethod,
+      gpayAccount: paymentMethod === "gpay" ? (gpayAccount || (inst === "nexus" ? "nsib" : "tsib")) : "",
+      otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? (otherAccount || "").trim() : "",
+      isSplit: false,
+      splitGroupId: "",
+    }
+  ];
+};
+
 /**
  * Records a payment with transactional integrity
  */
 export const recordPaymentTransaction = async (paymentData) => {
   const {
     id,
-    groupMember,
     paidAmount,
     paymentMethod,
-    staffname,
-    staffemail,
+    gpayAccount,
+    otherAccount,
+    category,
     discount = 0,
     discountReason,
     remarks,
-    category,
-    gpayAccount = "",
-    otherAccount = "",
+    groupMember,
+    staffname = "Staff",
+    staffemail = "",
   } = paymentData;
 
   const discountVal = Number(discount) || 0;
-
-  // Check if transactions are supported (replica set environment)
   const session = await mongoose.startSession();
   let useTransaction = true;
 
@@ -87,6 +178,55 @@ export const recordPaymentTransaction = async (paymentData) => {
   }
 
   try {
+    // 🧩 CASE 0: Third-Party / Direct Income (No Student or Client ID required)
+    if (category === "third_party") {
+      const payerDisplayName = paymentData.payerName || paymentData.memberName || "Third Party";
+      const payerDisplayContact = paymentData.payerContact || paymentData.memberEmail || "";
+      const inst = (paymentData.institution || "trycode").toLowerCase();
+
+      const paymentDocs = preparePaymentDocs({
+        baseData: {
+          category: "third_party",
+          institution: inst,
+          memberName: payerDisplayName,
+          memberEmail: payerDisplayContact,
+          discount: 0,
+          remarks: remarks || "",
+          subCategory: paymentData.subCategory || "",
+          staffname,
+          staffemail,
+          fees: Number(paidAmount),
+          balance: 0,
+          paymentDate: normalizePaymentDate(paymentData.paymentDate || paymentData.transactionDate),
+          addedDate: new Date(),
+        },
+        paidAmount,
+        paymentMethod,
+        gpayAccount,
+        otherAccount,
+        splitDetails: paymentData.splitDetails,
+        inst,
+      });
+
+      const payment = await Payment.create(paymentDocs, {
+        session: useTransaction ? session : undefined,
+        ordered: true,
+      });
+
+      if (useTransaction) {
+        await session.commitTransaction();
+      }
+
+      return {
+        payment: payment[0],
+        payments: payment,
+        paymentInfo: {
+          totalPaid: Number(paidAmount),
+          balance: 0,
+        },
+      };
+    }
+
     // 🧩 CASE 1: Client Payments
     if (category === "client") {
       const clientRecord = await Client.findById(id);
@@ -109,35 +249,41 @@ export const recordPaymentTransaction = async (paymentData) => {
 
       await clientRecord.save({ session: useTransaction ? session : undefined });
 
-      const payment = await Payment.create(
-        [
-          {
-            category: "client",
-            institution: "trycode",
-            clientId: clientRecord._id,
-            memberEmail: clientRecord.phoneNumber,
-            memberName: clientRecord.clientName,
-            paidAmount: Number(paidAmount),
-            paymentMethod,
-            gpayAccount: paymentMethod === "gpay" ? (gpayAccount || "tsib") : "",
-            otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? (otherAccount || "").trim() : "",
-            discount: discountVal,
-            discountReason,
-            remarks,
-            staffname,
-            staffemail,
-            fees: clientRecord.projectCost,
-            balance: clientBalance,
-          },
-        ],
-        { session: useTransaction ? session : undefined }
-      );
+      const paymentDocs = preparePaymentDocs({
+        baseData: {
+          category: "client",
+          institution: "trycode",
+          clientId: clientRecord._id,
+          memberEmail: clientRecord.phoneNumber,
+          memberName: clientRecord.clientName,
+          discount: discountVal,
+          discountReason,
+          remarks,
+          staffname,
+          staffemail,
+          fees: clientRecord.projectCost,
+          balance: clientBalance,
+          paymentDate: normalizePaymentDate(paymentData.paymentDate || paymentData.transactionDate),
+          addedDate: new Date(),
+        },
+        paidAmount,
+        paymentMethod,
+        gpayAccount,
+        otherAccount,
+        splitDetails: paymentData.splitDetails,
+        inst: "trycode",
+      });
+
+      const payment = await Payment.create(paymentDocs, {
+        session: useTransaction ? session : undefined,
+        ordered: true,
+      });
 
       if (useTransaction) {
         await session.commitTransaction();
       }
 
-      return { payment: payment[0], paymentInfo: clientRecord.paymentInfo };
+      return { payment: payment[0], payments: payment, paymentInfo: clientRecord.paymentInfo };
     }
 
     // 🧩 CASE 2: Student / Registration Payments
@@ -175,36 +321,42 @@ export const recordPaymentTransaction = async (paymentData) => {
 
     await registration.save({ session: useTransaction ? session : undefined });
 
-    const payment = await Payment.create(
-      [
-        {
-          category: registration.category,
-          institution: registration.institution,
-          formId: registration.formId,
-          groupNo: registration.groupNo,
-          memberEmail,
-          memberName,
-          paidAmount: Number(paidAmount),
-          paymentMethod,
-          gpayAccount: paymentMethod === "gpay" ? (gpayAccount || (registration.institution === "nexus" ? "nsib" : "tsib")) : "",
-          otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? (otherAccount || "").trim() : "",
-          discount: discountVal,
-          discountReason,
-          remarks,
-          staffname,
-          staffemail,
-          fees,
-          balance,
-        },
-      ],
-      { session: useTransaction ? session : undefined }
-    );
+    const paymentDocs = preparePaymentDocs({
+      baseData: {
+        category: registration.category,
+        institution: registration.institution,
+        formId: registration.formId,
+        groupNo: registration.groupNo,
+        memberEmail,
+        memberName,
+        discount: discountVal,
+        discountReason,
+        remarks,
+        staffname,
+        staffemail,
+        fees,
+        balance,
+        paymentDate: normalizePaymentDate(paymentData.paymentDate || paymentData.transactionDate),
+        addedDate: new Date(),
+      },
+      paidAmount,
+      paymentMethod,
+      gpayAccount,
+      otherAccount,
+      splitDetails: paymentData.splitDetails,
+      inst: registration.institution,
+    });
+
+    const payment = await Payment.create(paymentDocs, {
+      session: useTransaction ? session : undefined,
+      ordered: true,
+    });
 
     if (useTransaction) {
       await session.commitTransaction();
     }
 
-    return { payment: payment[0], paymentInfo: registration.paymentInfo };
+    return { payment: payment[0], payments: payment, paymentInfo: registration.paymentInfo };
   } catch (error) {
     if (useTransaction) {
       await session.abortTransaction();

@@ -283,7 +283,7 @@ function Staffdash({ staffData, onNavigate }) {
                                 </Badge>
                               </div>
                               <p className="text-secondary-var small mb-2 fw-medium text-wrap-break" style={{ fontSize: '0.75rem' }}>
-                                <i className="bi bi-mortarboard-fill me-1 opacity-75"></i>{project.category} - {project.institution || project.college}
+                                <i className="bi bi-building me-1 text-primary"></i>{project.college || project.institution} • <span className="text-capitalize">{project.category}</span>
                               </p>
                               <div className="d-flex align-items-center gap-2 mt-auto">
                                 <div className="flex-grow-1">

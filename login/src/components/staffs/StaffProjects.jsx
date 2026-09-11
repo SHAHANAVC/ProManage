@@ -10,6 +10,8 @@ export default function StaffProjects({ categoryFilter = "project" }) {
   const [filterText, setFilterText] = useState("");
   const [showProgressModal, setShowProgressModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [selectedProjectForDetails, setSelectedProjectForDetails] = useState(null);
   const [progressData, setProgressData] = useState({
     percentage: 0,
     message: "",
@@ -32,6 +34,11 @@ export default function StaffProjects({ categoryFilter = "project" }) {
   useEffect(() => {
     fetchProjects();
   }, []);
+
+  const handleViewDetails = (project) => {
+    setSelectedProjectForDetails(project);
+    setShowDetailsModal(true);
+  };
 
   const handleUpdateProgress = (student) => {
     setSelectedStudent(student);
@@ -75,6 +82,9 @@ export default function StaffProjects({ categoryFilter = "project" }) {
       (item.name || "").toLowerCase().includes(term) ||
       (item.course || "").toLowerCase().includes(term) ||
       (item.projectName || "").toLowerCase().includes(term) ||
+      (item.college || "").toLowerCase().includes(term) ||
+      (item.department || "").toLowerCase().includes(term) ||
+      (item.technology || "").toLowerCase().includes(term) ||
       (item.category || "").toLowerCase().includes(term) ||
       (item.projectStatus || "").toLowerCase().includes(term)
     );
@@ -94,8 +104,8 @@ export default function StaffProjects({ categoryFilter = "project" }) {
         <SkeletonBox width="300px" height="38px" className="mb-3" />
         <SkeletonTable
           rows={5}
-          cols={7}
-          headers={['Name', categoryFilter === 'internship' ? 'Course' : 'Project Name', 'Category', 'Completion', 'Status', 'Latest Update', 'Actions']}
+          cols={8}
+          headers={['Name', categoryFilter === 'internship' ? 'Course' : 'Project Name', 'College', 'Category', 'Completion', 'Status', 'Latest Update', 'Actions']}
         />
       </div>
     );
@@ -231,6 +241,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                 <tr>
                   <th>Name</th>
                   <th>Project/Course</th>
+                  <th>College</th>
                   <th>Category</th>
                   <th>Contact Number</th>
                   <th>Completion</th>
@@ -242,7 +253,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
               <tbody>
                 {filteredStudents.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="text-center py-5 text-muted">
+                    <td colSpan="9" className="text-center py-5 text-muted">
                       <i className="bi bi-folder-x display-4 d-block mb-3 opacity-50"></i>
                       No matches found
                     </td>
@@ -266,6 +277,14 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                         </td>
                         <td>
                           {item.category === "internship" || item.category === "academic internship" ? (item.course || "N/A") : (item.projectName || "N/A")}
+                        </td>
+                        <td>
+                          <div className="d-flex align-items-center gap-1.5 text-info" style={{ fontSize: '0.8rem', fontWeight: '500' }}>
+                            <i className="bi bi-building flex-shrink-0 text-primary"></i>
+                            <span className="text-truncate" style={{ maxWidth: '170px' }} title={item.college || "N/A"}>
+                              {item.college || "N/A"}
+                            </span>
+                          </div>
                         </td>
                         <td>
                           <span className="badge text-uppercase" style={{
@@ -339,16 +358,30 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                           )}
                         </td>
                         <td className="text-end">
-                          <Button 
-                            variant="outline-primary" 
-                            size="sm" 
-                            className="rounded-pill px-3 py-1"
-                            style={{ fontSize: '0.75rem', fontWeight: '500' }}
-                            onClick={() => handleUpdateProgress(item)}
-                          >
-                            <i className="bi bi-pencil-square me-1"></i>
-                            Update Progress
-                          </Button>
+                          <div className="d-flex justify-content-end align-items-center gap-1.5">
+                            <Button 
+                              variant="outline-info" 
+                              size="sm" 
+                              className="rounded-pill px-2.5 py-1"
+                              style={{ fontSize: '0.75rem', fontWeight: '500' }}
+                              onClick={() => handleViewDetails(item)}
+                              title="View complete project details"
+                            >
+                              <i className="bi bi-eye me-1"></i>
+                              Details
+                            </Button>
+                            <Button 
+                              variant="outline-primary" 
+                              size="sm" 
+                              className="rounded-pill px-2.5 py-1"
+                              style={{ fontSize: '0.75rem', fontWeight: '500' }}
+                              onClick={() => handleUpdateProgress(item)}
+                              title="Update progress"
+                            >
+                              <i className="bi bi-pencil-square me-1"></i>
+                              Progress
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -387,7 +420,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                 <Card key={item._id} className="custom-card bg-dark border-secondary text-start p-3 shadow-sm rounded-3">
                   <Card.Body className="p-0">
                     {/* Top Row: Name & Category Badge */}
-                    <div className="d-flex justify-content-between align-items-start mb-2 gap-2">
+                    <div className="d-flex justify-content-between align-items-start mb-1 gap-2">
                       <div>
                         <h6 className="fw-bold text-white mb-0" style={{ fontSize: '0.95rem' }}>{displayName}</h6>
                         <small className="text-light opacity-75">{displayCourse}</small>
@@ -402,6 +435,14 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                         borderRadius: '4px'
                       }}>
                         {item.category}
+                      </span>
+                    </div>
+
+                    {/* College Row */}
+                    <div className="d-flex align-items-center gap-1.5 mb-2 text-info" style={{ fontSize: '0.8rem' }}>
+                      <i className="bi bi-building text-primary"></i>
+                      <span className="fw-medium text-truncate" title={item.college || "N/A"}>
+                        {item.college || "College: N/A"}
                       </span>
                     </div>
 
@@ -466,17 +507,27 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                       </div>
                     )}
 
-                    {/* Action Button */}
-                    <div className="pt-2 border-top border-secondary border-opacity-20">
+                    {/* Action Buttons */}
+                    <div className="pt-2 border-top border-secondary border-opacity-20 d-flex gap-2">
+                      <Button 
+                        variant="outline-info" 
+                        size="sm" 
+                        className="w-50 py-1.5 rounded-3 fw-semibold d-flex align-items-center justify-content-center gap-1"
+                        style={{ fontSize: '0.8rem' }}
+                        onClick={() => handleViewDetails(item)}
+                      >
+                        <i className="bi bi-eye"></i>
+                        Details
+                      </Button>
                       <Button 
                         variant="outline-primary" 
                         size="sm" 
-                        className="w-100 py-1.5 rounded-3 fw-semibold"
+                        className="w-50 py-1.5 rounded-3 fw-semibold d-flex align-items-center justify-content-center gap-1"
                         style={{ fontSize: '0.8rem' }}
                         onClick={() => handleUpdateProgress(item)}
                       >
-                        <i className="bi bi-pencil-square me-1.5"></i>
-                        Update Progress
+                        <i className="bi bi-pencil-square"></i>
+                        Progress
                       </Button>
                     </div>
                   </Card.Body>
@@ -761,6 +812,397 @@ export default function StaffProjects({ categoryFilter = "project" }) {
           <Button variant="primary" onClick={saveProgress}>
             <i className="bi bi-save me-1"></i>
             Save Changes
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Complete Project Details Modal */}
+      <Modal
+        show={showDetailsModal}
+        onHide={() => setShowDetailsModal(false)}
+        centered
+        size="xl"
+        className="premium-modal text-white"
+      >
+        <Modal.Header closeButton className="border-secondary">
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <Modal.Title className="fw-bold text-white fs-5 mb-0">
+              <i className="bi bi-folder2-open text-warning me-2"></i>
+              {selectedProjectForDetails?.category === "internship" ? "Internship Details" : "Complete Project Details"}
+            </Modal.Title>
+            {selectedProjectForDetails?.formId && (
+              <Badge bg="secondary" className="px-2 py-1" style={{ fontSize: '0.75rem' }}>
+                ID: {selectedProjectForDetails.formId}
+              </Badge>
+            )}
+            <Badge bg={selectedProjectForDetails?.institution === 'nexus' ? 'info' : 'primary'} className="text-uppercase" style={{ fontSize: '0.7rem' }}>
+              {selectedProjectForDetails?.institution}
+            </Badge>
+            <Badge bg={selectedProjectForDetails?.isDelivered ? 'success' : 'warning'} className="text-dark" style={{ fontSize: '0.7rem' }}>
+              {selectedProjectForDetails?.isDelivered ? 'Delivered' : (selectedProjectForDetails?.projectStatus || 'Ongoing')}
+            </Badge>
+          </div>
+        </Modal.Header>
+        <Modal.Body className="bg-dark text-white p-3 p-md-4" style={{ maxHeight: '75vh', overflowY: 'auto' }}>
+          {selectedProjectForDetails && (
+            <div className="d-flex flex-column gap-4">
+              {/* Project Main Banner */}
+              <div className="p-3 rounded border border-secondary border-opacity-50" style={{ background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9))' }}>
+                <Row className="align-items-center g-3">
+                  <Col md={8}>
+                    <h4 className="fw-bold text-white mb-1">
+                      {selectedProjectForDetails.category === "internship" 
+                        ? (selectedProjectForDetails.course || selectedProjectForDetails.name) 
+                        : (selectedProjectForDetails.projectName || "Untitled Project")}
+                    </h4>
+                    <div className="d-flex flex-wrap align-items-center gap-3 mt-2 text-light opacity-90 small">
+                      <span className="d-flex align-items-center gap-1.5 text-warning fw-semibold">
+                        <i className="bi bi-building"></i>
+                        {selectedProjectForDetails.college || "College Not Specified"}
+                      </span>
+                      {selectedProjectForDetails.department && (
+                        <span className="d-flex align-items-center gap-1 text-info">
+                          <i className="bi bi-diagram-3"></i>
+                          {selectedProjectForDetails.department}
+                        </span>
+                      )}
+                      {selectedProjectForDetails.technology && (
+                        <span className="badge bg-primary text-white">
+                          <i className="bi bi-cpu me-1"></i>
+                          {selectedProjectForDetails.technology}
+                        </span>
+                      )}
+                    </div>
+                  </Col>
+                  <Col md={4} className="text-md-end">
+                    <div className="d-flex flex-column align-items-md-end gap-1">
+                      <span className="text-secondary small">Progress Completion</span>
+                      <div className="d-flex align-items-center gap-2">
+                        <ProgressBar 
+                          now={selectedProjectForDetails.completionPercentage || 0} 
+                          variant={selectedProjectForDetails.completionPercentage === 100 ? "success" : "primary"} 
+                          style={{ width: '120px', height: '8px', borderRadius: '4px' }}
+                        />
+                        <span className="fw-bold text-success fs-6">{selectedProjectForDetails.completionPercentage || 0}%</span>
+                      </div>
+                    </div>
+                  </Col>
+                </Row>
+              </div>
+
+              {/* Core Academic & Project Specs Cards */}
+              <Row className="g-3">
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">College</small>
+                    <span className="fw-bold text-white d-block text-wrap-break" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-building text-warning me-1.5"></i>
+                      {selectedProjectForDetails.college || "N/A"}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">Department</small>
+                    <span className="fw-bold text-white d-block" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-diagram-3 text-info me-1.5"></i>
+                      {selectedProjectForDetails.department || "N/A"}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">Technology / Stack</small>
+                    <span className="fw-bold text-white d-block" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-code-slash text-success me-1.5"></i>
+                      {selectedProjectForDetails.technology || selectedProjectForDetails.course || "N/A"}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">Project Category / Domain</small>
+                    <span className="fw-bold text-white d-block text-capitalize" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-tags text-primary me-1.5"></i>
+                      {selectedProjectForDetails.pcategory || selectedProjectForDetails.category || "N/A"}
+                    </span>
+                  </div>
+                </Col>
+
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">Mode of Course</small>
+                    <span className="fw-bold text-white d-block text-capitalize" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-laptop text-info me-1.5"></i>
+                      {selectedProjectForDetails.modeOfCourse || "Offline"}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">Joining / Start Date</small>
+                    <span className="fw-bold text-white d-block" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-calendar-check text-warning me-1.5"></i>
+                      {selectedProjectForDetails.dateOfJoining 
+                        ? new Date(selectedProjectForDetails.dateOfJoining).toLocaleDateString('en-GB')
+                        : "N/A"}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">Delivery Status</small>
+                    <span className="fw-bold text-white d-block" style={{ fontSize: '0.9rem' }}>
+                      <i className={`bi ${selectedProjectForDetails.isDelivered ? 'bi-check-circle-fill text-success' : 'bi-hourglass-split text-warning'} me-1.5`}></i>
+                      {selectedProjectForDetails.isDelivered ? "Delivered" : "In Development"}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">Leader / Primary Contact</small>
+                    <span className="fw-bold text-white d-block text-truncate" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-person-badge text-info me-1.5"></i>
+                      {selectedProjectForDetails.leaderName || selectedProjectForDetails.groupMembers?.[0]?.name || selectedProjectForDetails.name || "N/A"}
+                    </span>
+                  </div>
+                </Col>
+              </Row>
+
+              {/* Description & Additional Modules */}
+              {(selectedProjectForDetails.description || selectedProjectForDetails.additionalModules) && (
+                <Row className="g-3">
+                  {selectedProjectForDetails.description && (
+                    <Col md={selectedProjectForDetails.additionalModules ? 6 : 12}>
+                      <div className="p-3 rounded bg-dark border border-secondary border-opacity-40 h-100">
+                        <h6 className="fw-bold text-warning mb-2" style={{ fontSize: '0.9rem' }}>
+                          <i className="bi bi-file-text me-1.5"></i>
+                          Project Description
+                        </h6>
+                        <p className="text-light opacity-90 small mb-0" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }}>
+                          {selectedProjectForDetails.description}
+                        </p>
+                      </div>
+                    </Col>
+                  )}
+                  {selectedProjectForDetails.additionalModules && (
+                    <Col md={selectedProjectForDetails.description ? 6 : 12}>
+                      <div className="p-3 rounded bg-dark border border-secondary border-opacity-40 h-100">
+                        <h6 className="fw-bold text-info mb-2" style={{ fontSize: '0.9rem' }}>
+                          <i className="bi bi-puzzle me-1.5"></i>
+                          Additional Modules / Custom Requirements
+                        </h6>
+                        <p className="text-light opacity-90 small mb-0" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }}>
+                          {selectedProjectForDetails.additionalModules}
+                        </p>
+                      </div>
+                    </Col>
+                  )}
+                </Row>
+              )}
+
+              {/* Team Members / Group Students */}
+              <div className="rounded border border-secondary border-opacity-50 overflow-hidden">
+                <div className="p-3 bg-secondary bg-opacity-15 border-bottom border-secondary border-opacity-40 d-flex justify-content-between align-items-center">
+                  <h6 className="fw-bold text-white mb-0 d-flex align-items-center gap-2">
+                    <i className="bi bi-people-fill text-primary"></i>
+                    Project Group Members / Students
+                  </h6>
+                  <Badge bg="primary" pill>
+                    {selectedProjectForDetails.groupMembers?.length || (selectedProjectForDetails.name ? 1 : 0)} Member(s)
+                  </Badge>
+                </div>
+                
+                {selectedProjectForDetails.groupMembers && selectedProjectForDetails.groupMembers.length > 0 ? (
+                  <div className="table-responsive">
+                    <table className="table table-dark table-hover mb-0 align-middle" style={{ fontSize: '0.85rem' }}>
+                      <thead>
+                        <tr className="text-secondary" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                          <th className="py-2 px-3">#</th>
+                          <th className="py-2 px-3">Student Name</th>
+                          <th className="py-2 px-3">University Reg No</th>
+                          <th className="py-2 px-3">Phone</th>
+                          <th className="py-2 px-3">Email</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedProjectForDetails.groupMembers.map((member, idx) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                            <td className="py-2 px-3 text-secondary">{idx + 1}</td>
+                            <td className="py-2 px-3 fw-semibold text-white">
+                              {member.name || "N/A"}
+                              {idx === 0 && <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }}>Leader</Badge>}
+                            </td>
+                            <td className="py-2 px-3 text-info fw-mono">{member.regNumber || "N/A"}</td>
+                            <td className="py-2 px-3">
+                              {member.phone ? (
+                                <div className="d-flex align-items-center gap-2">
+                                  <a href={`tel:${member.phone}`} className="badge bg-warning text-dark text-decoration-none">
+                                    <i className="bi bi-telephone-fill me-1"></i>
+                                    {member.phone}
+                                  </a>
+                                  <a 
+                                    href={`https://wa.me/${member.phone.replace(/[^0-9]/g, '')}`} 
+                                    target="_blank" 
+                                    rel="noreferrer" 
+                                    className="badge bg-success text-white text-decoration-none"
+                                    title="Chat on WhatsApp"
+                                  >
+                                    <i className="bi bi-whatsapp"></i>
+                                  </a>
+                                </div>
+                              ) : (
+                                <span className="text-secondary fst-italic">No phone</span>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-light opacity-75">
+                              {member.email ? (
+                                <a href={`mailto:${member.email}`} className="text-light text-decoration-none">
+                                  <i className="bi bi-envelope me-1 text-secondary"></i>
+                                  {member.email}
+                                </a>
+                              ) : "N/A"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="p-3">
+                    <Row className="g-2">
+                      <Col sm={4}>
+                        <small className="text-secondary d-block">Student Name</small>
+                        <span className="fw-semibold">{selectedProjectForDetails.name || "N/A"}</span>
+                      </Col>
+                      <Col sm={4}>
+                        <small className="text-secondary d-block">Phone</small>
+                        {selectedProjectForDetails.phone ? (
+                          <a href={`tel:${selectedProjectForDetails.phone}`} className="text-warning text-decoration-none fw-semibold">
+                            📞 {selectedProjectForDetails.phone}
+                          </a>
+                        ) : "N/A"}
+                      </Col>
+                      <Col sm={4}>
+                        <small className="text-secondary d-block">Email</small>
+                        <span className="text-light opacity-90">{selectedProjectForDetails.email || "N/A"}</span>
+                      </Col>
+                    </Row>
+                  </div>
+                )}
+              </div>
+
+              {/* Assigned Staff & Mentors */}
+              <div className="p-3 rounded bg-dark border border-secondary border-opacity-40">
+                <h6 className="fw-bold text-white mb-2 d-flex align-items-center gap-2" style={{ fontSize: '0.9rem' }}>
+                  <i className="bi bi-person-workspace text-info"></i>
+                  Assigned Staff & Project Mentors
+                </h6>
+                <div className="d-flex flex-wrap gap-2 mt-2">
+                  {selectedProjectForDetails.assignedStaff && selectedProjectForDetails.assignedStaff.length > 0 ? (
+                    selectedProjectForDetails.assignedStaff.map((staff, sIdx) => {
+                      const phone = staff.staffPhone || staff.staffId?.phone || staff.staffId?.phoneNumber || "";
+                      const role = staff.staffRole || staff.staffId?.role || "Staff";
+                      return (
+                        <div key={sIdx} className="p-2 rounded bg-secondary bg-opacity-20 border border-secondary border-opacity-50 d-flex align-items-center gap-2">
+                          <span className={`badge ${role === 'teamlead' ? 'bg-warning text-dark' : 'bg-info text-dark'}`}>
+                            {role}
+                          </span>
+                          <span className="fw-bold text-white small">{staff.staffName}</span>
+                          {phone && (
+                            <a href={`tel:${phone}`} className="text-warning text-decoration-none small ms-1">
+                              📞 {phone}
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <span className="text-muted small fst-italic">No staff explicitly tagged</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Progress History View */}
+              {((selectedProjectForDetails.progressHistory && selectedProjectForDetails.progressHistory.length > 0) || 
+                (selectedProjectForDetails.staffProgressHistory && selectedProjectForDetails.staffProgressHistory.length > 0)) && (
+                <div className="p-3 rounded bg-dark border border-secondary border-opacity-40">
+                  <h6 className="fw-bold text-white mb-3 d-flex align-items-center gap-2" style={{ fontSize: '0.9rem' }}>
+                    <i className="bi bi-clock-history text-warning"></i>
+                    Recent Progress Timeline & Updates
+                  </h6>
+                  <Row className="g-3">
+                    {selectedProjectForDetails.progressHistory && selectedProjectForDetails.progressHistory.length > 0 && (
+                      <Col md={6}>
+                        <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-warning border-opacity-30">
+                          <div className="d-flex justify-content-between align-items-center mb-2">
+                            <span className="fw-bold text-warning small">
+                              <i className="bi bi-mortarboard me-1"></i>
+                              Student Milestones ({selectedProjectForDetails.completionPercentage || 0}%)
+                            </span>
+                            <Badge bg="warning" text="dark" style={{ fontSize: '0.65rem' }}>
+                              {selectedProjectForDetails.progressHistory.length} logs
+                            </Badge>
+                          </div>
+                          <div className="d-flex flex-column gap-2" style={{ maxHeight: '180px', overflowY: 'auto' }}>
+                            {selectedProjectForDetails.progressHistory.slice().reverse().map((log, lIdx) => (
+                              <div key={lIdx} className="p-2 rounded bg-dark border border-secondary border-opacity-30 small">
+                                <div className="d-flex justify-content-between align-items-center mb-1">
+                                  <span className="badge bg-warning text-dark" style={{ fontSize: '0.65rem' }}>{log.percentage}%</span>
+                                  <small className="text-secondary">{log.updatedAt ? new Date(log.updatedAt).toLocaleDateString('en-GB') : ""}</small>
+                                </div>
+                                <div className="text-light small">{log.message}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </Col>
+                    )}
+                    {selectedProjectForDetails.staffProgressHistory && selectedProjectForDetails.staffProgressHistory.length > 0 && (
+                      <Col md={6}>
+                        <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-info border-opacity-30">
+                          <div className="d-flex justify-content-between align-items-center mb-2">
+                            <span className="fw-bold text-info small">
+                              <i className="bi bi-person-workspace me-1"></i>
+                              Staff Work Logs ({selectedProjectForDetails.staffCompletionPercentage || 0}%)
+                            </span>
+                            <Badge bg="info" text="dark" style={{ fontSize: '0.65rem' }}>
+                              {selectedProjectForDetails.staffProgressHistory.length} logs
+                            </Badge>
+                          </div>
+                          <div className="d-flex flex-column gap-2" style={{ maxHeight: '180px', overflowY: 'auto' }}>
+                            {selectedProjectForDetails.staffProgressHistory.slice().reverse().map((log, lIdx) => (
+                              <div key={lIdx} className="p-2 rounded bg-dark border border-secondary border-opacity-30 small">
+                                <div className="d-flex justify-content-between align-items-center mb-1">
+                                  <span className="badge bg-info text-dark" style={{ fontSize: '0.65rem' }}>{log.percentage}%</span>
+                                  <small className="text-secondary">{log.updatedAt ? new Date(log.updatedAt).toLocaleDateString('en-GB') : ""}</small>
+                                </div>
+                                <div className="text-light small">{log.message}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </Col>
+                    )}
+                  </Row>
+                </div>
+              )}
+            </div>
+          )}
+        </Modal.Body>
+        <Modal.Footer className="border-secondary d-flex justify-content-between">
+          <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+            Close
+          </Button>
+          <Button 
+            variant="primary" 
+            onClick={() => {
+              setShowDetailsModal(false);
+              handleUpdateProgress(selectedProjectForDetails);
+            }}
+          >
+            <i className="bi bi-pencil-square me-1.5"></i>
+            Update Progress
           </Button>
         </Modal.Footer>
       </Modal>

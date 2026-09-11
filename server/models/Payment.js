@@ -17,7 +17,9 @@ const paymentSchema = new Schema({
   memberEmail: String,
   memberName: String,
   paidAmount: { type: Number, required: true },
-  paymentMethod: { type: String, enum: ["cash", "gpay", "bank"], required: true },
+  paymentMethod: { type: String, enum: ["cash", "gpay", "bank", "split"], required: true },
+  splitGroupId: { type: String, default: "" },
+  isSplit: { type: Boolean, default: false },
   gpayAccount: {
     type: String,
     enum: ["nsib", "tsib", "other", "", null],
@@ -29,6 +31,7 @@ const paymentSchema = new Schema({
     trim: true,
   },
   paymentDate: { type: Date, default: Date.now }, 
+  addedDate: { type: Date, default: Date.now },
   staffemail: { type: String, required: true },
   staffname: { type: String, required: true },
   fees: { type: Number },
@@ -36,6 +39,7 @@ const paymentSchema = new Schema({
   discount: { type: Number, default: 0 },
   discountReason: String,
   remarks: String,
+  subCategory: { type: String, default: "" },
   editHistory: [
     {
       editedBy: { type: Schema.Types.ObjectId, ref: 'Staff' },
@@ -46,7 +50,7 @@ const paymentSchema = new Schema({
       timestamp: { type: Date, default: Date.now },
     }
   ],
-});
+}, { timestamps: true });
 
 paymentSchema.index({ formId: 1 });
 paymentSchema.index({ clientId: 1 });

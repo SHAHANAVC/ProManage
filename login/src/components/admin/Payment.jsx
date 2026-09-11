@@ -49,6 +49,35 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const [searchAttempted, setSearchAttempted] = useState(false);
   const [studentPayments, setStudentPayments] = useState([]);
 
+  // Date State: Transaction Date (actual date payment received)
+  const [studentPaymentDate, setStudentPaymentDate] = useState(new Date().toISOString().split('T')[0]);
+
+  // Split Payment States (Student / Client)
+  const [splitCashAmount, setSplitCashAmount] = useState("");
+  const [splitOnlineAmount, setSplitOnlineAmount] = useState("");
+  const [splitOnlineMethod, setSplitOnlineMethod] = useState("gpay");
+  const [splitGpayAccount, setSplitGpayAccount] = useState("tsib");
+  const [splitOtherAccount, setSplitOtherAccount] = useState("");
+
+  // Third-Party / Direct Income State
+  const [entryMode, setEntryMode] = useState("student"); // 'student' or 'third_party'
+  const [tpPayerName, setTpPayerName] = useState("");
+  const [tpPayerContact, setTpPayerContact] = useState("");
+  const [tpSubCategory, setTpSubCategory] = useState("Workshop / Seminar");
+  const [tpInstitution, setTpInstitution] = useState("trycode");
+  const [tpTransactionDate, setTpTransactionDate] = useState(new Date().toISOString().split('T')[0]);
+  const [tpAmount, setTpAmount] = useState("");
+  const [tpPaymentMethod, setTpPaymentMethod] = useState("cash");
+  const [tpGpayAccount, setTpGpayAccount] = useState("tsib");
+  const [tpOtherAccount, setTpOtherAccount] = useState("");
+  const [tpRemarks, setTpRemarks] = useState("");
+  // Third-Party Split Payment States
+  const [tpSplitCashAmount, setTpSplitCashAmount] = useState("");
+  const [tpSplitOnlineAmount, setTpSplitOnlineAmount] = useState("");
+  const [tpSplitOnlineMethod, setTpSplitOnlineMethod] = useState("gpay");
+  const [tpSplitGpayAccount, setTpSplitGpayAccount] = useState("tsib");
+  const [tpSplitOtherAccount, setTpSplitOtherAccount] = useState("");
+
   // Reset form function
   const resetForm = () => {
     setType("");
@@ -58,6 +87,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setTotalAmount(0);
     setBalance(0);
     setPayingAmount("");
+    setStudentPaymentDate(new Date().toISOString().split('T')[0]);
     setPaymentMethod("cash");
     setGpayAccount("tsib");
     setOtherAccount("");
@@ -70,6 +100,28 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setFormData(null);
     setShowPaymentForm(false);
     setStudentPayments([]);
+    // Reset student split
+    setSplitCashAmount("");
+    setSplitOnlineAmount("");
+    setSplitOnlineMethod("gpay");
+    setSplitGpayAccount("tsib");
+    setSplitOtherAccount("");
+    // Reset third party
+    setTpPayerName("");
+    setTpPayerContact("");
+    setTpSubCategory("Workshop / Seminar");
+    setTpInstitution("trycode");
+    setTpTransactionDate(new Date().toISOString().split('T')[0]);
+    setTpAmount("");
+    setTpPaymentMethod("cash");
+    setTpGpayAccount("tsib");
+    setTpOtherAccount("");
+    setTpRemarks("");
+    setTpSplitCashAmount("");
+    setTpSplitOnlineAmount("");
+    setTpSplitOnlineMethod("gpay");
+    setTpSplitGpayAccount("tsib");
+    setTpSplitOtherAccount("");
   };
 
   const navigate = useNavigate();
@@ -104,16 +156,30 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     return true;
   };
 
-  // Function to construct WhatsApp message
+  // Helper function to format date for display in messages
+  const formatDisplayDate = (d) => {
+    if (!d) return new Date().toLocaleDateString('en-GB');
+    if (typeof d === 'string' && d.includes('-')) {
+      const parts = d.split('T')[0].split('-');
+      if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+    }
+    return new Date(d).toLocaleDateString('en-GB');
+  };
+
+  // Function to construct WhatsApp message for student/client payment
   const constructWhatsAppMessage = (paymentDetails) => {
-    const { paymentAmount, institution, category, name, projectName, balanceRemaining, paymentId, college } = paymentDetails;
+    const { paymentAmount, institution, category, name, projectName, balanceRemaining, paymentId, college, paymentDate, paymentMethod: pm, splitDetails: sDetails } = paymentDetails;
     
-    let message = ` *Payment Receipt* \n\n`;
+    let message = `🧾 *Payment Receipt*\n\n`;
     message += `Dear ${name},\n\n`;
     message += `Your payment has been successfully processed!\n\n`;
     message += `*Payment Details:*\n`;
+    const formattedDate = formatDisplayDate(paymentDate);
+    message += `📅 *Date:* ${formattedDate}\n`;
     message += `📧 *ID:* ${paymentId}\n`;
-    message += `💰 *Amount Paid:* ₹${paymentAmount}\n`;
+    message += `💰 *Amount Paid:* ₹${parseFloat(paymentAmount).toLocaleString('en-IN')}\n`;
     let programName = "Internship";
     if (category === "project") programName = "Project";
     else if (category === "academic internship") programName = "Academic Internship";
@@ -130,13 +196,84 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     }
     
     const accountLabel = gpayAccount === "other" ? (otherAccount || "Other A/C") : gpayAccount.toUpperCase();
-    const methodStr = paymentMethod === 'cash' ? 'Cash' : `GPay (${accountLabel})`;
+    let methodStr = (pm || paymentMethod) === 'cash' ? 'Cash' : (pm || paymentMethod) === 'bank' ? 'Bank Transfer' : `GPay (${accountLabel})`;
+    if ((pm || paymentMethod) === "split") {
+      const details = sDetails || {
+        cashAmount: splitCashAmount,
+        onlineAmount: splitOnlineAmount,
+        onlineMethod: splitOnlineMethod,
+        gpayAccount: splitGpayAccount,
+        otherAccount: splitOtherAccount
+      };
+      const cAmt = Number(details.cashAmount || 0).toLocaleString('en-IN');
+      const oAmt = Number(details.onlineAmount || 0).toLocaleString('en-IN');
+      const oMethod = (details.onlineMethod || 'gpay').toUpperCase();
+      const oAcc = details.onlineMethod === 'gpay' 
+        ? ` (${details.gpayAccount === 'other' ? (details.otherAccount || 'Other A/C') : (details.gpayAccount || '').toUpperCase()})` 
+        : '';
+      methodStr = `Split (Cash: ₹${cAmt} + ${oMethod}${oAcc}: ₹${oAmt})`;
+    }
     message += `💳 *Payment Method:* ${methodStr}\n`;
-    message += `📊 *Balance Remaining:* ₹${balanceRemaining}\n\n`;
-    message += `Thank you for your payment! 🎊\n\n`;
-    
+    message += `📊 *Balance Remaining:* ₹${Number(balanceRemaining || 0).toLocaleString('en-IN')}\n\n`;
+    message += `Thank you for your payment! 🎊\n`;
     
     return message;
+  };
+
+  // Function to construct WhatsApp message for Third-Party / Direct Income
+  const constructThirdPartyWhatsAppMessage = ({
+    payerName,
+    subCategory,
+    amount,
+    institution,
+    paymentMethod,
+    gpayAccount,
+    otherAccount,
+    transactionDate,
+    remarks,
+    splitDetails
+  }) => {
+    let message = `🧾 *Payment / Income Receipt*\n\n`;
+    message += `Dear *${payerName}*,\n\n`;
+    message += `Your payment has been successfully recorded!\n\n`;
+    message += `*Transaction Details:*\n`;
+    const formattedDate = formatDisplayDate(transactionDate);
+    message += `📅 *Date:* ${formattedDate}\n`;
+    message += `💰 *Amount Paid:* ₹${parseFloat(amount).toLocaleString('en-IN')}\n`;
+    message += `🏷️ *Category / Purpose:* ${subCategory || 'Direct Income'}\n`;
+    message += `🏢 *Institution:* ${institution === 'trycode' ? 'TryCode' : 'Nexus'}\n`;
+    const accountLabel = gpayAccount === "other" ? (otherAccount || "Other A/C") : (gpayAccount || "").toUpperCase();
+    let methodStr = paymentMethod === 'cash' ? 'Cash' : paymentMethod === 'bank' ? 'Bank Transfer' : `GPay (${accountLabel})`;
+    if (paymentMethod === "split" && splitDetails) {
+      const cAmt = Number(splitDetails.cashAmount || 0).toLocaleString('en-IN');
+      const oAmt = Number(splitDetails.onlineAmount || 0).toLocaleString('en-IN');
+      const oMethod = (splitDetails.onlineMethod || 'gpay').toUpperCase();
+      const oAcc = splitDetails.onlineMethod === 'gpay' 
+        ? ` (${splitDetails.gpayAccount === 'other' ? (splitDetails.otherAccount || 'Other A/C') : (splitDetails.gpayAccount || '').toUpperCase()})` 
+        : '';
+      methodStr = `Split (Cash: ₹${cAmt} + ${oMethod}${oAcc}: ₹${oAmt})`;
+    }
+    message += `💳 *Payment Method:* ${methodStr}\n`;
+    if (remarks) {
+      message += `📝 *Remarks:* ${remarks}\n`;
+    }
+    message += `\nThank you for your payment! 🎊\n`;
+    return message;
+  };
+
+  const getDisplayTime = (payment) => {
+    if (!payment) return '';
+    const formatTime = (d) => new Date(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+    if (payment.paymentDate) {
+      const d = new Date(payment.paymentDate);
+      if (d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0 || d.getUTCSeconds() !== 0) {
+        return formatTime(payment.paymentDate);
+      }
+    }
+    if (payment.createdAt || payment.addedDate) {
+      return formatTime(payment.createdAt || payment.addedDate);
+    }
+    return '';
   };
 
   // Get phone number based on type and selected member
@@ -291,7 +428,14 @@ function Payment({staffData, onSuccess, initialStudentId}) {
         if (response.data.success) {
           const filtered = (response.data.data || []).filter(
             p => p.formId === studentId || p.groupNo === studentId
-          ).sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate));
+          ).sort((a, b) => {
+            const dateA = new Date(a.paymentDate).toISOString().slice(0, 10);
+            const dateB = new Date(b.paymentDate).toISOString().slice(0, 10);
+            if (dateB !== dateA) return dateB.localeCompare(dateA);
+            const timeA = new Date(a.createdAt || a.addedDate || a.paymentDate).getTime();
+            const timeB = new Date(b.createdAt || b.addedDate || b.paymentDate).getTime();
+            return timeB - timeA;
+          });
           setStudentPayments(filtered);
           
           // Dynamically recalculate balance based on actual payments to fix any DB inconsistencies
@@ -324,9 +468,34 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!payingAmount || payingAmount <= 0) {
-      alert("Please enter a valid payment amount");
+    const isSplit = paymentMethod === "split";
+    const finalPayingAmount = isSplit
+      ? (parseFloat(splitCashAmount || 0) + parseFloat(splitOnlineAmount || 0))
+      : parseFloat(payingAmount || 0);
+
+    if (!finalPayingAmount || finalPayingAmount <= 0) {
+      alert(isSplit ? "Please enter valid Cash and Online amounts" : "Please enter a valid payment amount");
       return;
+    }
+
+    if (isSplit) {
+      if (!splitCashAmount || parseFloat(splitCashAmount) <= 0) {
+        alert("Please enter a valid Cash amount greater than 0");
+        return;
+      }
+      if (!splitOnlineAmount || parseFloat(splitOnlineAmount) <= 0) {
+        alert("Please enter a valid Online/GPay amount greater than 0");
+        return;
+      }
+      if (splitOnlineMethod === "gpay" && splitGpayAccount === "other" && !splitOtherAccount.trim()) {
+        alert("Please specify the account name for 'Other' payment");
+        return;
+      }
+    } else {
+      if (paymentMethod === "gpay" && gpayAccount === "other" && !otherAccount.trim()) {
+        alert("Please specify the account name for 'Other' payment");
+        return;
+      }
     }
 
     const discountVal = parseFloat(discount || 0);
@@ -335,13 +504,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
       return;
     }
 
-    if (parseFloat(payingAmount) + discountVal > balance) {
+    if (finalPayingAmount + discountVal > balance) {
       alert("Paying amount + discount cannot exceed the remaining balance");
-      return;
-    }
-
-    if (paymentMethod === "gpay" && gpayAccount === "other" && !otherAccount.trim()) {
-      alert("Please specify the account name for 'Other' payment");
       return;
     }
 
@@ -353,10 +517,19 @@ function Payment({staffData, onSuccess, initialStudentId}) {
       const paymentData = {
         id: formData?.formId || id,
         type: type,
-        paidAmount: parseFloat(payingAmount),
+        paidAmount: finalPayingAmount,
         paymentMethod: paymentMethod,
         gpayAccount: paymentMethod === "gpay" ? gpayAccount : "",
         otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? otherAccount.trim() : "",
+        ...(isSplit && {
+          splitDetails: {
+            cashAmount: parseFloat(splitCashAmount),
+            onlineAmount: parseFloat(splitOnlineAmount),
+            onlineMethod: splitOnlineMethod,
+            gpayAccount: splitOnlineMethod === "gpay" ? splitGpayAccount : "",
+            otherAccount: splitOnlineMethod === "gpay" && splitGpayAccount === "other" ? splitOtherAccount.trim() : "",
+          }
+        }),
         discount: discountVal,
         discountReason: discountReason,
         remarks: remarks,
@@ -371,7 +544,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
           internName: internName 
         }),
         staffemail: currentUser.email || staffData?.email || "",
-        staffname: currentUser.name || staffData?.name || ""
+        staffname: currentUser.name || staffData?.name || "",
+        paymentDate: studentPaymentDate,
       };
 
       console.log("Submitting payment:", paymentData);
@@ -379,7 +553,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
       
       if (response.status === 201) {
         // Update balance from backend response
-        const updatedBalance = response.data.registrationPaymentInfo?.balance ?? (balance - parseFloat(payingAmount) - discountVal);
+        const updatedBalance = response.data.registrationPaymentInfo?.balance ?? (balance - finalPayingAmount - discountVal);
         setBalance(Math.round(updatedBalance));
 
         // Send WhatsApp notification after successful payment
@@ -390,14 +564,23 @@ function Payment({staffData, onSuccess, initialStudentId}) {
         
         if (phoneNumber && phoneNumber.length >= 10) {
           const paymentDetails = {
-            paymentAmount: payingAmount,
+            paymentAmount: finalPayingAmount,
             institution: institution,
             category: category,
             name: recipientName,
             projectName: projectName,
             balanceRemaining: updatedBalance,
             paymentId: formData?.formId || id,
-            college: college
+            college: college,
+            paymentDate: studentPaymentDate,
+            paymentMethod: paymentMethod,
+            splitDetails: isSplit ? {
+              cashAmount: parseFloat(splitCashAmount),
+              onlineAmount: parseFloat(splitOnlineAmount),
+              onlineMethod: splitOnlineMethod,
+              gpayAccount: splitGpayAccount,
+              otherAccount: splitOtherAccount
+            } : null,
           };
           
           const whatsappMessage = constructWhatsAppMessage(paymentDetails);
@@ -408,14 +591,14 @@ function Payment({staffData, onSuccess, initialStudentId}) {
           if (whatsappOpened) {
             console.log("WhatsApp opened successfully with message");
             // Show success message with WhatsApp info
-            alert(`Payment of ₹${payingAmount} processed successfully!\n\nWhatsApp has been opened with the payment receipt. Please click send to deliver the message to ${recipientName}.`);
+            alert(`Payment of ₹${finalPayingAmount.toLocaleString('en-IN')} processed successfully!\n\nWhatsApp has been opened with the payment receipt. Please click send to deliver the message to ${recipientName}.`);
           } else {
             console.warn("Payment successful but WhatsApp failed to open");
-            alert(`Payment of ₹${payingAmount} processed successfully!\n\nNote: Could not open WhatsApp automatically.`);
+            alert(`Payment of ₹${finalPayingAmount.toLocaleString('en-IN')} processed successfully!\n\nNote: Could not open WhatsApp automatically.`);
           }
         } else {
           console.warn("No valid phone number found for WhatsApp");
-          alert(`Payment of ₹${payingAmount} processed successfully!\n\nNote: No phone number available for WhatsApp notification.`);
+          alert(`Payment of ₹${finalPayingAmount.toLocaleString('en-IN')} processed successfully!\n\nNote: No phone number available for WhatsApp notification.`);
         }
 
         // Clear the payment amount input after successful payment
@@ -434,6 +617,127 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     } catch (err) {
       console.error("Payment error:", err);
       alert(err.response?.data?.message || "Failed to process payment");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle Third-Party / Direct Income submission
+  const handleThirdPartySubmit = async (e) => {
+    e.preventDefault();
+
+    if (!tpPayerName.trim()) {
+      alert("Please enter the payer or organization name");
+      return;
+    }
+
+    const isTpSplit = tpPaymentMethod === "split";
+    const finalTpAmount = isTpSplit
+      ? (parseFloat(tpSplitCashAmount || 0) + parseFloat(tpSplitOnlineAmount || 0))
+      : parseFloat(tpAmount || 0);
+
+    if (!finalTpAmount || finalTpAmount <= 0) {
+      alert(isTpSplit ? "Please enter valid Cash and Online amounts" : "Please enter a valid amount greater than 0");
+      return;
+    }
+
+    if (isTpSplit) {
+      if (!tpSplitCashAmount || parseFloat(tpSplitCashAmount) <= 0) {
+        alert("Please enter a valid Cash amount greater than 0");
+        return;
+      }
+      if (!tpSplitOnlineAmount || parseFloat(tpSplitOnlineAmount) <= 0) {
+        alert("Please enter a valid Online/GPay amount greater than 0");
+        return;
+      }
+      if (tpSplitOnlineMethod === "gpay" && tpSplitGpayAccount === "other" && !tpSplitOtherAccount.trim()) {
+        alert("Please specify the account name for 'Other' payment");
+        return;
+      }
+    } else {
+      if (tpPaymentMethod === "gpay" && tpGpayAccount === "other" && !tpOtherAccount.trim()) {
+        alert("Please specify the account name for 'Other' payment");
+        return;
+      }
+    }
+
+    const cleanedPhone = tpPayerContact.replace(/\D/g, "");
+    if (cleanedPhone && cleanedPhone.length !== 10) {
+      alert("Please enter a valid 10-digit phone number (or leave it empty)");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const payload = {
+        category: "third_party",
+        payerName: tpPayerName.trim(),
+        memberName: tpPayerName.trim(),
+        memberEmail: cleanedPhone,
+        payerContact: cleanedPhone,
+        subCategory: tpSubCategory,
+        institution: tpInstitution,
+        paidAmount: finalTpAmount,
+        paymentMethod: tpPaymentMethod,
+        gpayAccount: tpPaymentMethod === "gpay" ? tpGpayAccount : "",
+        otherAccount: tpPaymentMethod === "gpay" && tpGpayAccount === "other" ? tpOtherAccount.trim() : "",
+        ...(isTpSplit && {
+          splitDetails: {
+            cashAmount: parseFloat(tpSplitCashAmount),
+            onlineAmount: parseFloat(tpSplitOnlineAmount),
+            onlineMethod: tpSplitOnlineMethod,
+            gpayAccount: tpSplitOnlineMethod === "gpay" ? tpSplitGpayAccount : "",
+            otherAccount: tpSplitOnlineMethod === "gpay" && tpSplitGpayAccount === "other" ? tpSplitOtherAccount.trim() : "",
+          }
+        }),
+        remarks: tpRemarks.trim(),
+        staffemail: currentUser?.email || staffData?.email || "",
+        staffname: currentUser?.name || staffData?.name || "",
+        paymentDate: tpTransactionDate,
+      };
+
+      const response = await api.post("/payment", payload);
+      if (response.status === 201) {
+        if (cleanedPhone && cleanedPhone.length === 10) {
+          const tpMsg = constructThirdPartyWhatsAppMessage({
+            payerName: tpPayerName.trim(),
+            subCategory: tpSubCategory,
+            amount: finalTpAmount,
+            institution: tpInstitution,
+            paymentMethod: tpPaymentMethod,
+            gpayAccount: tpGpayAccount,
+            otherAccount: tpOtherAccount,
+            transactionDate: tpTransactionDate,
+            remarks: tpRemarks.trim(),
+            splitDetails: isTpSplit ? {
+              cashAmount: parseFloat(tpSplitCashAmount),
+              onlineAmount: parseFloat(tpSplitOnlineAmount),
+              onlineMethod: tpSplitOnlineMethod,
+              gpayAccount: tpSplitGpayAccount,
+              otherAccount: tpSplitOtherAccount
+            } : null,
+          });
+          const whatsappOpened = openWhatsAppWithMessage(cleanedPhone, tpMsg);
+          if (whatsappOpened) {
+            alert(`Income of ₹${finalTpAmount.toLocaleString('en-IN')} from ${tpPayerName} recorded successfully!\n\nWhatsApp has been opened with the payment receipt. Please click send to deliver to ${tpPayerName}.`);
+          } else {
+            alert(`Income of ₹${finalTpAmount.toLocaleString('en-IN')} from ${tpPayerName} recorded successfully!\n\nNote: Could not open WhatsApp automatically.`);
+          }
+        } else {
+          alert(`Income of ₹${finalTpAmount.toLocaleString('en-IN')} from ${tpPayerName} recorded successfully!`);
+        }
+        resetForm();
+        if (onSuccess) {
+          onSuccess();
+        }
+      } else {
+        alert(response.data?.message || "Failed to record income");
+      }
+    } catch (err) {
+      console.error("Third party income submission error:", err);
+      alert(err.response?.data?.message || "Failed to record income");
     } finally {
       setLoading(false);
     }
@@ -458,8 +762,547 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   }, [type, formData]);
 
   return (
-    <Form onSubmit={handleSubmit} className="p-3">
-      {/* ID Input Row */}
+    <Form onSubmit={entryMode === "third_party" ? handleThirdPartySubmit : handleSubmit} className="p-3">
+      {/* Entry Mode Switcher (Only when not opened directly for a specific student) */}
+      {!initialStudentId && (
+        <div className="d-flex p-1 mb-4 rounded bg-dark border border-secondary" style={{ maxWidth: '440px' }}>
+          <Button
+            type="button"
+            variant={entryMode === 'student' ? 'primary' : 'dark'}
+            size="sm"
+            className="flex-fill rounded text-nowrap py-2 fw-semibold"
+            onClick={() => {
+              setEntryMode('student');
+              setError('');
+            }}
+          >
+            <i className="bi bi-mortarboard me-1.5"></i>
+            Student / Client Payment
+          </Button>
+          <Button
+            type="button"
+            variant={entryMode === 'third_party' ? 'primary' : 'dark'}
+            size="sm"
+            className="flex-fill rounded text-nowrap py-2 fw-semibold"
+            onClick={() => {
+              setEntryMode('third_party');
+              setError('');
+            }}
+          >
+            <i className="bi bi-building me-1.5"></i>
+            Third-Party / Direct Income
+          </Button>
+        </div>
+      )}
+
+      {/* THIRD-PARTY / DIRECT INCOME FORM */}
+      {entryMode === "third_party" && (
+        <div className="third-party-form">
+          <div className="p-3 mb-3 rounded border border-secondary" style={{ background: "rgba(255,255,255,0.03)" }}>
+            <h6 className="text-info fw-bold mb-3" style={{ fontSize: "0.85rem", letterSpacing: "0.5px" }}>
+              <i className="bi bi-building me-2"></i>Third-Party / Direct Income Details
+            </h6>
+
+            <Row className="g-3">
+              {/* Payer / Organization Name */}
+              <Col xs={12} md={7}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Payer / Organization Name <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="e.g. MES College, Tech Corp, Sponsor Name"
+                    value={tpPayerName}
+                    onChange={(e) => setTpPayerName(e.target.value)}
+                    disabled={loading}
+                    required
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Contact Phone Number */}
+              <Col xs={12} md={5}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Contact Phone Number <small className="text-muted fw-normal">(Optional)</small>
+                  </Form.Label>
+                  <Form.Control
+                    type="tel"
+                    placeholder="10-digit phone number"
+                    maxLength={10}
+                    value={tpPayerContact}
+                    onChange={(e) => {
+                      const numericVal = e.target.value.replace(/\D/g, "").slice(0, 10);
+                      setTpPayerContact(numericVal);
+                    }}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  />
+                  {tpPayerContact && tpPayerContact.length > 0 && tpPayerContact.length < 10 && (
+                    <Form.Text className="text-warning small d-block mt-1" style={{ fontSize: "0.72rem" }}>
+                      <i className="bi bi-exclamation-circle me-1"></i>
+                      {10 - tpPayerContact.length} digits remaining (must be 10 digits)
+                    </Form.Text>
+                  )}
+                  {tpPayerContact && tpPayerContact.length === 10 && (
+                    <Form.Text className="text-success small d-block mt-1" style={{ fontSize: "0.72rem" }}>
+                      <i className="bi bi-check-circle me-1"></i>Valid 10-digit phone number
+                    </Form.Text>
+                  )}
+                </Form.Group>
+              </Col>
+
+              {/* Income Source / SubCategory */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Income Category / Source
+                  </Form.Label>
+                  <Form.Select
+                    value={tpSubCategory}
+                    onChange={(e) => setTpSubCategory(e.target.value)}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  >
+                    <option value="Workshop / Seminar">Workshop / Seminar</option>
+                    <option value="Consultancy / Tech Service">Consultancy / Tech Service</option>
+                    <option value="Sponsorship">Sponsorship</option>
+                    <option value="Direct Client Service">Direct Client Service</option>
+                    <option value="Miscellaneous Income">Miscellaneous Income</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              {/* Institution */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Institution <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Select
+                    value={tpInstitution}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setTpInstitution(val);
+                      setTpGpayAccount(val === "nexus" ? "nsib" : "tsib");
+                    }}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  >
+                    <option value="trycode">Trycode</option>
+                    <option value="nexus">Nexus</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              {/* Amount Received */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Amount Received (₹) <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    type="number"
+                    placeholder="0"
+                    min="1"
+                    value={tpPaymentMethod === "split" 
+                      ? ((parseFloat(tpSplitCashAmount || 0) + parseFloat(tpSplitOnlineAmount || 0)) || "")
+                      : tpAmount}
+                    onChange={(e) => setTpAmount(e.target.value)}
+                    disabled={loading || tpPaymentMethod === "split"}
+                    required={tpPaymentMethod !== "split"}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                      fontSize: "1.1rem",
+                      fontWeight: "bold",
+                    }}
+                  />
+                  {tpPaymentMethod === "split" && (
+                    <Form.Text className="text-info small" style={{ fontSize: "0.72rem" }}>
+                      <i className="bi bi-info-circle me-1"></i>Auto-calculated from Split Breakdown below
+                    </Form.Text>
+                  )}
+                </Form.Group>
+              </Col>
+
+              {/* Transaction Date */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    <i className="bi bi-calendar-event me-1 text-info"></i>Transaction Date <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={tpTransactionDate}
+                    max={new Date().toISOString().split('T')[0]}
+                    onChange={(e) => setTpTransactionDate(e.target.value)}
+                    disabled={loading}
+                    required
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                      padding: "8px 12px"
+                    }}
+                  />
+                  <Form.Text className="text-muted small" style={{ fontSize: "0.7rem" }}>
+                    Actual date when income was received
+                  </Form.Text>
+                </Form.Group>
+              </Col>
+
+              {/* Transaction Adding Date (System Entry Date) */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    <i className="bi bi-clock-history me-1 text-warning"></i>Transaction Adding Date <small className="text-muted fw-normal">(Auto Recorded)</small>
+                  </Form.Label>
+                  <div
+                    className="d-flex align-items-center justify-content-between px-3"
+                    style={{
+                      background: "rgba(255, 255, 255, 0.05)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                      height: "42px",
+                      fontSize: "0.85rem"
+                    }}
+                  >
+                    <span>{new Date().toLocaleDateString('en-GB')}</span>
+                    <Badge bg="secondary" style={{ fontSize: '0.65rem' }}>System Today</Badge>
+                  </div>
+                  <Form.Text className="text-muted small" style={{ fontSize: "0.7rem" }}>
+                    Current date & time when record is entered into system
+                  </Form.Text>
+                </Form.Group>
+              </Col>
+
+              {/* Payment Method */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Payment Method <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Select
+                    value={tpPaymentMethod}
+                    onChange={(e) => setTpPaymentMethod(e.target.value)}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="gpay">GPay / Online</option>
+                    <option value="bank">Bank Transfer</option>
+                    <option value="split">Split (Cash + Online / GPay)</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              {/* GPay Account conditional for single payment */}
+              {tpPaymentMethod === "gpay" && (
+                <Col xs={12} sm={6}>
+                  <Form.Group>
+                    <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                      GPay Account <span className="text-danger">*</span>
+                    </Form.Label>
+                    <Form.Select
+                      value={tpGpayAccount}
+                      onChange={(e) => setTpGpayAccount(e.target.value)}
+                      disabled={loading}
+                      style={{
+                        background: "var(--input-bg)",
+                        border: "1px solid var(--input-border)",
+                        color: "var(--text-primary)",
+                        borderRadius: "10px",
+                      }}
+                    >
+                      {tpInstitution === "nexus" ? (
+                        <>
+                          <option value="nsib">Nexus South Indian Bank (NSIB)</option>
+                          <option value="tsib">Trycode South Indian Bank (TSIB)</option>
+                          <option value="other">Other Account</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="tsib">Trycode South Indian Bank (TSIB)</option>
+                          <option value="nsib">Nexus South Indian Bank (NSIB)</option>
+                          <option value="other">Other Account</option>
+                        </>
+                      )}
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
+              )}
+
+              {/* Other Account Name for single GPay */}
+              {tpPaymentMethod === "gpay" && tpGpayAccount === "other" && (
+                <Col xs={12} sm={6}>
+                  <Form.Group>
+                    <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                      Specify Other Account <span className="text-danger">*</span>
+                    </Form.Label>
+                    <Form.Control
+                      type="text"
+                      placeholder="Enter account name"
+                      value={tpOtherAccount}
+                      onChange={(e) => setTpOtherAccount(e.target.value)}
+                      disabled={loading}
+                      required
+                      style={{
+                        background: "var(--input-bg)",
+                        border: "1px solid var(--input-border)",
+                        color: "var(--text-primary)",
+                        borderRadius: "10px",
+                      }}
+                    />
+                  </Form.Group>
+                </Col>
+              )}
+
+              {/* Third-Party Split Payment Breakdown */}
+              {tpPaymentMethod === "split" && (
+                <Col xs={12}>
+                  <div
+                    className="p-3 rounded-3 border"
+                    style={{
+                      background: "rgba(124, 58, 237, 0.06)",
+                      borderColor: "rgba(124, 58, 237, 0.3)"
+                    }}
+                  >
+                    <div className="d-flex align-items-center mb-2">
+                      <i className="bi bi-pie-chart-fill text-warning me-2 fs-6"></i>
+                      <strong className="text-warning small">Split Payment Breakdown</strong>
+                    </div>
+                    <Row className="g-3">
+                      <Col xs={12} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="small fw-bold" style={{ color: "var(--text-primary)" }}>
+                            Cash Amount (₹) <span className="text-danger">*</span>
+                          </Form.Label>
+                          <Form.Control
+                            type="number"
+                            placeholder="0"
+                            min="1"
+                            value={tpSplitCashAmount}
+                            onChange={(e) => setTpSplitCashAmount(e.target.value)}
+                            disabled={loading}
+                            required
+                            style={{
+                              background: "var(--input-bg)",
+                              border: "1px solid var(--input-border)",
+                              color: "var(--text-primary)",
+                              borderRadius: "10px",
+                              fontWeight: "bold"
+                            }}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col xs={12} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="small fw-bold" style={{ color: "var(--text-primary)" }}>
+                            Online / Digital Amount (₹) <span className="text-danger">*</span>
+                          </Form.Label>
+                          <Form.Control
+                            type="number"
+                            placeholder="0"
+                            min="1"
+                            value={tpSplitOnlineAmount}
+                            onChange={(e) => setTpSplitOnlineAmount(e.target.value)}
+                            disabled={loading}
+                            required
+                            style={{
+                              background: "var(--input-bg)",
+                              border: "1px solid var(--input-border)",
+                              color: "var(--text-primary)",
+                              borderRadius: "10px",
+                              fontWeight: "bold"
+                            }}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col xs={12} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="small fw-bold" style={{ color: "var(--text-primary)" }}>
+                            Online Payment Mode <span className="text-danger">*</span>
+                          </Form.Label>
+                          <Form.Select
+                            size="sm"
+                            value={tpSplitOnlineMethod}
+                            onChange={(e) => setTpSplitOnlineMethod(e.target.value)}
+                            disabled={loading}
+                            style={{
+                              background: "var(--input-bg)",
+                              border: "1px solid var(--input-border)",
+                              color: "var(--text-primary)",
+                              borderRadius: "10px"
+                            }}
+                          >
+                            <option value="gpay">GPay / UPI</option>
+                            <option value="bank">Bank Transfer</option>
+                          </Form.Select>
+                        </Form.Group>
+                      </Col>
+                      {tpSplitOnlineMethod === "gpay" && (
+                        <Col xs={12} sm={6}>
+                          <Form.Group>
+                            <Form.Label className="small fw-bold" style={{ color: "var(--text-primary)" }}>
+                              Receiving GPay Account <span className="text-danger">*</span>
+                            </Form.Label>
+                            <Form.Select
+                              size="sm"
+                              value={tpSplitGpayAccount}
+                              onChange={(e) => setTpSplitGpayAccount(e.target.value)}
+                              disabled={loading}
+                              style={{
+                                background: "var(--input-bg)",
+                                border: "1px solid var(--input-border)",
+                                color: "var(--text-primary)",
+                                borderRadius: "10px"
+                              }}
+                            >
+                              {tpInstitution === "nexus" ? (
+                                <>
+                                  <option value="nsib">Nexus South Indian Bank (NSIB)</option>
+                                  <option value="tsib">Trycode South Indian Bank (TSIB)</option>
+                                  <option value="other">Other Account</option>
+                                </>
+                              ) : (
+                                <>
+                                  <option value="tsib">Trycode South Indian Bank (TSIB)</option>
+                                  <option value="nsib">Nexus South Indian Bank (NSIB)</option>
+                                  <option value="other">Other Account</option>
+                                </>
+                              )}
+                            </Form.Select>
+                          </Form.Group>
+                        </Col>
+                      )}
+                      {tpSplitOnlineMethod === "gpay" && tpSplitGpayAccount === "other" && (
+                        <Col xs={12}>
+                          <Form.Group>
+                            <Form.Label className="small fw-bold" style={{ color: "var(--text-primary)" }}>
+                              Specify Other Account <span className="text-danger">*</span>
+                            </Form.Label>
+                            <Form.Control
+                              type="text"
+                              placeholder="Enter account name"
+                              value={tpSplitOtherAccount}
+                              onChange={(e) => setTpSplitOtherAccount(e.target.value)}
+                              disabled={loading}
+                              required
+                              style={{
+                                background: "var(--input-bg)",
+                                border: "1px solid var(--input-border)",
+                                color: "var(--text-primary)",
+                                borderRadius: "10px"
+                              }}
+                            />
+                          </Form.Group>
+                        </Col>
+                      )}
+                    </Row>
+                    <div className="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary">
+                      <span className="small text-muted">Total Combined Income:</span>
+                      <span className="fw-bold text-success fs-6">
+                        ₹{(parseFloat(tpSplitCashAmount || 0) + parseFloat(tpSplitOnlineAmount || 0)).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  </div>
+                </Col>
+              )}
+
+              {/* Remarks / Description */}
+              <Col xs={12}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Remarks / Description <small className="text-muted fw-normal">(Optional)</small>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    placeholder="e.g. Received for 2-day hands-on workshop session"
+                    value={tpRemarks}
+                    onChange={(e) => setTpRemarks(e.target.value)}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Third Party Action Buttons */}
+          <div className="d-flex gap-2 mb-2">
+            <Button
+              variant="primary"
+              type="submit"
+              className="buttons py-2 flex-grow-1"
+              disabled={loading || !tpPayerName.trim() || !tpAmount || parseFloat(tpAmount) <= 0}
+            >
+              {loading ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-2" />
+                  Recording Income...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-check-circle me-1.5"></i>
+                  Record Income
+                </>
+              )}
+            </Button>
+            <Button
+              variant="outline-secondary"
+              onClick={handleCancel}
+              disabled={loading}
+              className="py-2 px-4"
+              style={{ borderRadius: "12px" }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* STUDENT / CLIENT PAYMENT FLOW */}
+      {entryMode === "student" && (
+        <>
+          {/* ID Input Row */}
       {!initialStudentId && (
         <Row className="mb-4">
           <Col xs={12}>
@@ -692,9 +1535,9 @@ function Payment({staffData, onSuccess, initialStudentId}) {
             </Col>
           </Row>
 
-          {/* Payment Amount Input */}
-          <Row className="mb-4">
-            <Col xs={12}>
+          {/* Payment Amount and Dates Input */}
+          <Row className="mb-4 g-3">
+            <Col xs={12} md={4}>
               <Form.Group>
                 <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>Amount to Pay</Form.Label>
                 <InputGroup>
@@ -712,9 +1555,11 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   <Form.Control
                     type="number"
                     placeholder="Enter amount to pay"
-                    value={payingAmount}
+                    value={paymentMethod === "split" 
+                      ? ((parseFloat(splitCashAmount || 0) + parseFloat(splitOnlineAmount || 0)) || "")
+                      : payingAmount}
                     onChange={handleAmountChange}
-                    disabled={loading || balance === 0}
+                    disabled={loading || balance === 0 || paymentMethod === "split"}
                     min="1"
                     max={balance}
                     style={{
@@ -728,11 +1573,63 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                     }}
                   />
                 </InputGroup>
-                {balance === 0 && (
+                {paymentMethod === "split" ? (
+                  <Form.Text className="text-info small" style={{ fontSize: "0.72rem" }}>
+                    <i className="bi bi-info-circle me-1"></i>Auto-calculated from Split Breakdown below
+                  </Form.Text>
+                ) : (balance === 0 && (
                   <Form.Text className="text-success fw-bold">
                     Payment completed! No balance remaining.
                   </Form.Text>
-                )}
+                ))}
+              </Form.Group>
+            </Col>
+            <Col xs={12} sm={6} md={4}>
+              <Form.Group>
+                <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                  <i className="bi bi-calendar-event me-1 text-info"></i>Transaction Date
+                </Form.Label>
+                <Form.Control
+                  type="date"
+                  value={studentPaymentDate}
+                  max={new Date().toISOString().split('T')[0]}
+                  onChange={(e) => setStudentPaymentDate(e.target.value)}
+                  disabled={loading || balance === 0}
+                  style={{
+                    background: "var(--input-bg)",
+                    border: "1px solid var(--input-border)",
+                    color: "var(--text-primary)",
+                    borderRadius: "12px",
+                    padding: "9px 12px"
+                  }}
+                />
+                <Form.Text className="text-muted small" style={{ fontSize: "0.7rem" }}>
+                  Actual date payment was received
+                </Form.Text>
+              </Form.Group>
+            </Col>
+            <Col xs={12} sm={6} md={4}>
+              <Form.Group>
+                <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                  <i className="bi bi-clock-history me-1 text-warning"></i>Transaction Adding Date <small className="text-muted fw-normal">(Auto)</small>
+                </Form.Label>
+                <div
+                  className="d-flex align-items-center justify-content-between px-3"
+                  style={{
+                    background: "rgba(255, 255, 255, 0.05)",
+                    border: "1px solid var(--input-border)",
+                    color: "var(--text-primary)",
+                    borderRadius: "12px",
+                    height: "44px",
+                    fontSize: "0.85rem"
+                  }}
+                >
+                  <span>{new Date().toLocaleDateString('en-GB')}</span>
+                  <Badge bg="secondary" style={{ fontSize: '0.65rem' }}>System Today</Badge>
+                </div>
+                <Form.Text className="text-muted small" style={{ fontSize: "0.7rem" }}>
+                  System date recorded in database
+                </Form.Text>
               </Form.Group>
             </Col>
           </Row>
@@ -826,12 +1723,13 @@ function Payment({staffData, onSuccess, initialStudentId}) {
           <Row className="mb-4">
             <Col xs={12}>
               <Form.Label className="labels fw-semibold" style={{ color: "var(--text-primary)" }}>Payment Method</Form.Label>
-              <div className="d-flex gap-4 mb-2">
+              <div className="d-flex flex-wrap gap-3 mb-2">
                 <Form.Check
                   type="radio"
                   label="Cash"
                   name="paymentMethod"
                   value="cash"
+                  id="pm-cash"
                   checked={paymentMethod === "cash"}
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   disabled={loading}
@@ -842,10 +1740,33 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   label="GPay / UPI"
                   name="paymentMethod"
                   value="gpay"
+                  id="pm-gpay"
                   checked={paymentMethod === "gpay"}
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   disabled={loading}
                   style={{ color: "var(--text-primary)" }}
+                />
+                <Form.Check
+                  type="radio"
+                  label="Bank Transfer"
+                  name="paymentMethod"
+                  value="bank"
+                  id="pm-bank"
+                  checked={paymentMethod === "bank"}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  disabled={loading}
+                  style={{ color: "var(--text-primary)" }}
+                />
+                <Form.Check
+                  type="radio"
+                  label="🔀 Split (Cash + Online)"
+                  name="paymentMethod"
+                  value="split"
+                  id="pm-split"
+                  checked={paymentMethod === "split"}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  disabled={loading}
+                  style={{ color: "var(--text-primary)", fontWeight: "600" }}
                 />
               </div>
 
@@ -908,6 +1829,143 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   </small>
                 </div>
               )}
+
+              {/* Student Split Payment Breakdown Box */}
+              {paymentMethod === "split" && (
+                <div
+                  className="p-3 rounded-3 mt-2 border"
+                  style={{
+                    background: "rgba(13, 110, 253, 0.05)",
+                    borderColor: "rgba(13, 110, 253, 0.3)"
+                  }}
+                >
+                  <div className="d-flex align-items-center mb-2">
+                    <i className="bi bi-pie-chart-fill text-primary me-2 fs-6"></i>
+                    <span className="fw-bold small text-uppercase" style={{ letterSpacing: "0.5px", color: "var(--text-primary)" }}>
+                      Split Payment Breakdown
+                    </span>
+                    <Badge bg="primary" className="ms-auto" style={{ fontSize: "0.65rem" }}>Dual Mode</Badge>
+                  </div>
+                  <Row className="g-3">
+                    <Col xs={12} sm={6}>
+                      <Form.Group>
+                        <Form.Label className="small fw-bold mb-1" style={{ color: "var(--text-primary)" }}>
+                          Cash Portion (₹) <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="number"
+                          placeholder="e.g. 1500"
+                          value={splitCashAmount}
+                          onChange={(e) => setSplitCashAmount(e.target.value)}
+                          disabled={loading}
+                          min="1"
+                          style={{
+                            background: "var(--input-bg)",
+                            border: "1px solid var(--input-border)",
+                            color: "var(--text-primary)",
+                            borderRadius: "10px"
+                          }}
+                        />
+                      </Form.Group>
+                    </Col>
+                    <Col xs={12} sm={6}>
+                      <Form.Group>
+                        <Form.Label className="small fw-bold mb-1" style={{ color: "var(--text-primary)" }}>
+                          Online / Bank Portion (₹) <span className="text-danger">*</span>
+                        </Form.Label>
+                        <Form.Control
+                          type="number"
+                          placeholder="e.g. 500"
+                          value={splitOnlineAmount}
+                          onChange={(e) => setSplitOnlineAmount(e.target.value)}
+                          disabled={loading}
+                          min="1"
+                          style={{
+                            background: "var(--input-bg)",
+                            border: "1px solid var(--input-border)",
+                            color: "var(--text-primary)",
+                            borderRadius: "10px"
+                          }}
+                        />
+                      </Form.Group>
+                    </Col>
+                    <Col xs={12} sm={6}>
+                      <Form.Group>
+                        <Form.Label className="small fw-bold mb-1" style={{ color: "var(--text-primary)" }}>
+                          Online Payment Method
+                        </Form.Label>
+                        <Form.Select
+                          value={splitOnlineMethod}
+                          onChange={(e) => setSplitOnlineMethod(e.target.value)}
+                          disabled={loading}
+                          style={{
+                            background: "var(--input-bg)",
+                            border: "1px solid var(--input-border)",
+                            color: "var(--text-primary)",
+                            borderRadius: "10px"
+                          }}
+                        >
+                          <option value="gpay">GPay / UPI</option>
+                          <option value="bank">Bank Transfer / NEFT</option>
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
+                    {splitOnlineMethod === "gpay" && (
+                      <Col xs={12} sm={6}>
+                        <Form.Group>
+                          <Form.Label className="small fw-bold mb-1" style={{ color: "var(--text-primary)" }}>
+                            Receiving GPay Account
+                          </Form.Label>
+                          <Form.Select
+                            value={splitGpayAccount}
+                            onChange={(e) => setSplitGpayAccount(e.target.value)}
+                            disabled={loading}
+                            style={{
+                              background: "var(--input-bg)",
+                              border: "1px solid var(--input-border)",
+                              color: "var(--text-primary)",
+                              borderRadius: "10px"
+                            }}
+                          >
+                            <option value="nsib">NSIB (Nexus South Indian Bank)</option>
+                            <option value="tsib">TSIB (TryCode South Indian Bank)</option>
+                            <option value="other">Other Account (Specify)</option>
+                          </Form.Select>
+                        </Form.Group>
+                      </Col>
+                    )}
+                    {splitOnlineMethod === "gpay" && splitGpayAccount === "other" && (
+                      <Col xs={12}>
+                        <Form.Group>
+                          <Form.Label className="small fw-bold mb-1" style={{ color: "var(--text-primary)" }}>
+                            Other Account Name / Details <span className="text-danger">*</span>
+                          </Form.Label>
+                          <Form.Control
+                            type="text"
+                            placeholder="e.g., Federal Bank / Personal A/C"
+                            value={splitOtherAccount}
+                            onChange={(e) => setSplitOtherAccount(e.target.value)}
+                            disabled={loading}
+                            required
+                            style={{
+                              background: "var(--input-bg)",
+                              border: "1px solid var(--input-border)",
+                              color: "var(--text-primary)",
+                              borderRadius: "10px"
+                            }}
+                          />
+                        </Form.Group>
+                      </Col>
+                    )}
+                  </Row>
+                  <div className="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary">
+                    <span className="small text-muted">Total Calculated Amount:</span>
+                    <span className="fw-bold text-success fs-6">
+                      ₹{(parseFloat(splitCashAmount || 0) + parseFloat(splitOnlineAmount || 0)).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+              )}
             </Col>
           </Row>
 
@@ -947,11 +2005,18 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                             onClick={() => setSelectedInstallment(selectedInstallment?._id === pay._id ? null : pay)}
                           >
                             <td className="py-2" style={{ color: "var(--text-primary)", verticalAlign: "middle" }}>
-                              {new Date(pay.paymentDate).toLocaleDateString("en-IN", {
-                                day: "2-digit",
-                                month: "2-digit",
-                                year: "numeric"
-                              })}
+                              <div>
+                                {new Date(pay.paymentDate).toLocaleDateString("en-IN", {
+                                  day: "2-digit",
+                                  month: "2-digit",
+                                  year: "numeric"
+                                })}
+                              </div>
+                              {getDisplayTime(pay) && (
+                                <small className="text-muted d-block" style={{ fontSize: "0.68rem" }}>
+                                  {getDisplayTime(pay)}
+                                </small>
+                              )}
                             </td>
                             <td className="py-2 text-truncate" style={{ color: "var(--text-primary)", maxWidth: "120px", verticalAlign: "middle" }} title={pay.memberName}>
                               {pay.memberName || "N/A"}
@@ -1069,6 +2134,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
             </Alert>
           </Col>
         </Row>
+      )}
+        </>
       )}
     </Form>
   );
