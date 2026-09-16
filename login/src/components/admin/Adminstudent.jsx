@@ -1313,7 +1313,7 @@ const fetchData = async ()=>{
                     </Col>
                     <Col sm={6} md={4}>
                       <small className="text-light opacity-60 d-block">Project Domain / Category</small>
-                      <span className="fw-semibold text-white text-capitalize">{selectedStudentForDetails.pcategory || 'N/A'}</span>
+                      <span className="fw-semibold text-white text-uppercase">{selectedStudentForDetails.pcategory || 'N/A'}</span>
                     </Col>
                     <Col sm={6} md={4}>
                       <small className="text-light opacity-60 d-block">Leader Name</small>
@@ -1322,6 +1322,14 @@ const fetchData = async ()=>{
                     <Col sm={6} md={4}>
                       <small className="text-light opacity-60 d-block">Course Mode</small>
                       <span className="fw-semibold text-white text-uppercase">{selectedStudentForDetails.modeOfCourse || 'N/A'}</span>
+                    </Col>
+                    <Col sm={6} md={4}>
+                      <small className="text-light opacity-60 d-block">Expected Delivery Date</small>
+                      <span className="fw-semibold text-warning">
+                        {selectedStudentForDetails.expectedDeliveryDate 
+                          ? new Date(selectedStudentForDetails.expectedDeliveryDate).toLocaleDateString('en-GB')
+                          : 'Not Set'}
+                      </span>
                     </Col>
                     {selectedStudentForDetails.description && (
                       <Col xs={12} className="mt-2">

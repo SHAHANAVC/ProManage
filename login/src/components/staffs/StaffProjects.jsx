@@ -922,7 +922,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                 <Col sm={6} md={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Project Category / Domain</small>
-                    <span className="fw-bold text-white d-block text-capitalize" style={{ fontSize: '0.9rem' }}>
+                    <span className="fw-bold text-white d-block text-uppercase" style={{ fontSize: '0.9rem' }}>
                       <i className="bi bi-tags text-primary me-1.5"></i>
                       {selectedProjectForDetails.pcategory || selectedProjectForDetails.category || "N/A"}
                     </span>
@@ -964,6 +964,17 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     <span className="fw-bold text-white d-block text-truncate" style={{ fontSize: '0.9rem' }}>
                       <i className="bi bi-person-badge text-info me-1.5"></i>
                       {selectedProjectForDetails.leaderName || selectedProjectForDetails.groupMembers?.[0]?.name || selectedProjectForDetails.name || "N/A"}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-secondary d-block mb-1">Expected Delivery Date</small>
+                    <span className="fw-bold text-warning d-block" style={{ fontSize: '0.9rem' }}>
+                      <i className="bi bi-clock-history text-warning me-1.5"></i>
+                      {selectedProjectForDetails.expectedDeliveryDate 
+                        ? new Date(selectedProjectForDetails.expectedDeliveryDate).toLocaleDateString('en-GB')
+                        : "Not Set"}
                     </span>
                   </div>
                 </Col>

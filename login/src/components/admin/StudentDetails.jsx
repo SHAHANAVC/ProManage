@@ -197,6 +197,18 @@ const StudentDetails = () => {
                 </div>
               </Col>
             )}
+            <Col sm={6}>
+              <div className="border-bottom border-secondary pb-2">
+                <small className="text-light opacity-75">Expected Delivery Date</small>
+                <div className="fw-bold text-warning">
+                  {student.expectedDeliveryDate 
+                    ? (!isNaN(Date.parse(student.expectedDeliveryDate)) 
+                        ? new Date(student.expectedDeliveryDate).toLocaleDateString('en-GB') 
+                        : student.expectedDeliveryDate.slice(0, 10)) 
+                    : 'Not Set'}
+                </div>
+              </div>
+            </Col>
             {student.description && (
               <Col xs={12}>
                 <div className="border-bottom border-secondary pb-2">

@@ -34,6 +34,7 @@ export const createStudentSchema = z.object({
   semester: z.string().optional(),
   internshipOption: z.string().optional(),
   projectStatus: z.string().optional(),
+  expectedDeliveryDate: z.union([z.string(), z.date()]).optional(),
   groupMembers: z
     .array(
       z.object({

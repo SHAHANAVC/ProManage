@@ -28,6 +28,12 @@ export const formatStudentPayload = (data) => {
     formatted.dateOfJoining = new Date(formatted.dateOfJoining);
   }
 
+  if (formatted.expectedDeliveryDate === "" || formatted.expectedDeliveryDate === null || formatted.expectedDeliveryDate === undefined) {
+    delete formatted.expectedDeliveryDate;
+  } else if (typeof formatted.expectedDeliveryDate === "string" && formatted.expectedDeliveryDate.trim()) {
+    formatted.expectedDeliveryDate = new Date(formatted.expectedDeliveryDate);
+  }
+
   if (formatted.age === "" || formatted.age === null || formatted.age === undefined || isNaN(formatted.age)) {
     delete formatted.age;
   } else {

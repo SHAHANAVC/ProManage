@@ -144,6 +144,7 @@ const studentSchema = new Schema({
     additionalModules: String,
     groupMembers: [groupMemberSchema],
     isDelivered: { type: Boolean, default: false },
+    expectedDeliveryDate: { type: Date },
 
 
     // 🔹 Audit trail / history

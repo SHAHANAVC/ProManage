@@ -26,6 +26,7 @@ const Adminstudent = () => {
     technology: '',
     description: '',
     isDelivered: false,
+    expectedDeliveryDate: '',
     category: '',
     paymentStatus: ''
   });
@@ -39,6 +40,7 @@ const Adminstudent = () => {
       technology: student.category === 'project' ? (student.technology || '') : (student.course || ''),
       description: student.description || '',
       isDelivered: student.isDelivered || false,
+      expectedDeliveryDate: student.expectedDeliveryDate ? student.expectedDeliveryDate.split('T')[0] : '',
       category: student.category || '',
       paymentStatus: student.paymentStatus || ''
     });
@@ -53,6 +55,7 @@ const Adminstudent = () => {
         phone: editFormData.phone,
         description: editFormData.description,
         isDelivered: editFormData.isDelivered,
+        expectedDeliveryDate: editFormData.expectedDeliveryDate || null,
         ...(editFormData.isDelivered && { projectStatus: 'completed' })
       };
       if (editFormData.projectName) payload.projectName = editFormData.projectName;
@@ -224,7 +227,10 @@ const Adminstudent = () => {
     const matchesPcategory =
       pcategoryFilter === 'all' ||
       enrollmentFilter !== 'project' ||
-      (student.pcategory && student.pcategory.toLowerCase() === pcategoryFilter.toLowerCase());
+      (student.pcategory && (
+        student.pcategory.toLowerCase() === pcategoryFilter.toLowerCase() ||
+        (pcategoryFilter === 'ec+cs' && student.pcategory.toLowerCase() === 'cs+ec')
+      ));
 
     const pct = student.completionPercentage || 0;
     const matchesProgress =
@@ -814,6 +820,14 @@ const Adminstudent = () => {
                 >
                   ⚡ EC ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'ec').length})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setPcategoryFilter('ec+cs')}
+                  className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec+cs' ? 'btn-info text-dark fw-bold' : 'text-white'}`}
+                  style={{ fontSize: '0.75rem', padding: '3px 10px', background: pcategoryFilter === 'ec+cs' ? undefined : 'rgba(255,255,255,0.08)' }}
+                >
+                  ⚡💻 EC+CS ({students.filter(s => s.category === 'project' && (s.pcategory?.toLowerCase() === 'ec+cs' || s.pcategory?.toLowerCase() === 'cs+ec')).length})
+                </button>
               </div>
             )}
 
@@ -1215,6 +1229,18 @@ const Adminstudent = () => {
               />
             </Form.Group>
 
+            {editFormData.category === 'project' && (
+              <Form.Group className="mb-3">
+                <Form.Label className="small text-secondary fw-semibold">Expected Delivery Date (Optional)</Form.Label>
+                <Form.Control
+                  type="date"
+                  value={editFormData.expectedDeliveryDate}
+                  onChange={(e) => setEditFormData({ ...editFormData, expectedDeliveryDate: e.target.value })}
+                  className="bg-secondary bg-opacity-25 text-white border-secondary"
+                />
+              </Form.Group>
+            )}
+
             {/* Delivered / Completed Toggle — all categories */}
             <Form.Group className="mb-2">
               {(() => {
@@ -1443,6 +1469,12 @@ const Adminstudent = () => {
                               <div className="fw-semibold">{student.leaderName}</div>
                             </Col>
                           )}
+                          <Col sm={6} md={4}>
+                            <small className="text-light opacity-75 d-block">Expected Delivery Date</small>
+                            <div className="fw-semibold text-warning">
+                              {student.expectedDeliveryDate ? new Date(student.expectedDeliveryDate).toLocaleDateString('en-GB') : 'Not Set'}
+                            </div>
+                          </Col>
                           {student.description && (
                             <Col xs={12}>
                               <small className="text-light opacity-75 d-block">Description</small>

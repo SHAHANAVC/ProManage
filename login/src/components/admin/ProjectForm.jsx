@@ -12,6 +12,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
     institution: student?.institution || '',
     college: student?.college || '',
     dateOfJoining: student?.dateOfJoining ? student.dateOfJoining.split("T")[0] : '',
+    expectedDeliveryDate: student?.expectedDeliveryDate ? student.expectedDeliveryDate.split("T")[0] : '',
     fees: student?.fees || '',
     technology: student?.technology || '',
     leaderName: student?.leaderName || '',
@@ -247,6 +248,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
         institution: '',
         college: '',
         dateOfJoining: '',
+        expectedDeliveryDate: '',
         leaderName: '',
         fees: '',
         technology: '',
@@ -488,6 +490,20 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
 
           <Col md={6}>
             <Form.Group>
+              <Form.Label>Expected Delivery Date <span className="text-secondary small">(Optional)</span></Form.Label>
+              <Form.Control
+                type="date"
+                name="expectedDeliveryDate"
+                value={formData.expectedDeliveryDate}
+                onChange={handleChange}
+                className="bg-dark text-white"
+                disabled={isLoading}
+              />
+            </Form.Group>
+          </Col>
+
+          <Col md={6}>
+            <Form.Group>
               <Form.Label>Fees *</Form.Label>
               <Form.Control
                 type="number"
@@ -599,6 +615,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
                 <option value="">Select Project Category</option>
                 <option value="cs">CS</option>
                 <option value="ec">EC</option>
+                <option value="ec+cs">EC+CS</option>
               </Form.Select>
               <Form.Control.Feedback type="invalid">
                 {errors.pcategory}
