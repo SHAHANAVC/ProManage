@@ -822,6 +822,14 @@ const Adminstudent = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setPcategoryFilter('ce')}
+                  className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ce' ? 'btn-info text-dark fw-bold' : 'text-white'}`}
+                  style={{ fontSize: '0.75rem', padding: '3px 10px', background: pcategoryFilter === 'ce' ? undefined : 'rgba(255,255,255,0.08)' }}
+                >
+                  🏗️ CE ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'ce').length})
+                </button>
+                <button
+                  type="button"
                   onClick={() => setPcategoryFilter('ec+cs')}
                   className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec+cs' ? 'btn-info text-dark fw-bold' : 'text-white'}`}
                   style={{ fontSize: '0.75rem', padding: '3px 10px', background: pcategoryFilter === 'ec+cs' ? undefined : 'rgba(255,255,255,0.08)' }}

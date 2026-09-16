@@ -79,6 +79,7 @@ const Adminstudent = ({ userData }) => {
   const [editingStudent, setEditingStudent] = useState(null);
   const [enrollmentFilter, setEnrollmentFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [pcategoryFilter, setPcategoryFilter] = useState('all');
 
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -129,12 +130,19 @@ const Adminstudent = ({ userData }) => {
       else if (typeFilter === 'Diploma') matchesType = student.internshipOption === 'Diploma';
     }
 
-    return matchesSearch && matchesType;
+    let matchesPcategory = true;
+    if (typeFilter === 'project' && pcategoryFilter !== 'all') {
+      const pcat = student.pcategory?.toLowerCase();
+      const target = pcategoryFilter.toLowerCase();
+      matchesPcategory = pcat === target || (target === 'ec+cs' && pcat === 'cs+ec');
+    }
+
+    return matchesSearch && matchesType && matchesPcategory;
   });
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, typeFilter, enrollmentFilter]);
+  }, [searchTerm, typeFilter, enrollmentFilter, pcategoryFilter]);
 
   const totalItems = filteredStudents.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
@@ -327,6 +335,7 @@ const fetchData = async ()=>{
               }}
             >
               {student.category}
+              {isProject && student.pcategory && ` • ${student.pcategory.toUpperCase()}`}
             </span>
           </div>
 
@@ -500,12 +509,19 @@ const fetchData = async ()=>{
           </div>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
-          <span 
-            className="fw-bold small text-uppercase"
-            style={{ color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
-          >
-            {student.category}
-          </span>
+          <div className="d-flex align-items-center gap-1">
+            <span 
+              className="fw-bold small text-uppercase"
+              style={{ color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
+            >
+              {student.category}
+            </span>
+            {student.category === 'project' && student.pcategory && (
+              <span className="badge bg-warning text-dark fw-bold" style={{ fontSize: '0.65rem' }}>
+                {student.pcategory.toUpperCase()}
+              </span>
+            )}
+          </div>
         </td>
         <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
           <span className="small text-light opacity-90">
@@ -713,7 +729,10 @@ const fetchData = async ()=>{
             ].map(({ key, label, icon }) => (
               <button
                 key={key}
-                onClick={() => setTypeFilter(key)}
+                onClick={() => {
+                  setTypeFilter(key);
+                  if (key !== 'project') setPcategoryFilter('all');
+                }}
                 className="d-flex align-items-center gap-1 border-0 flex-shrink-0"
                 style={{
                   padding: '5px 12px',
@@ -748,6 +767,61 @@ const fetchData = async ()=>{
           </div>
         </Col>
       </Row>
+
+      {/* Project Domain / Category Sub-Filter Bar (CS / EC / CE / EC+CS) */}
+      {typeFilter === 'project' && (
+        <div className="d-flex align-items-center gap-2 mb-3 pb-1 overflow-x-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          <small className="text-light opacity-75 fw-semibold me-1 d-flex align-items-center gap-1" style={{ fontSize: '0.78rem' }}>
+            <i className="bi bi-funnel text-warning"></i>
+            Domain:
+          </small>
+          <div 
+            className="d-flex align-items-center gap-1.5 p-1 rounded-pill border border-secondary border-opacity-50" 
+            style={{ background: 'rgba(30,30,40,0.85)' }}
+          >
+            <button
+              type="button"
+              onClick={() => setPcategoryFilter('all')}
+              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
+              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
+            >
+              All ({students.filter(s => s.category === 'project').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPcategoryFilter('cs')}
+              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'cs' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'cs' ? undefined : 'rgba(255,255,255,0.08)' }}
+            >
+              💻 CS ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'cs').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPcategoryFilter('ec')}
+              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'ec' ? undefined : 'rgba(255,255,255,0.08)' }}
+            >
+              ⚡ EC ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'ec').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPcategoryFilter('ce')}
+              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ce' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'ce' ? undefined : 'rgba(255,255,255,0.08)' }}
+            >
+              🏗️ CE ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'ce').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPcategoryFilter('ec+cs')}
+              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec+cs' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'ec+cs' ? undefined : 'rgba(255,255,255,0.08)' }}
+            >
+              ⚡💻 EC+CS ({students.filter(s => s.category === 'project' && (s.pcategory?.toLowerCase() === 'ec+cs' || s.pcategory?.toLowerCase() === 'cs+ec')).length})
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Students List - Mobile Card View */}
       <div className="d-block d-md-none">

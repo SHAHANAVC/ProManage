@@ -253,7 +253,7 @@ const handleLogout = async () => {
                     <i className="bi bi-person me-2"></i>
                     Profile
                   </Dropdown.Item>
-                  <Dropdown.Item
+                  {/* <Dropdown.Item
                     href="#"
                     onClick={(e) => {
                       e.preventDefault();
@@ -263,7 +263,7 @@ const handleLogout = async () => {
                   >
                     <i className="bi bi-gear me-2"></i>
                     Settings
-                  </Dropdown.Item>
+                  </Dropdown.Item> */}
                   <Dropdown.Divider />
                   <Dropdown.Item href="#logout" className="text-dark" onClick={handleLogout}>
                     <i className="bi bi-box-arrow-right me-2"></i>

@@ -615,6 +615,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
                 <option value="">Select Project Category</option>
                 <option value="cs">CS</option>
                 <option value="ec">EC</option>
+                <option value="ce">CE</option>
                 <option value="ec+cs">EC+CS</option>
               </Form.Select>
               <Form.Control.Feedback type="invalid">
