@@ -71,6 +71,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
     "Data Science",
     "AI and Data Science",
     "Cyber Security",
+    "AI and Machine Learning",
     "Computer Hardware Engineering",
     "Computer Applications",
     "Information Science",
