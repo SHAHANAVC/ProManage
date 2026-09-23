@@ -32,6 +32,7 @@ import ClientList from "../admin/ClientList";
 import CalendarView from "../CalendarView";
 import BirthdayGreeting from "../BirthdayGreeting";
 import ExpenseTracker from "../admin/ExpenseTracker";
+import IncomeExpenseManager from "../admin/IncomeExpenseManager";
 
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -47,8 +48,9 @@ const { auth, logout } = useAuth()
       case "staffs": return <ViewStaff/>
       case "students": return <SuperadminStudent/>
       case "ktuinternship": return <KTUInternshipList/>
-      case "payment": return <PaymentView staffData={userData}/>
-      case "expenses": return <ExpenseTracker userData={userData}/>
+      case "finance": return <IncomeExpenseManager userData={userData} initialTab="cashflow"/>
+      case "payment": return <IncomeExpenseManager userData={userData} initialTab="income"/>
+      case "expenses": return <IncomeExpenseManager userData={userData} initialTab="expenses"/>
       case "edit-logs": return <SuperadminEditLogs/>
       case "clients": return <ClientList/>
       case "calendar": return <CalendarView role={userData?.role} />
@@ -105,8 +107,7 @@ const handleLogout = async () => {
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
     { key: "clients", label: "Clients", icon: "building" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
-    { key: "payment", label: "Payment", icon: "credit-card" },
-    { key: "expenses", label: "Expenses", icon: "wallet2" },
+    { key: "finance", label: "Income & Expenses", icon: "wallet2" },
     { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "edit-logs", label: "Edit Logs", icon: "journal-text" },
     { key: "profile", label: "Profile", icon: "person" },

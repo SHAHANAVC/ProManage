@@ -55,7 +55,7 @@ export const calculateClientExpectedTotal = (clientRecord, asOfDate = new Date()
 };
 
 // Normalizes paymentDate to preserve exact current time when today is selected,
-// or retains local hours/minutes for backdated dates to ensure proper time-based sorting
+// or retains IST hours/minutes for backdated dates to ensure proper time-based sorting
 export const normalizePaymentDate = (rawDate) => {
   if (!rawDate) return new Date();
   if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
@@ -64,18 +64,24 @@ export const normalizePaymentDate = (rawDate) => {
     const trimmed = rawDate.trim();
     // Pure YYYY-MM-DD from <input type="date">
     if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      const [year, month, day] = trimmed.split("-").map(Number);
       const now = new Date();
-      // If user selected today's date in picker, use exact current timestamp!
-      if (
-        now.getFullYear() === year &&
-        now.getMonth() + 1 === month &&
-        now.getDate() === day
-      ) {
+      const istToday = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      // If user selected today's date in picker (IST), use exact current timestamp!
+      if (trimmed === istToday) {
         return now;
       }
-      // If backdated or different date, set local hours/minutes to current time of day so intra-day sequence is preserved
-      return new Date(year, month - 1, day, now.getHours(), now.getMinutes(), now.getSeconds());
+      // If backdated or different date, attach current IST time with +05:30 offset
+      try {
+        const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
+        const isoWithIST = `${trimmed}T${istTime}+05:30`;
+        const parsedWithIST = new Date(isoWithIST);
+        if (!isNaN(parsedWithIST.getTime())) {
+          return parsedWithIST;
+        }
+      } catch {
+        // Fallback below
+      }
+      return new Date(trimmed);
     }
   }
 
@@ -97,10 +103,10 @@ const preparePaymentDocs = ({
     const cashAmount = Number(splitDetails.cashAmount || 0);
     const onlineAmount = Number(splitDetails.onlineAmount || 0);
     const onlineMethod = splitDetails.onlineMethod || "gpay";
-    const onlineGpayAccount = onlineMethod === "gpay" 
+    const onlineGpayAccount = (onlineMethod === "gpay" || onlineMethod === "bank") 
       ? (splitDetails.gpayAccount || (inst === "nexus" ? "nsib" : "tsib")) 
       : "";
-    const onlineOtherAccount = onlineMethod === "gpay" && splitDetails.gpayAccount === "other" 
+    const onlineOtherAccount = (onlineMethod === "gpay" || onlineMethod === "bank") && splitDetails.gpayAccount === "other" 
       ? (splitDetails.otherAccount || "").trim() 
       : "";
     const splitGroupId = `SPLIT_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
@@ -139,8 +145,8 @@ const preparePaymentDocs = ({
       ...baseData,
       paidAmount: Number(paidAmount),
       paymentMethod,
-      gpayAccount: paymentMethod === "gpay" ? (gpayAccount || (inst === "nexus" ? "nsib" : "tsib")) : "",
-      otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? (otherAccount || "").trim() : "",
+      gpayAccount: (paymentMethod === "gpay" || paymentMethod === "bank") ? (gpayAccount || (inst === "nexus" ? "nsib" : "tsib")) : "",
+      otherAccount: (paymentMethod === "gpay" || paymentMethod === "bank") && gpayAccount === "other" ? (otherAccount || "").trim() : "",
       isSplit: false,
       splitGroupId: "",
     }

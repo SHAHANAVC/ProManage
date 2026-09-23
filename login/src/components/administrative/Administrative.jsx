@@ -24,6 +24,7 @@ import AssignedClients from "../staffs/AssignedClients";
 import CalendarView from "../CalendarView";
 import BirthdayGreeting from "../BirthdayGreeting";
 import ExpenseTracker from "../admin/ExpenseTracker";
+import IncomeExpenseManager from "../admin/IncomeExpenseManager";
 
 function Administrative() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -79,10 +80,12 @@ function Administrative() {
         return <Staffdash staffData={userData} onNavigate={handleNavigation} />;
       case "adminstudent": 
         return <Adminstudent userData={userData}/>;
+      case "finance":
+        return <IncomeExpenseManager userData={userData} initialTab="cashflow"/>;
       case "payment":
-        return <PaymentView staffData={userData}/>;
+        return <IncomeExpenseManager userData={userData} initialTab="income"/>;
       case "expenses":
-        return <ExpenseTracker userData={userData}/>;
+        return <IncomeExpenseManager userData={userData} initialTab="expenses"/>;
       case "ktuinternship":
         return <KTUInternshipList userData={userData}/>;
       case "tasks":
@@ -121,8 +124,7 @@ function Administrative() {
   const menuItems = [
     { key: "dashboard", label: "Dashboard", icon: "speedometer2" },
     { key: "adminstudent", label: "Student", icon: "people" },
-    { key: "payment", label: "Payment", icon: "credit-card" }, 
-    { key: "expenses", label: "Expenses", icon: "wallet2" },
+    { key: "finance", label: "Income & Expenses", icon: "wallet2" },
     { key: "ktuinternship", label: "Internships", icon: "mortarboard" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "clients", label: "Clients", icon: "building" },

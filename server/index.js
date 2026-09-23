@@ -26,11 +26,16 @@ import clientRoutes from "./routes/clientRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import certificateRoutes from "./routes/certificateRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
+import transferRoutes from "./routes/transferRoutes.js";
 
 // Middleware
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
+const isTest = process.env.NODE_ENV === "test";
 dotenv.config();
+if (isTest) {
+  process.env.NODE_ENV = "test";
+}
 
 if (process.env.NODE_ENV !== "test") {
   connectDB();
@@ -100,6 +105,7 @@ app.use("/api/calendar", calendarRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/certificates", certificateRoutes);
 app.use("/api/expenses", expenseRoutes);
+app.use("/api/transfers", transferRoutes);
 
 // Error Handling Middleware
 app.use(notFound);

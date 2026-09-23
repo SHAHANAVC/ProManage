@@ -148,6 +148,10 @@ function Admindash() {
   // Extract projects count
   const projectsData = data?.students?.byCategory?.find(c => c._id === "project");
   const totalProjects = projectsData?.count || 0;
+
+  // Extract academic internships count
+  const academicData = data?.students?.byCategory?.find(c => c._id === "academic internship" || c._id === "academic");
+  const totalAcademic = academicData?.count || 0;
   
   // Generate dynamic subtitle for all categories
   const studentSubtitle = (data?.students?.byCategory || [])
@@ -164,6 +168,15 @@ function Admindash() {
   // Calculate percentages
   const internshipPercent = totalStudents > 0 ? Math.round((totalInternships / totalStudents) * 100) : 0;
   const projectPercent = totalStudents > 0 ? Math.round((totalProjects / totalStudents) * 100) : 0;
+  const academicPercent = totalStudents > 0 ? Math.round((totalAcademic / totalStudents) * 100) : 0;
+
+  // Donut chart calculations
+  const donutCircumference = 345.58;
+  const internshipArc = (internshipPercent / 100) * donutCircumference;
+  const projectArc = (projectPercent / 100) * donutCircumference;
+  const academicArc = (academicPercent / 100) * donutCircumference;
+  const internshipAngle = (internshipPercent / 100) * 360;
+  const projectAngle = (projectPercent / 100) * 360;
 
   // Prepare Technology statistics
   const techStats = data?.technology || [];
@@ -604,17 +617,50 @@ function Admindash() {
                         stroke="rgba(255, 255, 255, 0.05)"
                         strokeWidth="16"
                       />
-                      <circle
-                        cx="70"
-                        cy="70"
-                        r="55"
-                        fill="transparent"
-                        stroke="#4f46e5"
-                        strokeWidth="16"
-                        strokeDasharray="345.5"
-                        strokeDashoffset={345.5 - (345.5 * internshipPercent) / 100}
-                        strokeLinecap="round"
-                      />
+                      {/* Internships - Blue */}
+                      {internshipPercent > 0 && (
+                        <circle
+                          cx="70"
+                          cy="70"
+                          r="55"
+                          fill="transparent"
+                          stroke="#4f46e5"
+                          strokeWidth="16"
+                          strokeDasharray={`${Math.max(0, internshipArc - (projectPercent > 0 || academicPercent > 0 ? 3 : 0))} ${donutCircumference}`}
+                          strokeDashoffset="0"
+                          strokeLinecap="round"
+                        />
+                      )}
+                      {/* Projects - Green */}
+                      {projectPercent > 0 && (
+                        <circle
+                          cx="70"
+                          cy="70"
+                          r="55"
+                          fill="transparent"
+                          stroke="#10b981"
+                          strokeWidth="16"
+                          strokeDasharray={`${Math.max(0, projectArc - (academicPercent > 0 || internshipPercent > 0 ? 3 : 0))} ${donutCircumference}`}
+                          strokeDashoffset="0"
+                          strokeLinecap="round"
+                          transform={`rotate(${internshipAngle} 70 70)`}
+                        />
+                      )}
+                      {/* Academic Internships - Info / Cyan */}
+                      {academicPercent > 0 && (
+                        <circle
+                          cx="70"
+                          cy="70"
+                          r="55"
+                          fill="transparent"
+                          stroke="#06b6d4"
+                          strokeWidth="16"
+                          strokeDasharray={`${Math.max(0, academicArc - (internshipPercent > 0 || projectPercent > 0 ? 3 : 0))} ${donutCircumference}`}
+                          strokeDashoffset="0"
+                          strokeLinecap="round"
+                          transform={`rotate(${internshipAngle + projectAngle} 70 70)`}
+                        />
+                      )}
                     </svg>
                     
                     <div className="w-100 mt-4">
@@ -634,9 +680,23 @@ function Admindash() {
                         </span>
                         <span className="fw-bold text-white">{totalProjects} ({projectPercent}%)</span>
                       </div>
-                      <div className="custom-progress-bar">
+                      <div className={`custom-progress-bar ${totalAcademic > 0 ? "mb-3" : ""}`}>
                         <div className="custom-progress-fill bg-success" style={{ width: `${projectPercent}%` }}></div>
                       </div>
+
+                      {totalAcademic > 0 && (
+                        <>
+                          <div className="d-flex justify-content-between align-items-center mb-2">
+                            <span className="text-light opacity-75">
+                              <i className="bi bi-circle-fill text-info me-2"></i> Academic Internships
+                            </span>
+                            <span className="fw-bold text-white">{totalAcademic} ({academicPercent}%)</span>
+                          </div>
+                          <div className="custom-progress-bar">
+                            <div className="custom-progress-fill bg-info" style={{ width: `${academicPercent}%` }}></div>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 ) : (

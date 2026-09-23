@@ -18,9 +18,15 @@ import {
   exportCashflowToPDF,
 } from "./expenseComponents/expenseUtils";
 
-const ExpenseTracker = ({ userData }) => {
+const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false }) => {
   // Main Sub-Tab state: 'expenses' or 'cashflow'
-  const [activeTab, setActiveTab] = useState("expenses");
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
 
   // ==========================================
   // 1. EXPENSES STATE
@@ -224,6 +230,23 @@ const ExpenseTracker = ({ userData }) => {
       fetchCashflow();
     }
   }, [activeTab, fetchExpenses, fetchStats, fetchCashflow]);
+
+  useEffect(() => {
+    const handleGlobalUpdate = () => {
+      if (activeTab === "cashflow") {
+        fetchCashflow();
+      } else {
+        fetchExpenses();
+        fetchStats();
+      }
+    };
+    window.addEventListener("payment-updated", handleGlobalUpdate);
+    window.addEventListener("cashflow-updated", handleGlobalUpdate);
+    return () => {
+      window.removeEventListener("payment-updated", handleGlobalUpdate);
+      window.removeEventListener("cashflow-updated", handleGlobalUpdate);
+    };
+  }, [activeTab, fetchCashflow, fetchExpenses, fetchStats]);
 
   // ==========================================
   // DATE PRESETS & FILTERS
@@ -494,95 +517,169 @@ const ExpenseTracker = ({ userData }) => {
   };
 
   return (
-    <Container fluid className="py-4 px-3 px-md-4">
-      {/* Header Section */}
-      <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-        <div>
-          <h2 className="fw-bold text-white mb-1 d-flex align-items-center gap-2">
-            <i className="bi bi-receipt text-primary"></i>
-            Operational Expense Tracker
-          </h2>
-          <p className="text-muted small mb-0">
-            Log and audit daily expenditures, institute operations, and review income vs expense
-            cash flows for TryCode & Nexus.
-          </p>
-        </div>
+    <Container fluid className={isEmbedded ? "px-1 py-1" : "py-4 px-3 px-md-4"}>
+      {isEmbedded ? (
+        /* Sleek Embedded Action Bar */
+        <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-3 pb-2 border-bottom border-secondary">
+          <div className="d-flex align-items-center gap-2">
+            {activeTab === "expenses" ? (
+              <span className="text-white fw-bold d-flex align-items-center gap-2 small">
+                <i className="bi bi-receipt text-danger"></i> Operational Expenditure Statement
+              </span>
+            ) : (
+              <span className="text-white fw-bold d-flex align-items-center gap-2 small">
+                <i className="bi bi-pie-chart text-info"></i> Financial Cash Flow Statement
+              </span>
+            )}
+          </div>
 
-        {/* Global Actions */}
-        <div className="d-flex flex-wrap gap-2">
-          {activeTab === "expenses" ? (
-            <>
-              <Button
-                variant="outline-success"
-                size="sm"
-                className="d-flex align-items-center gap-1"
-                onClick={() => exportExpensesToExcel(expenses)}
-              >
-                <i className="bi bi-file-earmark-excel"></i> Export Excel
-              </Button>
-              <Button
-                variant="outline-danger"
-                size="sm"
-                className="d-flex align-items-center gap-1"
-                onClick={() => exportExpensesToPDF(expenses, companyFilter)}
-              >
-                <i className="bi bi-file-earmark-pdf"></i> Export PDF
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                className="d-flex align-items-center gap-2 px-3 fw-semibold shadow-sm"
-                onClick={handleOpenAdd}
-              >
-                <i className="bi bi-plus-circle-fill"></i> Add Expense
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="outline-success"
-                size="sm"
-                className="d-flex align-items-center gap-1"
-                onClick={() => exportCashflowToExcel(cashflowTransactions)}
-              >
-                <i className="bi bi-file-earmark-excel"></i> Export Ledger
-              </Button>
-              <Button
-                variant="outline-danger"
-                size="sm"
-                className="d-flex align-items-center gap-1"
-                onClick={() => exportCashflowToPDF(cashflowTransactions, cashflowSummary)}
-              >
-                <i className="bi bi-file-earmark-pdf"></i> Statement PDF
-              </Button>
-            </>
-          )}
+          <div className="d-flex align-items-center gap-1.5 flex-wrap">
+            {activeTab === "expenses" ? (
+              <>
+                <Button
+                  variant="outline-success"
+                  size="sm"
+                  className="d-flex align-items-center gap-1 py-1 px-2.5"
+                  style={{ fontSize: "0.78rem" }}
+                  onClick={() => exportExpensesToExcel(expenses)}
+                >
+                  <i className="bi bi-file-earmark-excel"></i> Excel
+                </Button>
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  className="d-flex align-items-center gap-1 py-1 px-2.5"
+                  style={{ fontSize: "0.78rem" }}
+                  onClick={() => exportExpensesToPDF(expenses, companyFilter)}
+                >
+                  <i className="bi bi-file-earmark-pdf"></i> PDF
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="d-flex align-items-center gap-1.5 py-1 px-3 fw-semibold shadow-sm"
+                  style={{ fontSize: "0.82rem" }}
+                  onClick={handleOpenAdd}
+                >
+                  <i className="bi bi-plus-circle-fill"></i> Add Expense
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outline-success"
+                  size="sm"
+                  className="d-flex align-items-center gap-1 py-1 px-2.5"
+                  style={{ fontSize: "0.78rem" }}
+                  onClick={() => exportCashflowToExcel(cashflowTransactions)}
+                >
+                  <i className="bi bi-file-earmark-excel"></i> Export Ledger
+                </Button>
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  className="d-flex align-items-center gap-1 py-1 px-2.5"
+                  style={{ fontSize: "0.78rem" }}
+                  onClick={() => exportCashflowToPDF(cashflowTransactions, cashflowSummary)}
+                >
+                  <i className="bi bi-file-earmark-pdf"></i> Statement PDF
+                </Button>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        /* Standalone Header Section */
+        <>
+          <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+            <div>
+              <h2 className="fw-bold text-white mb-1 d-flex align-items-center gap-2">
+                <i className="bi bi-receipt text-primary"></i>
+                Operational Expense Tracker
+              </h2>
+              <p className="text-muted small mb-0">
+                Log and audit daily expenditures, institute operations, and review income vs expense
+                cash flows for TryCode & Nexus.
+              </p>
+            </div>
 
-      {/* Navigation Sub-Tabs */}
-      <Nav variant="pills" className="mb-4 gap-2 bg-dark p-1 rounded-3 border border-secondary" style={{ width: "fit-content" }}>
-        <Nav.Item>
-          <Nav.Link
-            active={activeTab === "expenses"}
-            onClick={() => setActiveTab("expenses")}
-            className="d-flex align-items-center gap-2 cursor-pointer py-2 px-3 fw-semibold"
-            style={{ cursor: "pointer" }}
-          >
-            <i className="bi bi-wallet2"></i> Operational Expenses
-          </Nav.Link>
-        </Nav.Item>
-        <Nav.Item>
-          <Nav.Link
-            active={activeTab === "cashflow"}
-            onClick={() => setActiveTab("cashflow")}
-            className="d-flex align-items-center gap-2 cursor-pointer py-2 px-3 fw-semibold"
-            style={{ cursor: "pointer" }}
-          >
-            <i className="bi bi-arrow-left-right"></i> Income vs Expense (Cash Flow)
-          </Nav.Link>
-        </Nav.Item>
-      </Nav>
+            {/* Global Actions */}
+            <div className="d-flex flex-wrap gap-2">
+              {activeTab === "expenses" ? (
+                <>
+                  <Button
+                    variant="outline-success"
+                    size="sm"
+                    className="d-flex align-items-center gap-1"
+                    onClick={() => exportExpensesToExcel(expenses)}
+                  >
+                    <i className="bi bi-file-earmark-excel"></i> Export Excel
+                  </Button>
+                  <Button
+                    variant="outline-danger"
+                    size="sm"
+                    className="d-flex align-items-center gap-1"
+                    onClick={() => exportExpensesToPDF(expenses, companyFilter)}
+                  >
+                    <i className="bi bi-file-earmark-pdf"></i> Export PDF
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="d-flex align-items-center gap-2 px-3 fw-semibold shadow-sm"
+                    onClick={handleOpenAdd}
+                  >
+                    <i className="bi bi-plus-circle-fill"></i> Add Expense
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="outline-success"
+                    size="sm"
+                    className="d-flex align-items-center gap-1"
+                    onClick={() => exportCashflowToExcel(cashflowTransactions)}
+                  >
+                    <i className="bi bi-file-earmark-excel"></i> Export Ledger
+                  </Button>
+                  <Button
+                    variant="outline-danger"
+                    size="sm"
+                    className="d-flex align-items-center gap-1"
+                    onClick={() => exportCashflowToPDF(cashflowTransactions, cashflowSummary)}
+                  >
+                    <i className="bi bi-file-earmark-pdf"></i> Statement PDF
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Navigation Sub-Tabs */}
+          <Nav variant="pills" className="mb-4 gap-2 bg-dark p-1 rounded-3 border border-secondary" style={{ width: "fit-content" }}>
+            <Nav.Item>
+              <Nav.Link
+                active={activeTab === "expenses"}
+                onClick={() => setActiveTab("expenses")}
+                className="d-flex align-items-center gap-2 cursor-pointer py-2 px-3 fw-semibold"
+                style={{ cursor: "pointer" }}
+              >
+                <i className="bi bi-wallet2"></i> Operational Expenses
+              </Nav.Link>
+            </Nav.Item>
+            <Nav.Item>
+              <Nav.Link
+                active={activeTab === "cashflow"}
+                onClick={() => setActiveTab("cashflow")}
+                className="d-flex align-items-center gap-2 cursor-pointer py-2 px-3 fw-semibold"
+                style={{ cursor: "pointer" }}
+              >
+                <i className="bi bi-arrow-left-right"></i> Income vs Expense (Cash Flow)
+              </Nav.Link>
+            </Nav.Item>
+          </Nav>
+        </>
+      )}
 
       {/* Notifications */}
       {successMessage && (
@@ -683,6 +780,7 @@ const ExpenseTracker = ({ userData }) => {
           cashflowPreset={cashflowPreset}
           applyCashflowPreset={applyCashflowPreset}
           resetCashflowFilters={resetCashflowFilters}
+          onRefreshCashflow={fetchCashflow}
         />
       )}
 

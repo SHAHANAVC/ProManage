@@ -49,5 +49,5 @@ export const queryExpenseSchema = z.object({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   search: z.string().optional(),
-  type: z.enum(["all", "income", "expense"]).optional(),
+  type: z.enum(["all", "income", "expense", "transfer"]).optional(),
 });

@@ -1,6 +1,7 @@
 import React from "react";
 import { Modal, Form, Row, Col, InputGroup, Button, Alert, Spinner } from "react-bootstrap";
 import { PRESET_CATEGORIES } from "./expenseUtils";
+import { useTheme } from "../../../context/ThemeContext";
 
 const ExpenseModal = ({
   showModal,
@@ -14,6 +15,9 @@ const ExpenseModal = ({
   handleCompanyChange,
   handlePaymentMethodChange,
 }) => {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+
   return (
     <Modal
       show={showModal}
@@ -22,8 +26,8 @@ const ExpenseModal = ({
       centered
       className="expense-modal"
     >
-      <Modal.Header closeButton closeVariant="white" className="border-secondary">
-        <Modal.Title className="fs-5 fw-bold text-white d-flex align-items-center gap-2">
+      <Modal.Header closeButton closeVariant={isLight ? undefined : "white"} className={isLight ? "border-bottom" : "border-secondary"}>
+        <Modal.Title className={`fs-5 fw-bold d-flex align-items-center gap-2 ${isLight ? "text-dark" : "text-white"}`}>
           <i
             className={`bi ${
               isEditing ? "bi-pencil-square text-primary" : "bi-plus-circle text-success"
@@ -54,7 +58,7 @@ const ExpenseModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, date: e.target.value })
                   }
-                  className="bg-dark text-white border-secondary"
+                  className={isLight ? "" : "bg-dark text-white border-secondary"}
                 />
               </Form.Group>
             </Col>
@@ -67,7 +71,7 @@ const ExpenseModal = ({
                   required
                   value={formData.company}
                   onChange={(e) => handleCompanyChange(e.target.value)}
-                  className="bg-dark text-white border-secondary"
+                  className={isLight ? "" : "bg-dark text-white border-secondary"}
                 >
                   <option value="trycode">TryCode</option>
                   <option value="nexus">Nexus</option>
@@ -84,7 +88,7 @@ const ExpenseModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, category: e.target.value })
                   }
-                  className="bg-dark text-white border-secondary"
+                  className={isLight ? "" : "bg-dark text-white border-secondary"}
                 >
                   {PRESET_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -109,7 +113,7 @@ const ExpenseModal = ({
                     onChange={(e) =>
                       setFormData({ ...formData, customCategory: e.target.value })
                     }
-                    className="bg-dark text-white border-secondary"
+                    className={isLight ? "" : "bg-dark text-white border-secondary"}
                   />
                 </Form.Group>
               </Col>
@@ -120,7 +124,7 @@ const ExpenseModal = ({
               <Form.Group>
                 <Form.Label className="small text-muted">Amount (₹) *</Form.Label>
                 <InputGroup>
-                  <InputGroup.Text className="bg-dark text-white border-secondary">
+                  <InputGroup.Text className={isLight ? "bg-light text-dark border-secondary border-opacity-25" : "bg-dark text-white border-secondary"}>
                     ₹
                   </InputGroup.Text>
                   <Form.Control
@@ -133,7 +137,7 @@ const ExpenseModal = ({
                     onChange={(e) =>
                       setFormData({ ...formData, amount: e.target.value })
                     }
-                    className="bg-dark text-white border-secondary"
+                    className={isLight ? "" : "bg-dark text-white border-secondary"}
                   />
                 </InputGroup>
               </Form.Group>
@@ -146,7 +150,7 @@ const ExpenseModal = ({
                 <Form.Select
                   value={formData.paymentMethod}
                   onChange={(e) => handlePaymentMethodChange(e.target.value)}
-                  className="bg-dark text-white border-secondary"
+                  className={isLight ? "" : "bg-dark text-white border-secondary"}
                 >
                   <option value="cash">Cash</option>
                   <option value="gpay">GPay / UPI</option>
@@ -166,7 +170,7 @@ const ExpenseModal = ({
                     onChange={(e) =>
                       setFormData({ ...formData, gpayAccount: e.target.value })
                     }
-                    className="bg-dark text-white border-secondary"
+                    className={isLight ? "" : "bg-dark text-white border-secondary"}
                     required
                   >
                     <option value="nsib">NSIB (Nexus SIB)</option>
@@ -192,7 +196,7 @@ const ExpenseModal = ({
                     onChange={(e) =>
                       setFormData({ ...formData, otherAccount: e.target.value })
                     }
-                    className="bg-dark text-white border-secondary"
+                    className={isLight ? "" : "bg-dark text-white border-secondary"}
                   />
                   <Form.Text className="text-muted" style={{ fontSize: "0.75rem" }}>
                     Mention which bank account or UPI handle the payment was debited from.
@@ -215,14 +219,14 @@ const ExpenseModal = ({
                   onChange={(e) =>
                     setFormData({ ...formData, remark: e.target.value })
                   }
-                  className="bg-dark text-white border-secondary"
+                  className={isLight ? "" : "bg-dark text-white border-secondary"}
                 />
               </Form.Group>
             </Col>
           </Row>
         </Modal.Body>
 
-        <Modal.Footer className="border-secondary">
+        <Modal.Footer className={isLight ? "border-top" : "border-secondary"}>
           <Button
             variant="outline-secondary"
             onClick={() => setShowModal(false)}

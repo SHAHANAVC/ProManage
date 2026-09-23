@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { Card, Table, Badge, Button, Spinner } from "react-bootstrap";
 import PaginationBar from "../../common/PaginationBar";
 import { formatINR } from "./expenseUtils";
+import { useTheme } from "../../../context/ThemeContext";
+import ExpenseDetailModal from "./ExpenseDetailModal";
 
 const ExpenseTable = ({
   expenses,
@@ -16,6 +18,11 @@ const ExpenseTable = ({
   handleOpenEdit,
   handleOpenDelete,
 }) => {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+  const [selectedExpenseForDetail, setSelectedExpenseForDetail] = useState(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+
   return (
     <>
       <Card className="bg-dark text-white border-secondary shadow-sm mb-3">
@@ -32,8 +39,8 @@ const ExpenseTable = ({
         </Card.Header>
         <Card.Body className="p-0">
           <div className="table-responsive">
-            <Table hover variant="dark" className="align-middle mb-0 text-nowrap">
-              <thead style={{ backgroundColor: "#1e293b" }}>
+            <Table hover variant={isLight ? undefined : "dark"} className="align-middle mb-0 text-nowrap">
+              <thead style={{ backgroundColor: isLight ? "#f1f5f9" : "#1e293b" }} className={isLight ? "" : "table-dark"}>
                 <tr>
                   <th className="py-3 ps-3">#</th>
                   <th className="py-3">Date</th>
@@ -66,7 +73,14 @@ const ExpenseTable = ({
                   expenses.map((exp, idx) => {
                     const isTrycode = exp.company?.toLowerCase() === "trycode";
                     return (
-                      <tr key={exp._id} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+                      <tr
+                        key={exp._id}
+                        style={{ borderBottom: "1px solid rgba(255,255,255,0.05)", cursor: "pointer" }}
+                        onClick={() => {
+                          setSelectedExpenseForDetail(exp);
+                          setShowDetailModal(true);
+                        }}
+                      >
                         <td className="ps-3 text-muted small">
                           {(currentPage - 1) * itemsPerPage + idx + 1}
                         </td>
@@ -96,7 +110,7 @@ const ExpenseTable = ({
                             </Badge>
                           </abbr>
                         </td>
-                        <td className="fw-bold text-white fs-6">
+                        <td className={`fw-bold fs-6 ${isLight ? "text-dark" : "text-white"}`}>
                           {formatINR(exp.amount)}
                         </td>
                         <td>
@@ -164,14 +178,17 @@ const ExpenseTable = ({
                           })}
                         </td>
                         {canModify && (
-                          <td className="text-end pe-3">
+                          <td className="text-end pe-3" onClick={(e) => e.stopPropagation()}>
                             <div className="d-inline-flex gap-1">
                               <Button
                                 variant="outline-primary"
                                 size="sm"
                                 className="py-0 px-2"
                                 title="Edit Expense"
-                                onClick={() => handleOpenEdit(exp)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenEdit(exp);
+                                }}
                               >
                                 <i className="bi bi-pencil-square"></i>
                               </Button>
@@ -180,7 +197,10 @@ const ExpenseTable = ({
                                 size="sm"
                                 className="py-0 px-2"
                                 title="Delete Expense"
-                                onClick={() => handleOpenDelete(exp)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenDelete(exp);
+                                }}
                               >
                                 <i className="bi bi-trash3"></i>
                               </Button>
@@ -207,6 +227,25 @@ const ExpenseTable = ({
         onItemsPerPageChange={(size) => {
           setItemsPerPage(size);
           setCurrentPage(1);
+        }}
+      />
+
+      {/* Expense Detail Modal */}
+      <ExpenseDetailModal
+        show={showDetailModal}
+        onHide={() => {
+          setShowDetailModal(false);
+          setSelectedExpenseForDetail(null);
+        }}
+        expense={selectedExpenseForDetail}
+        canModify={canModify}
+        onEdit={(exp) => {
+          setShowDetailModal(false);
+          handleOpenEdit(exp);
+        }}
+        onDelete={(exp) => {
+          setShowDetailModal(false);
+          handleOpenDelete(exp);
         }}
       />
     </>

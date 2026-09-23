@@ -28,6 +28,7 @@ import CalendarView from '../CalendarView';
 import NotificationDropdown from "../NotificationDropdown";
 import BirthdayGreeting from '../BirthdayGreeting';
 import ExpenseTracker from './ExpenseTracker';
+import IncomeExpenseManager from './IncomeExpenseManager';
 
 function Admin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -87,16 +88,18 @@ function Admin() {
         return <Adminstudent/>;
       case "staffs": 
         return <AdminStaff/>;
+      case "finance":
+        return <IncomeExpenseManager userData={userData} initialTab="cashflow" />;
       case "payment":
-        return <PaymentView staffData={userData}/>;
-      case "tasks": 
-        return <AdminTasks userData={userData}/>
-      case "mytasks":
-        return <ViewTasks userData={userData}/>
-      case "certificate":
-        return <CertificateGeneration/>
+        return <IncomeExpenseManager userData={userData} initialTab="income" />;
       case "expenses":
-        return <ExpenseTracker userData={userData} />;
+        return <IncomeExpenseManager userData={userData} initialTab="expenses" />;
+      case "tasks": 
+        return <AdminTasks userData={userData}/>;
+      case "mytasks":
+        return <ViewTasks userData={userData}/>;
+      case "certificate":
+        return <CertificateGeneration/>;
       case "ktuinternship":
         return <KTUInternshipList />;
       case "clients":
@@ -133,14 +136,13 @@ function Admin() {
     { key: "mytasks", label: "My Tasks", icon: "clipboard-check" },
     { key: "adminstudent", label: "Student", icon: "people" },
     { key: "staffs", label: "Staffs", icon: "people" },
-    { key: "payment", label: "Payment", icon: "credit-card" }, 
-    { key: "expenses", label: "Expenses", icon: "wallet2" },
+    { key: "finance", label: "Income & Expenses", icon: "wallet2" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
     { key: "clients", label: "Clients", icon: "building" },
     { key: "calendar", label: "Calendar", icon: "calendar3" },
-    { key: "settings", label: "Profile", icon: "person" },
     { key: "certificate", label: "Certificate", icon: "person" },
+    { key: "settings", label: "Profile", icon: "person" },
   ];
 
   return (

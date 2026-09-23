@@ -11,6 +11,7 @@ import api, { fetcher } from '../../api';
 import useSWR from 'swr';
 import Payment from './Payment';
 import PaginationBar from '../common/PaginationBar';
+import { useTheme } from '../../context/ThemeContext';
 
 const getStatusBadge = (status) => {
   const statusLower = (status || 'joined').toLowerCase();
@@ -61,6 +62,8 @@ const getStatusBadge = (status) => {
 };
 
 const Adminstudent = ({ userData }) => {
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   const { data: studentsData, mutate: mutateStudents } = useSWR('/registrations', fetcher);
   const students = studentsData?.data || [];
   const [showForm, setShowForm] = useState(false);
@@ -278,12 +281,14 @@ const fetchData = async ()=>{
 
     return (
       <Card 
-        className="bg-dark text-white mb-2.5 border-secondary border-opacity-40 shadow-sm"
+        className={`${isLight ? "bg-white text-dark border-light-subtle shadow-sm" : "bg-dark text-white border-secondary border-opacity-40 shadow-sm"} mb-2.5`}
         style={{ 
           cursor: 'pointer',
           borderRadius: '12px',
           overflow: 'hidden',
-          backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.12)' : 'rgba(255, 255, 255, 0.04)'
+          backgroundColor: isCompleted 
+            ? (isLight ? 'rgba(25, 135, 84, 0.08)' : 'rgba(255, 255, 255, 0.04)') 
+            : (isLight ? '#ffffff' : 'rgba(255, 255, 255, 0.04)')
         }}
         onClick={() => handleViewDetails(student)}
       >
@@ -307,20 +312,20 @@ const fetchData = async ()=>{
                 <i className={`bi ${isProject ? 'bi-folder-fill' : isAcademic ? 'bi-journal-bookmark-fill' : 'bi-person-fill'}`}></i>
               </div>
               <div className="min-w-0 flex-grow-1" style={{ minWidth: 0 }}>
-                <h6 className="mb-0 fw-bold text-truncate text-capitalize text-white" style={{ fontSize: '0.85rem' }}>
+                <h6 className={`mb-0 fw-bold text-truncate text-capitalize ${isLight ? "text-dark" : "text-white"}`} style={{ fontSize: '0.85rem' }}>
                   {displayName || 'N/A'}
                 </h6>
                 {isProject && student.groupMembers?.[0]?.name && (
-                  <small className="text-light opacity-75 text-truncate d-block" style={{ fontSize: '0.7rem' }}>
-                    <span className="text-warning">Lead:</span> {student.groupMembers[0].name}
+                  <small className={`${isLight ? "text-muted" : "text-light opacity-75"} text-truncate d-block`} style={{ fontSize: '0.7rem' }}>
+                    <span className={isLight ? "text-warning fw-semibold" : "text-warning"}>Lead:</span> {student.groupMembers[0].name}
                   </small>
                 )}
                 {student.assignedStaff && student.assignedStaff.length > 0 && (
-                  <small className="text-info text-truncate d-block" style={{ fontSize: '0.7rem' }}>
+                  <small className={`${isLight ? "text-primary" : "text-info"} text-truncate d-block`} style={{ fontSize: '0.7rem' }}>
                     Assigned: {student.assignedStaff.map(s => s.staffName).join(', ')}
                   </small>
                 )}
-                <small className="text-light opacity-60 text-truncate d-block font-monospace" style={{ fontSize: '0.68rem' }}>
+                <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} text-truncate d-block font-monospace`} style={{ fontSize: '0.68rem' }}>
                   {student.formId || student.groupNo}
                 </small>
               </div>
@@ -330,8 +335,8 @@ const fetchData = async ()=>{
               style={{ 
                 fontSize: '0.62rem', 
                 backgroundColor: isProject ? 'rgba(245, 158, 11, 0.15)' : isAcademic ? 'rgba(16, 185, 129, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                color: isProject ? '#fbbf24' : isAcademic ? '#34d399' : '#60a5fa',
-                border: `1px solid ${isProject ? '#fbbf24' : isAcademic ? '#34d399' : '#60a5fa'}`
+                color: isProject ? '#d97706' : isAcademic ? '#059669' : '#2563eb',
+                border: `1px solid ${isProject ? '#d97706' : isAcademic ? '#059669' : '#2563eb'}`
               }}
             >
               {student.category}
@@ -340,46 +345,46 @@ const fetchData = async ()=>{
           </div>
 
           {/* Info Grid: Tech, College, Status, Progress */}
-          <div className="p-2 rounded-2 my-2 border border-secondary border-opacity-25" style={{ background: 'rgba(255, 255, 255, 0.02)' }}>
+          <div className={`p-2 rounded-2 my-2 border ${isLight ? "bg-light border-light-subtle" : "border-secondary border-opacity-25"}`} style={{ background: isLight ? 'rgba(0, 0, 0, 0.02)' : 'rgba(255, 255, 255, 0.02)' }}>
             <Row className="g-2">
               <Col xs={6} className="min-w-0">
-                <small className="text-light opacity-60 d-block" style={{ fontSize: '0.68rem' }}>
+                <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`} style={{ fontSize: '0.68rem' }}>
                   {isProject ? 'Technology' : 'Course'}
                 </small>
-                <div className="fw-semibold text-truncate text-capitalize text-white" style={{ fontSize: '0.78rem' }}>
+                <div className={`fw-semibold text-truncate text-capitalize ${isLight ? "text-dark" : "text-white"}`} style={{ fontSize: '0.78rem' }}>
                   {isProject ? (student.technology || 'N/A') : (student.course || 'N/A')}
                 </div>
               </Col>
               <Col xs={6} className="min-w-0">
-                <small className="text-light opacity-60 d-block" style={{ fontSize: '0.68rem' }}>College / Inst.</small>
-                <div className="text-truncate text-capitalize text-white opacity-90" style={{ fontSize: '0.78rem' }}>
+                <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`} style={{ fontSize: '0.68rem' }}>College / Inst.</small>
+                <div className={`text-truncate text-capitalize ${isLight ? "text-dark" : "text-white opacity-90"}`} style={{ fontSize: '0.78rem' }}>
                   {student.college || student.institution || student.qualification || 'N/A'}
                 </div>
               </Col>
               <Col xs={6} className="min-w-0">
-                <small className="text-light opacity-60 d-block mb-0.5" style={{ fontSize: '0.68rem' }}>Status</small>
+                <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-0.5`} style={{ fontSize: '0.68rem' }}>Status</small>
                 <div>{getStatusBadge(student.projectStatus)}</div>
               </Col>
               <Col xs={6} className="min-w-0">
-                <small className="text-light opacity-60 d-block" style={{ fontSize: '0.68rem' }}>Progress</small>
+                <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`} style={{ fontSize: '0.68rem' }}>Progress</small>
                 <div className="d-flex align-items-center gap-1.5 mt-0.5">
                   <ProgressBar 
                     now={student.completionPercentage || 0} 
                     variant={isCompleted ? "success" : "info"}
-                    style={{ height: '5px', flexGrow: 1, backgroundColor: 'rgba(255,255,255,0.1)' }}
+                    style={{ height: '5px', flexGrow: 1, backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)' }}
                   />
-                  <span className="fw-bold" style={{ fontSize: '0.72rem' }}>
+                  <span className={`fw-bold ${isLight ? "text-dark" : ""}`} style={{ fontSize: '0.72rem' }}>
                     {student.completionPercentage || 0}%
                   </span>
                 </div>
               </Col>
               {(isProject ? student.groupMembers?.[0]?.phone : student.phone) && (
-                <Col xs={12} className="min-w-0 pt-1 border-top border-secondary border-opacity-25">
+                <Col xs={12} className={`min-w-0 pt-1 border-top ${isLight ? "border-light-subtle" : "border-secondary border-opacity-25"}`}>
                   <div className="d-flex align-items-center justify-content-between small" style={{ fontSize: '0.72rem' }}>
-                    <span className="text-light opacity-60">Phone:</span>
+                    <span className={isLight ? "text-secondary" : "text-light opacity-60"}>Phone:</span>
                     <a 
                       href={`tel:${isProject ? student.groupMembers?.[0]?.phone : student.phone}`} 
-                      className="text-info text-decoration-none fw-semibold font-monospace"
+                      className={`${isLight ? "text-primary" : "text-info"} text-decoration-none fw-semibold font-monospace`}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <i className="bi bi-telephone-fill me-1"></i>
@@ -394,7 +399,7 @@ const fetchData = async ()=>{
           {/* Action Buttons */}
           <div className="d-flex gap-1.5 mt-2" onClick={(e) => e.stopPropagation()}>
             <Button
-              variant="outline-info"
+              variant={isLight ? "outline-primary" : "outline-info"}
               size="sm"
               onClick={() => handleViewDetails(student)}
               className="flex-fill d-flex align-items-center justify-content-center gap-1 py-1"
@@ -405,7 +410,7 @@ const fetchData = async ()=>{
             </Button>
             {userData?.role !== 'administrative' && (
               <Button
-                variant="outline-light"
+                variant={isLight ? "outline-secondary" : "outline-light"}
                 size="sm"
                 onClick={() => handleEdit(student)}
                 className="flex-fill d-flex align-items-center justify-content-center gap-1 py-1"
@@ -440,28 +445,30 @@ const fetchData = async ()=>{
         className="align-middle cursor-pointer"
         style={{ 
           cursor: 'pointer',
-          backgroundColor: isCompleted ? 'rgba(25, 135, 84, 0.15)' : 'rgba(255, 193, 7, 0.15)'
+          backgroundColor: isCompleted 
+            ? (isLight ? 'rgba(25, 135, 84, 0.08)' : 'rgba(25, 135, 84, 0.15)') 
+            : (isLight ? 'transparent' : 'rgba(255, 193, 7, 0.15)')
         }}
         onClick={() => handleViewDetails(student)}
       >
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-center">
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} className="text-center">
           <span className="badge bg-primary rounded-pill small">{index}</span>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-          <code className="small">{student.groupNo || student.formId}</code>
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
+          <code className={`small ${isLight ? "text-primary fw-semibold" : ""}`}>{student.groupNo || student.formId}</code>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)', maxWidth: '220px'}} onClick={() => handleViewDetails(student)}>
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)', maxWidth: '220px'}} onClick={() => handleViewDetails(student)}>
           <div className="d-flex align-items-center">
             <div className="min-w-0" style={{maxWidth: '200px'}}>
               <div 
-                className="fw-bold text-truncate small text-capitalize"
+                className={`fw-bold text-truncate small text-capitalize ${isLight ? 'text-dark' : 'text-white'}`}
                 title={student.category === 'internship' || student.category === 'academic internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
               >
                 {student.category === 'internship' || student.category === 'academic internship' ? (student.name || "N/A") : (student.projectName || "N/A")}
               </div>
               {student.category === 'project' && (
                 <small 
-                  className="text-light opacity-75 d-block text-truncate" 
+                  className={`${isLight ? 'text-muted' : 'text-light opacity-75'} d-block text-truncate`} 
                   style={{fontSize: '0.7rem'}}
                   title={`Lead: ${student.groupMembers?.[0]?.name || "N/A"}`}
                 >
@@ -470,7 +477,7 @@ const fetchData = async ()=>{
               )}
               {student.assignedStaff && student.assignedStaff.length > 0 && (
                 <small 
-                  className="text-info d-block text-truncate" 
+                  className={`${isLight ? 'text-primary' : 'text-info'} d-block text-truncate`} 
                   style={{fontSize: '0.7rem'}}
                   title={`Assigned: ${student.assignedStaff.map(s => s.staffName).join(', ')}`}
                 >
@@ -478,7 +485,7 @@ const fetchData = async ()=>{
                 </small>
               )}
               <small 
-                className="text-light opacity-75 d-none d-md-block text-truncate" 
+                className={`${isLight ? 'text-secondary' : 'text-light opacity-75'} d-none d-md-block text-truncate`} 
                 style={{fontSize: '0.7rem'}}
                 title={student.regNumber || ""}
               >
@@ -487,32 +494,32 @@ const fetchData = async ()=>{
             </div>
           </div>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
           <div 
-            className="text-truncate text-capitalize" 
+            className={`text-truncate text-capitalize ${isLight ? 'text-dark' : ''}`} 
             style={{maxWidth: '140px'}}
             title={student.college || student.qualification || ""}
           >
             {student.college || student.qualification}
           </div>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-          <span className="small text-uppercase">{student.modeOfCourse}</span>
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
+          <span className={`small text-uppercase ${isLight ? 'text-dark' : ''}`}>{student.modeOfCourse}</span>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}}>
           <div 
-            className="text-truncate small text-capitalize" 
+            className={`text-truncate small text-capitalize ${isLight ? 'text-dark' : ''}`} 
             style={{maxWidth: '130px'}}
             title={student.category === 'project' ? student.technology : student.course}
           >
             {student.category === 'project' ? student.technology : student.course}
           </div>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
           <div className="d-flex align-items-center gap-1">
             <span 
               className="fw-bold small text-uppercase"
-              style={{ color: student.category === 'project' ? '#ffc107' : '#3b82f6' }}
+              style={{ color: student.category === 'project' ? (isLight ? '#d97706' : '#ffc107') : '#3b82f6' }}
             >
               {student.category}
             </span>
@@ -523,65 +530,65 @@ const fetchData = async ()=>{
             )}
           </div>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
-          <span className="small text-light opacity-90">
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
+          <span className={`small ${isLight ? 'text-dark' : 'text-light opacity-90'}`}>
             {student.dateOfJoining ? new Date(student.dateOfJoining).toLocaleDateString('en-GB') : (student.createdAt ? new Date(student.createdAt).toLocaleDateString('en-GB') : 'N/A')}
           </span>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}}>
           {getStatusBadge(student.projectStatus)}
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
-          <span className="fw-semibold">
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}}>
+          <span className={`fw-semibold ${isLight ? 'text-dark' : ''}`}>
             {student.completionPercentage || 0}%
           </span>
         </td>
-        <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
-          <span className="small">
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
+          <span className={`small ${isLight ? 'text-dark' : ''}`}>
             {student.category === 'project' ? student.groupMembers?.[0]?.phone : student.phone}
           </span>
         </td>
 
-      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
-        <div className="d-flex gap-1 flex-nowrap">
-          <Button
-            variant="outline-info"
-            size="sm"
-            onClick={() => handleViewDetails(student)}
-            title="View Details"
-            className="d-flex align-items-center justify-content-center"
-            style={{width: '32px', height: '32px'}}
-          >
-            <i className="bi bi-eye"></i>
-          </Button>
-          {userData?.role !== 'administrative' && (
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
+          <div className="d-flex gap-1 flex-nowrap">
             <Button
-              variant="outline-light"
+              variant={isLight ? "outline-primary" : "outline-info"}
               size="sm"
-              onClick={() => handleEdit(student)}
-              title="Edit"
+              onClick={() => handleViewDetails(student)}
+              title="View Details"
               className="d-flex align-items-center justify-content-center"
               style={{width: '32px', height: '32px'}}
             >
-              <i className="bi bi-pencil"></i>
+              <i className="bi bi-eye"></i>
             </Button>
-          )}
-          <Button
-            variant="outline-success"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleMakePayment(student);
-            }}
-            title="Make a Payment"
-            className="d-flex align-items-center justify-content-center"
-            style={{width: '32px', height: '32px'}}
-          >
-            <i className="bi bi-credit-card"></i>
-          </Button>
-        </div>
-      </td>
-    </tr>
+            {userData?.role !== 'administrative' && (
+              <Button
+                variant={isLight ? "outline-secondary" : "outline-light"}
+                size="sm"
+                onClick={() => handleEdit(student)}
+                title="Edit Student"
+                className="d-flex align-items-center justify-content-center"
+                style={{width: '32px', height: '32px'}}
+              >
+                <i className="bi bi-pencil"></i>
+              </Button>
+            )}
+            <Button
+              variant="outline-success"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleMakePayment(student);
+              }}
+              title="Make a Payment"
+              className="d-flex align-items-center justify-content-center"
+              style={{width: '32px', height: '32px'}}
+            >
+              <i className="bi bi-credit-card"></i>
+            </Button>
+          </div>
+        </td>
+      </tr>
     );
   };
 
@@ -872,21 +879,21 @@ const fetchData = async ()=>{
                   </div>
                 ) : (
                   <div className="table-responsive">
-                    <Table hover variant="dark" className="mb-0" style={{border: 'none', fontSize: '0.875rem'}}>
-                      <thead style={{position: 'sticky', top: 0, zIndex: 1}} className="table-dark">
+                    <Table hover variant={isLight ? undefined : "dark"} className={`mb-0 ${isLight ? "table-light" : ""}`} style={{border: 'none', fontSize: '0.875rem'}}>
+                      <thead style={{position: 'sticky', top: 0, zIndex: 1}} className={isLight ? "table-light" : "table-dark"}>
                         <tr>
-                          <th className="border-secondary py-2 small text-center" style={{width: '50px'}}>#</th>
-                          <th className="border-secondary py-2 small d-none d-lg-table-cell">Form ID</th>
-                          <th className="border-secondary py-2 small">Name</th>
-                          <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
-                          <th className="border-secondary py-2 small d-none d-xl-table-cell">Mode</th>
-                          <th className="border-secondary py-2 small">Technology</th>
-                          <th className="border-secondary py-2 small d-none d-sm-table-cell">Type</th>
-                          <th className="border-secondary py-2 small d-none d-sm-table-cell">Joining Date</th>
-                          <th className="border-secondary py-2 small d-none d-sm-table-cell">Status</th>
-                          <th className="border-secondary py-2 small">Progress</th>
-                          <th className="border-secondary py-2 small d-none d-lg-table-cell">Phone</th>
-                          <th className="border-secondary py-2 small" style={{width: '100px'}}>Actions</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small text-center`} style={{width: '50px'}}>#</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-lg-table-cell`}>Form ID</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small`}>Name</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-lg-table-cell`}>College</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-xl-table-cell`}>Mode</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small`}>Technology</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-sm-table-cell`}>Type</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-sm-table-cell`}>Joining Date</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-sm-table-cell`}>Status</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small`}>Progress</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-lg-table-cell`}>Phone</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small`} style={{width: '100px'}}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -937,53 +944,53 @@ const fetchData = async ()=>{
         show={showTypeModal} 
         onHide={() => setShowTypeModal(false)}
         centered
-        contentClassName="bg-dark"
+        contentClassName={isLight ? "bg-white text-dark border-0 shadow-lg" : "bg-dark"}
         size="md"
       >
-        <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary py-2">
+        <Modal.Header closeButton closeVariant={isLight ? undefined : "white"} className={`${isLight ? "bg-white text-dark border-bottom border-light-subtle" : "bg-dark text-white border-secondary"} py-2`}>
           <Modal.Title className="fs-6">
             <i className="bi bi-person-plus me-2"></i>
             Select Enrollment Type
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body className="bg-dark text-white text-center py-3">
+        <Modal.Body className={`${isLight ? "bg-white text-dark" : "bg-dark text-white"} text-center py-3`}>
           <div className="row g-2">
             <div className="col-md-4 col-12">
               <div 
-                className="card bg-dark border-warning h-100 cursor-pointer"
+                className={`card ${isLight ? "bg-light border-warning shadow-sm" : "bg-dark border-warning"} h-100 cursor-pointer`}
                 style={{ cursor: 'pointer' }}
                 onClick={() => handleTypeSelect('project')}
               >
                 <div className="card-body text-center py-3">
                   <i className="bi bi-folder text-warning fs-2"></i>
-                  <h6 className="mt-2 mb-1">Project</h6>
-                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Register for project work</p>
+                  <h6 className={`mt-2 mb-1 ${isLight ? "text-dark" : ""}`}>Project</h6>
+                  <p className={`${isLight ? "text-muted" : "text-light opacity-75"} mb-0 small`} style={{ fontSize: '0.75rem' }}>Register for project work</p>
                 </div>
               </div>
             </div>
             <div className="col-md-4 col-12">
               <div 
-                className="card bg-dark border-info h-100 cursor-pointer"
+                className={`card ${isLight ? "bg-light border-info shadow-sm" : "bg-dark border-info"} h-100 cursor-pointer`}
                 style={{ cursor: 'pointer' }}
                 onClick={() => handleTypeSelect('internship')}
               >
                 <div className="card-body text-center py-3">
                   <i className="bi bi-briefcase text-info fs-2"></i>
-                  <h6 className="mt-2 mb-1">Internship</h6>
-                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Register for internship</p>
+                  <h6 className={`mt-2 mb-1 ${isLight ? "text-dark" : ""}`}>Internship</h6>
+                  <p className={`${isLight ? "text-muted" : "text-light opacity-75"} mb-0 small`} style={{ fontSize: '0.75rem' }}>Register for internship</p>
                 </div>
               </div>
             </div>
             <div className="col-md-4 col-12">
               <div 
-                className="card bg-dark border-success h-100 cursor-pointer"
+                className={`card ${isLight ? "bg-light border-success shadow-sm" : "bg-dark border-success"} h-100 cursor-pointer`}
                 style={{ cursor: 'pointer' }}
                 onClick={() => handleTypeSelect('academic internship')}
               >
                 <div className="card-body text-center py-3">
                   <i className="bi bi-journal-bookmark text-success fs-2"></i>
-                  <h6 className="mt-2 mb-1" style={{ fontSize: '0.85rem' }}>Academic Internship</h6>
-                  <p className="text-light opacity-75 mb-0 small" style={{ fontSize: '0.75rem' }}>Academic group/single internship</p>
+                  <h6 className={`mt-2 mb-1 ${isLight ? "text-dark" : ""}`} style={{ fontSize: '0.85rem' }}>Academic Internship</h6>
+                  <p className={`${isLight ? "text-muted" : "text-light opacity-75"} mb-0 small`} style={{ fontSize: '0.75rem' }}>Academic group/single internship</p>
                 </div>
               </div>
             </div>
@@ -1001,16 +1008,16 @@ const fetchData = async ()=>{
         }}
         size="lg"
         centered
-        contentClassName="bg-dark"
+        contentClassName={isLight ? "bg-white text-dark border-0 shadow-lg" : "bg-dark"}
         scrollable
       >
-        <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary py-2">
+        <Modal.Header closeButton closeVariant={isLight ? undefined : "white"} className={`${isLight ? "bg-white text-dark border-bottom border-light-subtle" : "bg-dark text-white border-secondary"} py-2`}>
           <Modal.Title className="fs-6">
             <i className="bi bi-person-plus me-2"></i>
             {editingStudent ? 'Edit Student' : `Add New ${selectedType === 'project' ? 'Project' : selectedType === 'academic internship' ? 'Academic Internship' : 'Internship'} Student`}
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body className="bg-dark text-white p-0" style={{maxHeight: '80vh'}}>
+        <Modal.Body className={`${isLight ? "bg-white text-dark" : "bg-dark text-white"} p-0`} style={{maxHeight: '80vh'}}>
           {selectedType === 'project' ? (
             <ProjectForm
               student={editingStudent}
@@ -1047,122 +1054,122 @@ const fetchData = async ()=>{
       </Modal>
 
 
-<Modal 
-  show={showStatusModal} 
-  onHide={() => setShowStatusModal(false)}
-  centered
-  contentClassName="bg-dark text-white"
->
-  <Modal.Header closeButton closeVariant="white" className="border-secondary py-2">
-    <Modal.Title className="fs-6">
-      <i className="bi bi-gear me-2"></i>
-      Update Details
-    </Modal.Title>
-  </Modal.Header>
-  <Modal.Body className="bg-dark text-white">
-    <Form>
-      <Form.Group className="mb-3">
-        <Form.Label>Status</Form.Label>
-        <Form.Select
-          className="bg-dark text-white border-secondary"
-          value={updateStatusData.projectStatus}
-          onChange={(e) => setUpdateStatusData({...updateStatusData, projectStatus: e.target.value})}
-        >
-          <option value="Joined">Joined</option>
-          <option value="ongoing">Ongoing</option>
-          <option value="completed">Completed</option>
-          <option value="dropped">Dropped</option>
-        </Form.Select>
-      </Form.Group>
+      <Modal 
+        show={showStatusModal} 
+        onHide={() => setShowStatusModal(false)}
+        centered
+        contentClassName={isLight ? "bg-white text-dark border-0 shadow-lg" : "bg-dark text-white"}
+      >
+        <Modal.Header closeButton closeVariant={isLight ? undefined : "white"} className={`${isLight ? "bg-white text-dark border-bottom border-light-subtle" : "border-secondary"} py-2`}>
+          <Modal.Title className="fs-6">
+            <i className="bi bi-gear me-2"></i>
+            Update Details
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className={`${isLight ? "bg-white text-dark" : "bg-dark text-white"}`}>
+          <Form>
+            <Form.Group className="mb-3">
+              <Form.Label>Status</Form.Label>
+              <Form.Select
+                className={isLight ? "bg-white text-dark border-light-subtle" : "bg-dark text-white border-secondary"}
+                value={updateStatusData.projectStatus}
+                onChange={(e) => setUpdateStatusData({...updateStatusData, projectStatus: e.target.value})}
+              >
+                <option value="Joined">Joined</option>
+                <option value="ongoing">Ongoing</option>
+                <option value="completed">Completed</option>
+                <option value="dropped">Dropped</option>
+              </Form.Select>
+            </Form.Group>
 
-      <Form.Group className="mb-3">
-        <Form.Label className="fw-semibold text-info">Payment Info (Read-Only)</Form.Label>
-        <div className="p-3 rounded border border-secondary" style={{ backgroundColor: 'rgba(255,255,255,0.05)' }}>
-          {selectedStudent?.category === 'project' ? (
-            <div>
-              <div className="mb-2 small border-bottom border-secondary pb-1 text-light opacity-75">
-                Group Member Breakdown:
-              </div>
-              {selectedStudent.groupMembers && selectedStudent.groupMembers.length > 0 ? (
-                selectedStudent.groupMembers.map((member, idx) => (
-                  <div key={idx} className="d-flex justify-content-between align-items-center mb-2 small">
-                    <span>{member.name || `Member ${idx + 1}`}</span>
-                    <strong className="text-success">₹{(member.paymentInfo?.totalPaid || 0).toLocaleString()}</strong>
+            <Form.Group className="mb-3">
+              <Form.Label className={`fw-semibold ${isLight ? "text-primary" : "text-info"}`}>Payment Info (Read-Only)</Form.Label>
+              <div className={`p-3 rounded border ${isLight ? "bg-light border-light-subtle" : "border-secondary"}`} style={{ backgroundColor: isLight ? '#f8fafc' : 'rgba(255,255,255,0.05)' }}>
+                {selectedStudent?.category === 'project' ? (
+                  <div>
+                    <div className={`mb-2 small border-bottom ${isLight ? "border-light-subtle text-secondary" : "border-secondary text-light opacity-75"} pb-1`}>
+                      Group Member Breakdown:
+                    </div>
+                    {selectedStudent.groupMembers && selectedStudent.groupMembers.length > 0 ? (
+                      selectedStudent.groupMembers.map((member, idx) => (
+                        <div key={idx} className="d-flex justify-content-between align-items-center mb-2 small">
+                          <span className={isLight ? "text-dark" : ""}>{member.name || `Member ${idx + 1}`}</span>
+                          <strong className="text-success">₹{(member.paymentInfo?.totalPaid || 0).toLocaleString()}</strong>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="small text-muted mb-2">No group members found</div>
+                    )}
+                    <div className={`d-flex justify-content-between align-items-center pt-2 border-top ${isLight ? "border-light-subtle" : "border-secondary"}`}>
+                      <span className="fw-bold">Total Group Paid:</span>
+                      <strong className="text-success fs-6">
+                        ₹{(selectedStudent.paymentInfo?.totalPaid || 0).toLocaleString()}
+                      </strong>
+                    </div>
                   </div>
-                ))
-              ) : (
-                <div className="small text-muted mb-2">No group members found</div>
-              )}
-              <div className="d-flex justify-content-between align-items-center pt-2 border-top border-secondary">
-                <span className="fw-bold">Total Group Paid:</span>
-                <strong className="text-success fs-6">
-                  ₹{(selectedStudent.paymentInfo?.totalPaid || 0).toLocaleString()}
-                </strong>
+                ) : (
+                  <div>
+                    <div className="d-flex justify-content-between align-items-center mb-2 small">
+                      <span className={isLight ? "text-dark" : ""}>{selectedStudent?.name || "Student"}</span>
+                      <strong className="text-success">
+                        ₹{(selectedStudent?.paymentInfo?.totalPaid || 0).toLocaleString()}
+                      </strong>
+                    </div>
+                    <div className={`d-flex justify-content-between align-items-center pt-2 border-top ${isLight ? "border-light-subtle" : "border-secondary"} small`}>
+                      <span className="fw-bold">Remaining Balance:</span>
+                      <strong className="text-danger">
+                        ₹{(selectedStudent?.paymentInfo?.balance || 0).toLocaleString()}
+                      </strong>
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          ) : (
-            <div>
-              <div className="d-flex justify-content-between align-items-center mb-2 small">
-                <span>{selectedStudent?.name || "Student"}</span>
-                <strong className="text-success">
-                  ₹{(selectedStudent?.paymentInfo?.totalPaid || 0).toLocaleString()}
-                </strong>
-              </div>
-              <div className="d-flex justify-content-between align-items-center pt-2 border-top border-secondary small">
-                <span className="fw-bold">Remaining Balance:</span>
-                <strong className="text-danger">
-                  ₹{(selectedStudent?.paymentInfo?.balance || 0).toLocaleString()}
-                </strong>
-              </div>
-            </div>
-          )}
-        </div>
-      </Form.Group>
+            </Form.Group>
 
-      <Form.Group className="mb-3">
-        <Form.Label>{selectedStudent?.category === 'project' ? 'Technology' : 'Course'}</Form.Label>
-        <Form.Control
-          type="text"
-          className="bg-dark text-white border-secondary"
-          value={updateStatusData.course}
-          onChange={(e) => setUpdateStatusData({...updateStatusData, course: e.target.value})}
-        />
-      </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>{selectedStudent?.category === 'project' ? 'Technology' : 'Course'}</Form.Label>
+              <Form.Control
+                type="text"
+                className={isLight ? "bg-white text-dark border-light-subtle" : "bg-dark text-white border-secondary"}
+                value={updateStatusData.course}
+                onChange={(e) => setUpdateStatusData({...updateStatusData, course: e.target.value})}
+              />
+            </Form.Group>
 
-      <Form.Group className="mb-3">
-        <Form.Label>Mode of Course</Form.Label>
-        <Form.Select
-          className="bg-dark text-white border-secondary"
-          value={updateStatusData.modeOfCourse}
-          onChange={(e) => setUpdateStatusData({...updateStatusData, modeOfCourse: e.target.value})}
-        >
-          <option value="">Select Mode</option>
-          {selectedStudent?.category === 'project' ? (
-            <>
-              <option value="Detailed">Detailed</option>
-              <option value="Fastrack">Fastrack</option>
-              <option value="Ready Made">Ready Made</option>
-            </>
-          ) : (
-            <>
-              <option value="Online">Online</option>
-              <option value="Offline">Offline</option>
-            </>
-          )}
-        </Form.Select>
-      </Form.Group>
-    </Form>
+            <Form.Group className="mb-3">
+              <Form.Label>Mode of Course</Form.Label>
+              <Form.Select
+                className={isLight ? "bg-white text-dark border-light-subtle" : "bg-dark text-white border-secondary"}
+                value={updateStatusData.modeOfCourse}
+                onChange={(e) => setUpdateStatusData({...updateStatusData, modeOfCourse: e.target.value})}
+              >
+                <option value="">Select Mode</option>
+                {selectedStudent?.category === 'project' ? (
+                  <>
+                    <option value="Detailed">Detailed</option>
+                    <option value="Fastrack">Fastrack</option>
+                    <option value="Ready Made">Ready Made</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="Online">Online</option>
+                    <option value="Offline">Offline</option>
+                  </>
+                )}
+              </Form.Select>
+            </Form.Group>
+          </Form>
 
-    <div className="d-flex justify-content-end gap-2 mt-4">
-      <Button variant="secondary" size="sm" onClick={() => setShowStatusModal(false)}>
-        Cancel
-      </Button>
-      <Button variant="primary" size="sm" onClick={handleSaveStatus}>
-        Save Changes
-      </Button>
-    </div>
-  </Modal.Body>
-</Modal>
+          <div className="d-flex justify-content-end gap-2 mt-4">
+            <Button variant="secondary" size="sm" onClick={() => setShowStatusModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" onClick={handleSaveStatus}>
+              Save Changes
+            </Button>
+          </div>
+        </Modal.Body>
+      </Modal>
 
       {/* Student Details Modal */}
       <Modal
@@ -1174,11 +1181,11 @@ const fetchData = async ()=>{
         size="xl"
         centered
         scrollable
-        contentClassName="bg-dark text-white border-secondary"
+        contentClassName={isLight ? "bg-white text-dark border-0 shadow-lg" : "bg-dark text-white border-secondary"}
       >
-        <Modal.Header closeButton closeVariant="white" className="border-secondary py-3">
+        <Modal.Header closeButton closeVariant={isLight ? undefined : "white"} className={`${isLight ? "border-bottom border-light-subtle bg-white text-dark" : "border-secondary bg-dark text-white"} py-3`}>
           <div className="d-flex flex-wrap align-items-center gap-2">
-            <Modal.Title className="fs-5 fw-bold text-white mb-0 d-flex align-items-center gap-2">
+            <Modal.Title className={`fs-5 fw-bold mb-0 d-flex align-items-center gap-2 ${isLight ? "text-dark" : "text-white"}`}>
               <i className={`bi ${selectedStudentForDetails?.category === 'project' ? 'bi-folder2-open text-warning' : 'bi-person-badge text-primary'}`}></i>
               {selectedStudentForDetails?.category === 'project' ? 'Project Student Details' : 'Internship Student Details'}
             </Modal.Title>
@@ -1201,28 +1208,32 @@ const fetchData = async ()=>{
           </div>
         </Modal.Header>
 
-        <Modal.Body className="bg-dark text-white p-3 p-md-4">
+        <Modal.Body className={`${isLight ? "bg-white text-dark" : "bg-dark text-white"} p-3 p-md-4`}>
           {selectedStudentForDetails && (
             <div className="d-flex flex-column gap-4">
               {/* Hero Banner */}
               <div 
-                className="p-3 rounded border border-secondary border-opacity-50"
-                style={{ background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.95))' }}
+                className={`p-3 rounded border ${isLight ? "border-light-subtle shadow-sm" : "border-secondary border-opacity-50"}`}
+                style={{ 
+                  background: isLight 
+                    ? 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)' 
+                    : 'linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.95))' 
+                }}
               >
                 <Row className="align-items-center g-3">
                   <Col md={8}>
-                    <h4 className="fw-bold text-white mb-1">
+                    <h4 className={`fw-bold mb-1 ${isLight ? "text-dark" : "force-text-white"}`}>
                       {selectedStudentForDetails.category === 'internship' || selectedStudentForDetails.category === 'academic internship'
                         ? (selectedStudentForDetails.name || selectedStudentForDetails.course || 'N/A')
                         : (selectedStudentForDetails.projectName || selectedStudentForDetails.name || 'Untitled Project')}
                     </h4>
-                    <div className="d-flex flex-wrap align-items-center gap-3 mt-2 text-light opacity-90 small">
-                      <span className="d-flex align-items-center gap-1 text-warning fw-semibold">
+                    <div className={`d-flex flex-wrap align-items-center gap-3 mt-2 ${isLight ? "text-secondary" : "text-light opacity-90"} small`}>
+                      <span className={`d-flex align-items-center gap-1 ${isLight ? "text-warning fw-bold" : "text-warning fw-semibold"}`}>
                         <i className="bi bi-building"></i>
                         {selectedStudentForDetails.college || selectedStudentForDetails.qualification || 'College Not Specified'}
                       </span>
                       {selectedStudentForDetails.department && (
-                        <span className="d-flex align-items-center gap-1 text-info">
+                        <span className={`d-flex align-items-center gap-1 ${isLight ? "text-primary fw-semibold" : "text-info"}`}>
                           <i className="bi bi-diagram-3"></i>
                           {selectedStudentForDetails.department}
                         </span>
@@ -1234,7 +1245,7 @@ const fetchData = async ()=>{
                         </span>
                       )}
                       {selectedStudentForDetails.modeOfCourse && (
-                        <span className="badge bg-secondary text-uppercase">
+                        <span className={`badge ${isLight ? "bg-secondary-subtle text-dark border border-secondary" : "bg-secondary text-uppercase"}`}>
                           {selectedStudentForDetails.modeOfCourse}
                         </span>
                       )}
@@ -1242,12 +1253,12 @@ const fetchData = async ()=>{
                   </Col>
                   <Col md={4} className="text-md-end">
                     <div className="d-flex flex-column align-items-md-end gap-1">
-                      <span className="text-secondary small">Progress Completion</span>
+                      <span className={`${isLight ? "text-secondary" : "text-secondary"} small`}>Progress Completion</span>
                       <div className="d-flex align-items-center gap-2">
                         <ProgressBar 
                           now={selectedStudentForDetails.completionPercentage || 0} 
                           variant={selectedStudentForDetails.completionPercentage === 100 ? "success" : "primary"} 
-                          style={{ width: '120px', height: '8px', borderRadius: '4px' }}
+                          style={{ width: '120px', height: '8px', borderRadius: '4px', backgroundColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)' }}
                         />
                         <span className="fw-bold text-success fs-6">{selectedStudentForDetails.completionPercentage || 0}%</span>
                       </div>
@@ -1258,33 +1269,33 @@ const fetchData = async ()=>{
 
               {/* Basic Information Cards */}
               <div>
-                <h6 className="fw-bold text-white mb-2 d-flex align-items-center gap-2" style={{ fontSize: '0.95rem' }}>
+                <h6 className={`fw-bold mb-2 d-flex align-items-center gap-2 ${isLight ? "text-dark" : "text-white"}`} style={{ fontSize: '0.95rem' }}>
                   <i className="bi bi-info-circle text-info"></i>
                   Basic & Academic Information
                 </h6>
                 <Row className="g-2.5">
                   <Col sm={6} md={3}>
-                    <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                      <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>College / Institution</small>
-                      <span className="fw-bold text-white d-block text-wrap-break" style={{ fontSize: '0.85rem' }}>
+                    <div className={`p-2.5 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"} h-100`}>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`} style={{ fontSize: '0.72rem' }}>College / Institution</small>
+                      <span className={`fw-bold ${isLight ? "text-dark" : "text-white"} d-block text-wrap-break`} style={{ fontSize: '0.85rem' }}>
                         <i className="bi bi-building text-warning me-1"></i>
                         {selectedStudentForDetails.college || selectedStudentForDetails.qualification || 'N/A'}
                       </span>
                     </div>
                   </Col>
                   <Col sm={6} md={3}>
-                    <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                      <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Department / Branch</small>
-                      <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
+                    <div className={`p-2.5 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"} h-100`}>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`} style={{ fontSize: '0.72rem' }}>Department / Branch</small>
+                      <span className={`fw-bold ${isLight ? "text-dark" : "text-white"} d-block`} style={{ fontSize: '0.85rem' }}>
                         <i className="bi bi-diagram-3 text-info me-1"></i>
                         {selectedStudentForDetails.department || 'N/A'}
                       </span>
                     </div>
                   </Col>
                   <Col sm={6} md={3}>
-                    <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                      <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Date of Joining</small>
-                      <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
+                    <div className={`p-2.5 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"} h-100`}>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`} style={{ fontSize: '0.72rem' }}>Date of Joining</small>
+                      <span className={`fw-bold ${isLight ? "text-dark" : "text-white"} d-block`} style={{ fontSize: '0.85rem' }}>
                         <i className="bi bi-calendar-check text-success me-1"></i>
                         {selectedStudentForDetails.dateOfJoining 
                           ? new Date(selectedStudentForDetails.dateOfJoining).toLocaleDateString('en-GB')
@@ -1293,9 +1304,9 @@ const fetchData = async ()=>{
                     </div>
                   </Col>
                   <Col sm={6} md={3}>
-                    <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                      <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Delivery / Work Status</small>
-                      <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
+                    <div className={`p-2.5 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"} h-100`}>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`} style={{ fontSize: '0.72rem' }}>Delivery / Work Status</small>
+                      <span className={`fw-bold ${isLight ? "text-dark" : "text-white"} d-block`} style={{ fontSize: '0.85rem' }}>
                         <i className={`bi ${selectedStudentForDetails.isDelivered ? 'bi-check-circle-fill text-success' : 'bi-hourglass-split text-warning'} me-1`}></i>
                         {selectedStudentForDetails.isDelivered ? 'Delivered' : (selectedStudentForDetails.projectStatus || 'Joined')}
                       </span>
@@ -1304,36 +1315,36 @@ const fetchData = async ()=>{
 
                   {/* Row 2 */}
                   <Col sm={6} md={3}>
-                    <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                      <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Total Fees</small>
+                    <div className={`p-2.5 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"} h-100`}>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`} style={{ fontSize: '0.72rem' }}>Total Fees</small>
                       <span className="fw-bold text-success d-block" style={{ fontSize: '0.9rem' }}>
                         ₹{selectedStudentForDetails.fees || 0}
                       </span>
                     </div>
                   </Col>
                   <Col sm={6} md={3}>
-                    <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                      <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Payment Status</small>
+                    <div className={`p-2.5 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"} h-100`}>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`} style={{ fontSize: '0.72rem' }}>Payment Status</small>
                       <span className="d-block">
                         <Badge bg={selectedStudentForDetails.paymentStatus === 'completed' ? 'success' : 'warning'} text={selectedStudentForDetails.paymentStatus === 'completed' ? 'white' : 'dark'} className="text-capitalize">
                           {selectedStudentForDetails.paymentStatus || 'pending'}
                         </Badge>
-                        <small className="text-light opacity-75 ms-1.5" style={{ fontSize: '0.75rem' }}>
+                        <small className={`${isLight ? "text-muted" : "text-light opacity-75"} ms-1.5`} style={{ fontSize: '0.75rem' }}>
                           (Paid: ₹{selectedStudentForDetails.paymentInfo?.totalPaid || 0} / Bal: ₹{selectedStudentForDetails.paymentInfo?.balance || (selectedStudentForDetails.fees - (selectedStudentForDetails.paymentInfo?.totalPaid || 0))})
                         </small>
                       </span>
                     </div>
                   </Col>
                   <Col sm={6} md={3}>
-                    <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                      <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Primary Contact Phone</small>
-                      <div className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
+                    <div className={`p-2.5 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"} h-100`}>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`} style={{ fontSize: '0.72rem' }}>Primary Contact Phone</small>
+                      <div className={`fw-bold ${isLight ? "text-dark" : "text-white"} d-block`} style={{ fontSize: '0.85rem' }}>
                         {(() => {
                           const contactPhone = selectedStudentForDetails.category === 'project' 
                             ? (selectedStudentForDetails.groupMembers?.[0]?.phone || selectedStudentForDetails.phone)
                             : selectedStudentForDetails.phone;
                           return contactPhone ? (
-                            <a href={`tel:${contactPhone}`} className="text-warning text-decoration-none d-inline-flex align-items-center gap-1">
+                            <a href={`tel:${contactPhone}`} className={`${isLight ? "text-primary" : "text-warning"} text-decoration-none d-inline-flex align-items-center gap-1`}>
                               <i className="bi bi-telephone-fill"></i> {contactPhone}
                             </a>
                           ) : <span className="text-secondary fst-italic">No phone</span>;
@@ -1342,9 +1353,9 @@ const fetchData = async ()=>{
                     </div>
                   </Col>
                   <Col sm={6} md={3}>
-                    <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                      <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Primary Email</small>
-                      <div className="fw-bold text-white d-block text-truncate" style={{ fontSize: '0.85rem' }}>
+                    <div className={`p-2.5 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"} h-100`}>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`} style={{ fontSize: '0.72rem' }}>Primary Email</small>
+                      <div className={`fw-bold ${isLight ? "text-dark" : "text-white"} d-block text-truncate`} style={{ fontSize: '0.85rem' }}>
                         {(() => {
                           const contactEmail = selectedStudentForDetails.category === 'project' 
                             ? (selectedStudentForDetails.groupMembers?.[0]?.email || selectedStudentForDetails.email)
@@ -1363,34 +1374,34 @@ const fetchData = async ()=>{
 
               {/* Project Specific Details */}
               {selectedStudentForDetails.category === 'project' && (
-                <div className="p-3 rounded bg-dark border border-secondary border-opacity-40">
-                  <h6 className="fw-bold text-warning mb-3 d-flex align-items-center gap-2" style={{ fontSize: '0.95rem' }}>
+                <div className={`p-3 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-dark border border-secondary border-opacity-40"}`}>
+                  <h6 className={`fw-bold mb-3 d-flex align-items-center gap-2 ${isLight ? "text-primary" : "text-warning"}`} style={{ fontSize: '0.95rem' }}>
                     <i className="bi bi-folder me-1"></i>
                     Project Specifications
                   </h6>
                   <Row className="g-3">
                     <Col sm={6} md={4}>
-                      <small className="text-light opacity-60 d-block">Project Name</small>
-                      <span className="fw-semibold text-white">{selectedStudentForDetails.projectName || 'N/A'}</span>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Project Name</small>
+                      <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>{selectedStudentForDetails.projectName || 'N/A'}</span>
                     </Col>
                     <Col sm={6} md={4}>
-                      <small className="text-light opacity-60 d-block">Technology</small>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Technology</small>
                       <Badge bg="info" className="text-dark fw-bold mt-1">{selectedStudentForDetails.technology || 'N/A'}</Badge>
                     </Col>
                     <Col sm={6} md={4}>
-                      <small className="text-light opacity-60 d-block">Project Domain / Category</small>
-                      <span className="fw-semibold text-white text-uppercase">{selectedStudentForDetails.pcategory || 'N/A'}</span>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Project Domain / Category</small>
+                      <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"} text-uppercase`}>{selectedStudentForDetails.pcategory || 'N/A'}</span>
                     </Col>
                     <Col sm={6} md={4}>
-                      <small className="text-light opacity-60 d-block">Leader Name</small>
-                      <span className="fw-semibold text-white">{selectedStudentForDetails.leaderName || selectedStudentForDetails.groupMembers?.[0]?.name || 'N/A'}</span>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Leader Name</small>
+                      <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>{selectedStudentForDetails.leaderName || selectedStudentForDetails.groupMembers?.[0]?.name || 'N/A'}</span>
                     </Col>
                     <Col sm={6} md={4}>
-                      <small className="text-light opacity-60 d-block">Course Mode</small>
-                      <span className="fw-semibold text-white text-uppercase">{selectedStudentForDetails.modeOfCourse || 'N/A'}</span>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Course Mode</small>
+                      <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"} text-uppercase`}>{selectedStudentForDetails.modeOfCourse || 'N/A'}</span>
                     </Col>
                     <Col sm={6} md={4}>
-                      <small className="text-light opacity-60 d-block">Expected Delivery Date</small>
+                      <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Expected Delivery Date</small>
                       <span className="fw-semibold text-warning">
                         {selectedStudentForDetails.expectedDeliveryDate 
                           ? new Date(selectedStudentForDetails.expectedDeliveryDate).toLocaleDateString('en-GB')
@@ -1399,16 +1410,16 @@ const fetchData = async ()=>{
                     </Col>
                     {selectedStudentForDetails.description && (
                       <Col xs={12} className="mt-2">
-                        <small className="text-light opacity-60 d-block mb-1">Project Description</small>
-                        <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 text-light small" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
+                        <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`}>Project Description</small>
+                        <div className={`p-2.5 rounded ${isLight ? "bg-white border border-light-subtle text-dark" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30 text-light"} small`} style={{ whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
                           {selectedStudentForDetails.description}
                         </div>
                       </Col>
                     )}
                     {selectedStudentForDetails.additionalModules && (
                       <Col xs={12} className="mt-2">
-                        <small className="text-light opacity-60 d-block mb-1">Additional Modules / Requirements</small>
-                        <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 text-light small" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
+                        <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-1`}>Additional Modules / Requirements</small>
+                        <div className={`p-2.5 rounded ${isLight ? "bg-white border border-light-subtle text-dark" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30 text-light"} small`} style={{ whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
                           {selectedStudentForDetails.additionalModules}
                         </div>
                       </Col>
@@ -1419,46 +1430,46 @@ const fetchData = async ()=>{
 
               {/* Internship Specific Details */}
               {selectedStudentForDetails.category !== 'project' && (
-                <div className="p-3 rounded bg-dark border border-secondary border-opacity-40">
-                  <h6 className="fw-bold text-info mb-3 d-flex align-items-center gap-2" style={{ fontSize: '0.95rem' }}>
+                <div className={`p-3 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-dark border border-secondary border-opacity-40"}`}>
+                  <h6 className={`fw-bold mb-3 d-flex align-items-center gap-2 ${isLight ? "text-primary" : "text-info"}`} style={{ fontSize: '0.95rem' }}>
                     <i className="bi bi-briefcase me-1"></i>
                     Internship Details
                   </h6>
                   <Row className="g-3">
                     {selectedStudentForDetails.course && (
                       <Col sm={6} md={4}>
-                        <small className="text-light opacity-60 d-block">Course</small>
-                        <span className="fw-semibold text-white">{selectedStudentForDetails.course}</span>
+                        <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Course</small>
+                        <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>{selectedStudentForDetails.course}</span>
                       </Col>
                     )}
                     {selectedStudentForDetails.qualification && (
                       <Col sm={6} md={4}>
-                        <small className="text-light opacity-60 d-block">Qualification</small>
-                        <span className="fw-semibold text-white">{selectedStudentForDetails.qualification}</span>
+                        <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Qualification</small>
+                        <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>{selectedStudentForDetails.qualification}</span>
                       </Col>
                     )}
                     {selectedStudentForDetails.preferredDuration && (
                       <Col sm={6} md={4}>
-                        <small className="text-light opacity-60 d-block">Preferred Duration</small>
-                        <span className="fw-semibold text-white">{selectedStudentForDetails.preferredDuration}</span>
+                        <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Preferred Duration</small>
+                        <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>{selectedStudentForDetails.preferredDuration}</span>
                       </Col>
                     )}
                     {selectedStudentForDetails.semester && (
                       <Col sm={6} md={4}>
-                        <small className="text-light opacity-60 d-block">Semester</small>
-                        <span className="fw-semibold text-white">{selectedStudentForDetails.semester}</span>
+                        <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Semester</small>
+                        <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>{selectedStudentForDetails.semester}</span>
                       </Col>
                     )}
                     {selectedStudentForDetails.internshipOption && (
                       <Col sm={6} md={4}>
-                        <small className="text-light opacity-60 d-block">Option</small>
-                        <span className="fw-semibold text-white">{selectedStudentForDetails.internshipOption}</span>
+                        <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Option</small>
+                        <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>{selectedStudentForDetails.internshipOption}</span>
                       </Col>
                     )}
                     {selectedStudentForDetails.examRegistrationNumber && (
                       <Col sm={6} md={4}>
-                        <small className="text-light opacity-60 d-block">Exam Reg Number</small>
-                        <span className="fw-semibold text-white font-monospace">{selectedStudentForDetails.examRegistrationNumber}</span>
+                        <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`}>Exam Reg Number</small>
+                        <span className={`fw-semibold ${isLight ? "text-dark" : "text-white"} font-monospace`}>{selectedStudentForDetails.examRegistrationNumber}</span>
                       </Col>
                     )}
                   </Row>
@@ -1467,33 +1478,33 @@ const fetchData = async ()=>{
 
               {/* Group Members (if present) */}
               {selectedStudentForDetails.groupMembers && selectedStudentForDetails.groupMembers.length > 0 && (
-                <div className="rounded border border-secondary border-opacity-50 overflow-hidden">
-                  <div className="p-2.5 px-3 bg-secondary bg-opacity-15 border-bottom border-secondary border-opacity-40 d-flex justify-content-between align-items-center">
-                    <h6 className="fw-bold text-white mb-0 d-flex align-items-center gap-2" style={{ fontSize: '0.9rem' }}>
+                <div className={`rounded border ${isLight ? "border-light-subtle shadow-sm" : "border-secondary border-opacity-50"} overflow-hidden`}>
+                  <div className={`p-2.5 px-3 ${isLight ? "bg-light border-bottom border-light-subtle" : "bg-secondary bg-opacity-15 border-bottom border-secondary border-opacity-40"} d-flex justify-content-between align-items-center`}>
+                    <h6 className={`fw-bold mb-0 d-flex align-items-center gap-2 ${isLight ? "text-dark" : "text-white"}`} style={{ fontSize: '0.9rem' }}>
                       <i className="bi bi-people-fill text-primary"></i>
                       Project Group Members ({selectedStudentForDetails.groupMembers.length})
                     </h6>
                   </div>
                   <div className="table-responsive">
-                    <table className="table table-dark table-hover mb-0 align-middle small">
-                      <thead>
-                        <tr className="text-secondary" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-                          <th className="py-2 px-3">#</th>
-                          <th className="py-2 px-3">Student Name</th>
-                          <th className="py-2 px-3">Reg Number</th>
-                          <th className="py-2 px-3">Phone</th>
-                          <th className="py-2 px-3">Email</th>
+                    <table className={`table ${isLight ? "table-hover table-light" : "table-dark table-hover"} mb-0 align-middle small`}>
+                      <thead className={isLight ? "table-light" : ""}>
+                        <tr style={{ borderBottom: isLight ? '1px solid #e2e8f0' : '1px solid rgba(255,255,255,0.08)' }}>
+                          <th className={`py-2 px-3 ${isLight ? "text-secondary" : "text-secondary"}`}>#</th>
+                          <th className={`py-2 px-3 ${isLight ? "text-dark fw-bold" : "text-white"}`}>Student Name</th>
+                          <th className={`py-2 px-3 ${isLight ? "text-dark fw-bold" : "text-secondary"}`}>Reg Number</th>
+                          <th className={`py-2 px-3 ${isLight ? "text-dark fw-bold" : "text-secondary"}`}>Phone</th>
+                          <th className={`py-2 px-3 ${isLight ? "text-dark fw-bold" : "text-secondary"}`}>Email</th>
                         </tr>
                       </thead>
                       <tbody>
                         {selectedStudentForDetails.groupMembers.map((member, idx) => (
-                          <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                          <tr key={idx} style={{ borderBottom: isLight ? '1px solid #f1f5f9' : '1px solid rgba(255,255,255,0.05)' }}>
                             <td className="py-2 px-3 text-secondary">{idx + 1}</td>
-                            <td className="py-2 px-3 fw-semibold text-white">
-                              {member.name}
+                            <td className={`py-2 px-3 fw-semibold ${isLight ? "text-dark" : "text-white"}`}>
+                              {member.name || "N/A"}
                               {idx === 0 && <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }}>Leader</Badge>}
                             </td>
-                            <td className="py-2 px-3 text-info font-monospace">{member.regNumber || 'N/A'}</td>
+                            <td className={`py-2 px-3 font-monospace ${isLight ? "text-primary fw-semibold" : "text-info"}`}>{member.regNumber || 'N/A'}</td>
                             <td className="py-2 px-3">
                               {member.phone ? (
                                 <div className="d-flex align-items-center gap-1.5">
@@ -1511,9 +1522,9 @@ const fetchData = async ()=>{
                                 </div>
                               ) : <span className="text-secondary fst-italic">No phone</span>}
                             </td>
-                            <td className="py-2 px-3 text-light opacity-75">
+                            <td className={`py-2 px-3 ${isLight ? "text-dark" : "text-light opacity-75"}`}>
                               {member.email ? (
-                                <a href={`mailto:${member.email}`} className="text-light text-decoration-none">
+                                <a href={`mailto:${member.email}`} className={isLight ? "text-primary text-decoration-none" : "text-light text-decoration-none"}>
                                   {member.email}
                                 </a>
                               ) : 'N/A'}
@@ -1527,8 +1538,8 @@ const fetchData = async ()=>{
               )}
 
               {/* Assigned Staff Mentors */}
-              <div className="p-3 rounded bg-dark border border-secondary border-opacity-40">
-                <h6 className="fw-bold text-white mb-2 d-flex align-items-center gap-2" style={{ fontSize: '0.9rem' }}>
+              <div className={`p-3 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-dark border border-secondary border-opacity-40"}`}>
+                <h6 className={`fw-bold mb-2 d-flex align-items-center gap-2 ${isLight ? "text-dark" : "text-white"}`} style={{ fontSize: '0.9rem' }}>
                   <i className="bi bi-person-workspace text-info"></i>
                   Assigned Staff & Mentors
                 </h6>
@@ -1538,11 +1549,11 @@ const fetchData = async ()=>{
                       const phone = s.staffPhone || s.staffId?.phone || s.staffId?.phoneNumber || "";
                       const role = s.staffRole || s.staffId?.role || "Staff";
                       return (
-                        <div key={idx} className="p-2 rounded bg-secondary bg-opacity-20 border border-secondary border-opacity-50 d-flex align-items-center gap-2">
+                        <div key={idx} className={`p-2 rounded ${isLight ? "bg-white border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-20 border border-secondary border-opacity-50"} d-flex align-items-center gap-2`}>
                           <span className={`badge ${role === 'teamlead' ? 'bg-warning text-dark' : 'bg-info text-dark'}`}>
                             {role}
                           </span>
-                          <span className="fw-bold text-white small">{s.staffName}</span>
+                          <span className={`fw-bold small ${isLight ? "text-dark" : "text-white"}`}>{s.staffName}</span>
                           {phone && (
                             <a href={`tel:${phone}`} className="text-warning text-decoration-none small ms-1">
                               📞 {phone}
@@ -1560,15 +1571,15 @@ const fetchData = async ()=>{
               {/* Progress History Accordion */}
               {((selectedStudentForDetails.progressHistory && selectedStudentForDetails.progressHistory.length > 0) || 
                 (selectedStudentForDetails.staffProgressHistory && selectedStudentForDetails.staffProgressHistory.length > 0)) && (
-                <div className="p-3 rounded bg-dark border border-secondary border-opacity-40">
-                  <h6 className="fw-bold text-white mb-3 d-flex align-items-center gap-2" style={{ fontSize: '0.9rem' }}>
+                <div className={`p-3 rounded ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-dark border border-secondary border-opacity-40"}`}>
+                  <h6 className={`fw-bold mb-3 d-flex align-items-center gap-2 ${isLight ? "text-dark" : "text-white"}`} style={{ fontSize: '0.9rem' }}>
                     <i className="bi bi-clock-history text-warning"></i>
                     Progress Updates & Milestones
                   </h6>
                   <Row className="g-3">
                     {selectedStudentForDetails.progressHistory && selectedStudentForDetails.progressHistory.length > 0 && (
                       <Col md={6}>
-                        <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-warning border-opacity-30">
+                        <div className={`p-2.5 rounded ${isLight ? "bg-white border border-warning shadow-sm" : "bg-secondary bg-opacity-10 border border-warning border-opacity-30"}`}>
                           <div className="d-flex justify-content-between align-items-center mb-2">
                             <span className="fw-bold text-warning small">
                               <i className="bi bi-mortarboard me-1"></i>Student Milestones ({selectedStudentForDetails.completionPercentage || 0}%)
@@ -1579,12 +1590,12 @@ const fetchData = async ()=>{
                           </div>
                           <div className="d-flex flex-column gap-2" style={{ maxHeight: '160px', overflowY: 'auto' }}>
                             {selectedStudentForDetails.progressHistory.slice().reverse().map((log, lIdx) => (
-                              <div key={lIdx} className="p-2 rounded bg-dark border border-secondary border-opacity-30 small">
+                              <div key={lIdx} className={`p-2 rounded ${isLight ? "bg-light border border-light-subtle" : "bg-dark border border-secondary border-opacity-30"} small`}>
                                 <div className="d-flex justify-content-between align-items-center mb-1">
                                   <span className="badge bg-warning text-dark" style={{ fontSize: '0.65rem' }}>{log.percentage}%</span>
                                   <small className="text-secondary">{log.updatedAt ? new Date(log.updatedAt).toLocaleDateString('en-GB') : ""}</small>
                                 </div>
-                                <div className="text-light small">{log.message}</div>
+                                <div className={`${isLight ? "text-dark" : "text-light"} small`}>{log.message}</div>
                               </div>
                             ))}
                           </div>
@@ -1593,7 +1604,7 @@ const fetchData = async ()=>{
                     )}
                     {selectedStudentForDetails.staffProgressHistory && selectedStudentForDetails.staffProgressHistory.length > 0 && (
                       <Col md={6}>
-                        <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-info border-opacity-30">
+                        <div className={`p-2.5 rounded ${isLight ? "bg-white border border-info shadow-sm" : "bg-secondary bg-opacity-10 border border-info border-opacity-30"}`}>
                           <div className="d-flex justify-content-between align-items-center mb-2">
                             <span className="fw-bold text-info small">
                               <i className="bi bi-person-workspace me-1"></i>Staff Work Logs ({selectedStudentForDetails.staffCompletionPercentage || 0}%)
@@ -1604,12 +1615,12 @@ const fetchData = async ()=>{
                           </div>
                           <div className="d-flex flex-column gap-2" style={{ maxHeight: '160px', overflowY: 'auto' }}>
                             {selectedStudentForDetails.staffProgressHistory.slice().reverse().map((log, lIdx) => (
-                              <div key={lIdx} className="p-2 rounded bg-dark border border-secondary border-opacity-30 small">
+                              <div key={lIdx} className={`p-2 rounded ${isLight ? "bg-light border border-light-subtle" : "bg-dark border border-secondary border-opacity-30"} small`}>
                                 <div className="d-flex justify-content-between align-items-center mb-1">
                                   <span className="badge bg-info text-dark" style={{ fontSize: '0.65rem' }}>{log.percentage}%</span>
                                   <small className="text-secondary">{log.updatedAt ? new Date(log.updatedAt).toLocaleDateString('en-GB') : ""}</small>
                                 </div>
-                                <div className="text-light small">{log.message}</div>
+                                <div className={`${isLight ? "text-dark" : "text-light"} small`}>{log.message}</div>
                               </div>
                             ))}
                           </div>
@@ -1623,7 +1634,7 @@ const fetchData = async ()=>{
           )}
         </Modal.Body>
 
-        <Modal.Footer className="border-secondary d-flex justify-content-between">
+        <Modal.Footer className={`${isLight ? "bg-white border-top border-light-subtle" : "border-secondary bg-dark"} d-flex justify-content-between`}>
           <Button 
             variant="secondary" 
             size="sm" 
@@ -1637,7 +1648,7 @@ const fetchData = async ()=>{
           <div className="d-flex gap-2">
             {userData?.role !== 'administrative' && (
               <Button 
-                variant="outline-light" 
+                variant={isLight ? "outline-secondary" : "outline-light"} 
                 size="sm" 
                 onClick={() => {
                   const s = selectedStudentForDetails;
@@ -1674,16 +1685,16 @@ const fetchData = async ()=>{
         }}
         size="lg"
         centered
-        contentClassName="bg-dark"
+        contentClassName={isLight ? "bg-white text-dark border-0 shadow-lg" : "bg-dark"}
         scrollable
       >
-        <Modal.Header closeButton closeVariant="white" className="bg-dark text-white border-secondary py-2">
+        <Modal.Header closeButton closeVariant={isLight ? undefined : "white"} className={`${isLight ? "bg-white text-dark border-bottom border-light-subtle" : "bg-dark text-white border-secondary"} py-2`}>
           <Modal.Title className="fs-6">
             <i className="bi bi-credit-card me-2"></i>
             Make a Payment
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body className="bg-dark text-white p-0">
+        <Modal.Body className={`${isLight ? "bg-white text-dark" : "bg-dark text-white"} p-0`}>
           <Payment 
             staffData={userData || { role: 'admin' }}
             initialStudentId={paymentStudentId}

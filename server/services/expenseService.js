@@ -1,5 +1,6 @@
 import Expense from "../models/Expense.js";
 import Payment from "../models/Payment.js";
+import Transfer from "../models/Transfer.js";
 import { escapeRegex } from "../utils/sanitize.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
 import { notifySuperAdmins } from "../controllers/notificationController.js";
@@ -446,6 +447,9 @@ export const getFinancialOverviewData = async (query = {}) => {
     expenseThisMonth,
     expenseToday,
     expenseByCompany,
+    paymentByAccount,
+    expenseByAccount,
+    transfersByAccount,
   ] = await Promise.all([
     Payment.aggregate([
       { $match: paymentDateFilter },
@@ -480,6 +484,43 @@ export const getFinancialOverviewData = async (query = {}) => {
       { $match: { isDeleted: { $ne: true } } },
       { $group: { _id: "$company", total: { $sum: "$amount" } } },
     ]),
+
+    // Account Balance aggregations (Payments, Expenses, Transfers)
+    Payment.aggregate([
+      { $match: company && company !== "all" ? { institution: company.toLowerCase().trim() } : {} },
+      {
+        $group: {
+          _id: {
+            method: "$paymentMethod",
+            gpay: "$gpayAccount",
+            inst: "$institution",
+          },
+          total: { $sum: "$paidAmount" },
+        },
+      },
+    ]),
+    Expense.aggregate([
+      { $match: { isDeleted: { $ne: true }, ...(company && company !== "all" ? { company: company.toLowerCase().trim() } : {}) } },
+      {
+        $group: {
+          _id: {
+            method: "$paymentMethod",
+            gpay: "$gpayAccount",
+            comp: "$company",
+          },
+          total: { $sum: "$amount" },
+        },
+      },
+    ]),
+    Transfer.aggregate([
+      { $match: { isDeleted: { $ne: true }, ...(company && company !== "all" ? { institution: company.toLowerCase().trim() } : {}) } },
+      {
+        $group: {
+          _id: { from: "$fromAccount", to: "$toAccount" },
+          total: { $sum: "$amount" },
+        },
+      },
+    ]),
   ]);
 
   const totalIncome = incomeAllTime[0]?.total || 0;
@@ -492,10 +533,96 @@ export const getFinancialOverviewData = async (query = {}) => {
   const nexusIncome = incomeByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
   const nexusExpense = expenseByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
 
+  // Real-time Account Balance Math (Income - Expense +/- Transfers)
+  let cashBalance = 0;
+  let nsibBalance = 0;
+  let tsibBalance = 0;
+  let otherBalance = 0;
+
+  paymentByAccount.forEach((p) => {
+    const m = (p._id?.method || "").toLowerCase();
+    const g = (p._id?.gpay || "").toLowerCase();
+    const inst = (p._id?.inst || "").toLowerCase();
+    const amt = p.total || 0;
+
+    if (m === "cash") {
+      cashBalance += amt;
+    } else if (m === "gpay" || m === "bank") {
+      if (g === "nsib" || (!g && inst === "nexus")) {
+        nsibBalance += amt;
+      } else if (g === "tsib" || (!g && inst !== "nexus")) {
+        tsibBalance += amt;
+      } else {
+        otherBalance += amt;
+      }
+    } else {
+      otherBalance += amt;
+    }
+  });
+
+  expenseByAccount.forEach((e) => {
+    const m = (e._id?.method || "").toLowerCase();
+    const g = (e._id?.gpay || "").toLowerCase();
+    const comp = (e._id?.comp || "").toLowerCase();
+    const amt = e.total || 0;
+
+    if (m === "cash") {
+      cashBalance -= amt;
+    } else if (m === "gpay") {
+      if (g === "nsib" || (!g && comp === "nexus")) {
+        nsibBalance -= amt;
+      } else if (g === "tsib" || (!g && comp !== "nexus")) {
+        tsibBalance -= amt;
+      } else {
+        otherBalance -= amt;
+      }
+    } else {
+      otherBalance += amt;
+    }
+  });
+
+  transfersByAccount.forEach((t) => {
+    const from = (t._id?.from || "").toLowerCase();
+    const to = (t._id?.to || "").toLowerCase();
+    const amt = t.total || 0;
+
+    if (from === "cash") cashBalance -= amt;
+    else if (from === "nsib") nsibBalance -= amt;
+    else if (from === "tsib") tsibBalance -= amt;
+    else otherBalance -= amt;
+
+    if (to === "cash") cashBalance += amt;
+    else if (to === "nsib") nsibBalance += amt;
+    else if (to === "tsib") tsibBalance += amt;
+    else otherBalance += amt;
+  });
+
+  let totalTransferred = 0;
+  let cashToBankTransferred = 0;
+  transfersByAccount.forEach((t) => {
+    const from = (t._id?.from || "").toLowerCase();
+    const to = (t._id?.to || "").toLowerCase();
+    const amt = t.total || 0;
+    totalTransferred += amt;
+    if (from === "cash" && ["nsib", "tsib", "bank"].includes(to)) {
+      cashToBankTransferred += amt;
+    }
+  });
+
   const summary = {
     totalIncome,
     totalExpense,
     netBalance,
+    transfers: {
+      totalAmount: totalTransferred,
+      cashToBank: cashToBankTransferred,
+    },
+    accountBalances: {
+      cash: cashBalance,
+      nsib: nsibBalance,
+      tsib: tsibBalance,
+      other: otherBalance,
+    },
     thisMonth: {
       income: incomeThisMonth[0]?.total || 0,
       expense: expenseThisMonth[0]?.total || 0,
@@ -523,8 +650,8 @@ export const getFinancialOverviewData = async (query = {}) => {
   // 3. Fetch Combined Transactions (Filtered & Sorted)
   const transactions = [];
 
-  // Fetch Income Payments if type !== 'expense'
-  if (type !== "expense") {
+  // Fetch Income Payments if type !== 'expense' && type !== 'transfer'
+  if (type !== "expense" && type !== "transfer") {
     const pFilter = { ...paymentDateFilter };
     if (search && search.trim()) {
       const sRegex = new RegExp(escapeRegex(search.trim()), "i");
@@ -549,18 +676,18 @@ export const getFinancialOverviewData = async (query = {}) => {
         company: p.institution?.toLowerCase() || "trycode",
         amount: p.paidAmount || 0,
         paymentMethod: p.paymentMethod || "cash",
-        gpayAccount: p.gpayAccount || (p.paymentMethod === "gpay" ? (p.institution?.toLowerCase() === "nexus" ? "nsib" : "tsib") : ""),
+        gpayAccount: p.gpayAccount || (p.paymentMethod === "gpay" || p.paymentMethod === "bank" ? (p.institution?.toLowerCase() === "nexus" ? "nsib" : "tsib") : ""),
         otherAccount: p.otherAccount || "",
         remark: p.remarks || (p.memberName ? `Received from ${p.memberName}` : ""),
         partyName: p.memberName || "",
         recordedBy: p.staffname || "Staff",
-        createdAt: p.paymentDate || p._id.getTimestamp(),
+        createdAt: p.createdAt || p.addedDate || (p._id && typeof p._id.getTimestamp === 'function' ? p._id.getTimestamp() : p.paymentDate),
       });
     });
   }
 
-  // Fetch Expenses if type !== 'income'
-  if (type !== "income") {
+  // Fetch Expenses if type !== 'income' && type !== 'transfer'
+  if (type !== "income" && type !== "transfer") {
     const eFilter = { ...expenseDateFilter };
     if (search && search.trim()) {
       const sRegex = new RegExp(escapeRegex(search.trim()), "i");
@@ -589,7 +716,69 @@ export const getFinancialOverviewData = async (query = {}) => {
         remark: e.remark || "",
         partyName: "",
         recordedBy: e.createdByName || "Staff",
-        createdAt: e.createdAt,
+        createdAt: e.createdAt || (e._id && typeof e._id.getTimestamp === 'function' ? e._id.getTimestamp() : e.date),
+      });
+    });
+  }
+
+  // Fetch Internal Transfers if type !== 'income' && type !== 'expense'
+  if (type !== "income" && type !== "expense") {
+    const tFilter = { isDeleted: { $ne: true } };
+    if (company && company !== "all") {
+      tFilter.institution = company.toLowerCase().trim();
+    }
+    if (paymentMethod && paymentMethod !== "all") {
+      const pm = paymentMethod.toLowerCase().trim();
+      tFilter.$or = [{ fromAccount: pm }, { toAccount: pm }];
+    }
+    if (startDate || endDate) {
+      tFilter.transferDate = {};
+      if (startDate) {
+        const s = new Date(startDate);
+        s.setHours(0, 0, 0, 0);
+        tFilter.transferDate.$gte = s;
+      }
+      if (endDate) {
+        const e = new Date(endDate);
+        e.setHours(23, 59, 59, 999);
+        tFilter.transferDate.$lte = e;
+      }
+    }
+    if (search && search.trim()) {
+      const sRegex = new RegExp(escapeRegex(search.trim()), "i");
+      tFilter.$or = [
+        { remarks: sRegex },
+        { transferredBy: sRegex },
+        { fromAccount: sRegex },
+        { toAccount: sRegex },
+      ];
+    }
+
+    const transfers = await Transfer.find(tFilter)
+      .sort({ transferDate: -1 })
+      .limit(1000)
+      .lean();
+
+    transfers.forEach((t) => {
+      transactions.push({
+        id: t._id,
+        date: t.transferDate || t.createdAt,
+        type: "transfer",
+        category: `Transfer (${t.fromAccount.toUpperCase()} ➔ ${t.toAccount.toUpperCase()})`,
+        company: t.institution?.toLowerCase() || "trycode",
+        amount: t.amount || 0,
+        paymentMethod: `${t.fromAccount} ➔ ${t.toAccount}`,
+        fromAccount: t.fromAccount,
+        toAccount: t.toAccount,
+        fromOtherDetails: t.fromOtherDetails || "",
+        toOtherDetails: t.toOtherDetails || "",
+        formattedPathway: `${t.fromAccount.toUpperCase()} ➔ ${t.toAccount.toUpperCase()}`,
+        gpayAccount: t.toAccount === "nsib" ? "nsib" : (t.toAccount === "tsib" ? "tsib" : ""),
+        otherAccount: t.toOtherDetails || "",
+        remark: t.remarks || `Internal Transfer: ${t.fromAccount.toUpperCase()} to ${t.toAccount.toUpperCase()}`,
+        partyName: `Internal Transfer`,
+        recordedBy: t.transferredBy || "Staff",
+        createdAt: t.createdAt || (t._id && typeof t._id.getTimestamp === 'function' ? t._id.getTimestamp() : t.transferDate),
       });
     });
   }

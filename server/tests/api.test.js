@@ -5,6 +5,7 @@ import app from "../index.js";
 import mongoose from "mongoose";
 import { escapeRegex } from "../utils/sanitize.js";
 import { calculateClientExpectedTotal } from "../services/paymentService.js";
+import { createTransferSchema } from "../validators/transferValidator.js";
 
 describe("ProManage API System & Security Integration Tests", () => {
   after(async () => {
@@ -147,6 +148,27 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.equal(res.statusCode, 401);
       assert.ok(res.body.message.includes("Not authorized"));
     });
+
+    it("GET /api/transfers blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/transfers");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("POST /api/transfers blocks unauthenticated transfer creation with 401", async () => {
+      const res = await request(app)
+        .post("/api/transfers")
+        .send({ fromAccount: "cash", toAccount: "nsib", amount: 1000, institution: "nexus" });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("DELETE /api/transfers/:id blocks unauthenticated transfer deletion with 401", async () => {
+      const res = await request(app)
+        .delete("/api/transfers/66d56f000000000000000000");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
   });
 
   describe("4. Utility & Regex Sanitization Engine", () => {
@@ -208,6 +230,43 @@ describe("ProManage API System & Security Integration Tests", () => {
       const asOf = new Date("2026-03-15");
       const total = calculateClientExpectedTotal(client, asOf);
       assert.equal(total, 20000);
+    });
+  });
+
+  describe("6. Account Transfer Validation Engine", () => {
+    it("rejects transfer when fromAccount and toAccount are identical", () => {
+      const result = createTransferSchema.safeParse({
+        fromAccount: "cash",
+        toAccount: "cash",
+        amount: 5000,
+        institution: "trycode",
+      });
+      assert.equal(result.success, false);
+      assert.ok(result.error.issues.some((i) => i.message.includes("cannot be the same")));
+    });
+
+    it("rejects transfer with zero or negative amount", () => {
+      const result = createTransferSchema.safeParse({
+        fromAccount: "cash",
+        toAccount: "nsib",
+        amount: 0,
+        institution: "nexus",
+      });
+      assert.equal(result.success, false);
+    });
+
+    it("successfully validates legitimate cash-to-bank transfer", () => {
+      const result = createTransferSchema.safeParse({
+        fromAccount: "cash",
+        toAccount: "nsib",
+        amount: 8000,
+        institution: "nexus",
+        remarks: "Deposited daily cash collection",
+      });
+      assert.equal(result.success, true);
+      assert.equal(result.data.amount, 8000);
+      assert.equal(result.data.fromAccount, "cash");
+      assert.equal(result.data.toAccount, "nsib");
     });
   });
 });

@@ -16,9 +16,14 @@ import {
 import api from "../../api";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
+import TransferHistoryModal from "./TransferHistoryModal";
+import { formatISTTime, formatISTDate, formatISTDateTime, getPaymentDisplayTime, getTodayISTDateString } from "../../utils/dateUtils";
 
 function Payment({staffData, onSuccess, initialStudentId}) {
   const { auth } = useAuth();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const currentUser = auth?.user || staffData || {};
 
   // console.log(staffData, 'staff data in payment post pageeeeeeeeeeeeeeeeeeeeeee');
@@ -50,7 +55,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const [studentPayments, setStudentPayments] = useState([]);
 
   // Date State: Transaction Date (actual date payment received)
-  const [studentPaymentDate, setStudentPaymentDate] = useState(new Date().toISOString().split('T')[0]);
+  const [studentPaymentDate, setStudentPaymentDate] = useState(getTodayISTDateString());
 
   // Split Payment States (Student / Client)
   const [splitCashAmount, setSplitCashAmount] = useState("");
@@ -65,7 +70,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const [tpPayerContact, setTpPayerContact] = useState("");
   const [tpSubCategory, setTpSubCategory] = useState("Workshop / Seminar");
   const [tpInstitution, setTpInstitution] = useState("trycode");
-  const [tpTransactionDate, setTpTransactionDate] = useState(new Date().toISOString().split('T')[0]);
+  const [tpTransactionDate, setTpTransactionDate] = useState(getTodayISTDateString());
   const [tpAmount, setTpAmount] = useState("");
   const [tpPaymentMethod, setTpPaymentMethod] = useState("cash");
   const [tpGpayAccount, setTpGpayAccount] = useState("tsib");
@@ -77,6 +82,39 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const [tpSplitOnlineMethod, setTpSplitOnlineMethod] = useState("gpay");
   const [tpSplitGpayAccount, setTpSplitGpayAccount] = useState("tsib");
   const [tpSplitOtherAccount, setTpSplitOtherAccount] = useState("");
+
+  // Account Transfer States (Cash ⇄ Bank)
+  const [trFromAccount, setTrFromAccount] = useState("cash");
+  const [trToAccount, setTrToAccount] = useState("tsib");
+  const [trFromOther, setTrFromOther] = useState("");
+  const [trToOther, setTrToOther] = useState("");
+  const [trAmount, setTrAmount] = useState("");
+  const [trInstitution, setTrInstitution] = useState("trycode");
+  const [trDate, setTrDate] = useState(getTodayISTDateString());
+  const [trRemarks, setTrRemarks] = useState("");
+  const [showTransferHistoryModal, setShowTransferHistoryModal] = useState(false);
+  const [recentTransfers, setRecentTransfers] = useState([]);
+  const [fetchingRecentTransfers, setFetchingRecentTransfers] = useState(false);
+
+  const fetchRecentTransfers = async () => {
+    setFetchingRecentTransfers(true);
+    try {
+      const res = await api.get("/transfers", { params: { limit: 5 } });
+      if (res.data?.success) {
+        setRecentTransfers(res.data.data?.transfers || []);
+      }
+    } catch (err) {
+      console.error("Error fetching recent transfers:", err);
+    } finally {
+      setFetchingRecentTransfers(false);
+    }
+  };
+
+  useEffect(() => {
+    if (entryMode === "transfer") {
+      fetchRecentTransfers();
+    }
+  }, [entryMode]);
 
   // Reset form function
   const resetForm = () => {
@@ -122,6 +160,14 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setTpSplitOnlineMethod("gpay");
     setTpSplitGpayAccount("tsib");
     setTpSplitOtherAccount("");
+    // Reset transfer
+    setTrFromAccount("cash");
+    setTrToAccount(trInstitution === "nexus" ? "nsib" : "tsib");
+    setTrFromOther("");
+    setTrToOther("");
+    setTrAmount("");
+    setTrRemarks("");
+    setTrDate(new Date().toISOString().split("T")[0]);
   };
 
   const navigate = useNavigate();
@@ -243,14 +289,16 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     message += `🏷️ *Category / Purpose:* ${subCategory || 'Direct Income'}\n`;
     message += `🏢 *Institution:* ${institution === 'trycode' ? 'TryCode' : 'Nexus'}\n`;
     const accountLabel = gpayAccount === "other" ? (otherAccount || "Other A/C") : (gpayAccount || "").toUpperCase();
-    let methodStr = paymentMethod === 'cash' ? 'Cash' : paymentMethod === 'bank' ? 'Bank Transfer' : `GPay (${accountLabel})`;
+    let methodStr = paymentMethod === 'cash' 
+      ? 'Cash' 
+      : paymentMethod === 'bank' 
+        ? `Bank Transfer (${accountLabel || (institution === 'nexus' ? 'NSIB' : 'TSIB')})` 
+        : `GPay (${accountLabel})`;
     if (paymentMethod === "split" && splitDetails) {
       const cAmt = Number(splitDetails.cashAmount || 0).toLocaleString('en-IN');
       const oAmt = Number(splitDetails.onlineAmount || 0).toLocaleString('en-IN');
       const oMethod = (splitDetails.onlineMethod || 'gpay').toUpperCase();
-      const oAcc = splitDetails.onlineMethod === 'gpay' 
-        ? ` (${splitDetails.gpayAccount === 'other' ? (splitDetails.otherAccount || 'Other A/C') : (splitDetails.gpayAccount || '').toUpperCase()})` 
-        : '';
+      const oAcc = (splitDetails.gpayAccount ? ` (${splitDetails.gpayAccount === 'other' ? (splitDetails.otherAccount || 'Other A/C') : splitDetails.gpayAccount.toUpperCase()})` : '');
       methodStr = `Split (Cash: ₹${cAmt} + ${oMethod}${oAcc}: ₹${oAmt})`;
     }
     message += `💳 *Payment Method:* ${methodStr}\n`;
@@ -261,20 +309,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     return message;
   };
 
-  const getDisplayTime = (payment) => {
-    if (!payment) return '';
-    const formatTime = (d) => new Date(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
-    if (payment.paymentDate) {
-      const d = new Date(payment.paymentDate);
-      if (d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0 || d.getUTCSeconds() !== 0) {
-        return formatTime(payment.paymentDate);
-      }
-    }
-    if (payment.createdAt || payment.addedDate) {
-      return formatTime(payment.createdAt || payment.addedDate);
-    }
-    return '';
-  };
+  const getDisplayTime = (payment) => getPaymentDisplayTime(payment);
 
   // Get phone number based on type and selected member
   const getPhoneNumber = () => {
@@ -518,15 +553,15 @@ function Payment({staffData, onSuccess, initialStudentId}) {
         id: formData?.formId || id,
         type: type,
         paidAmount: finalPayingAmount,
-        paymentMethod: paymentMethod,
-        gpayAccount: paymentMethod === "gpay" ? gpayAccount : "",
-        otherAccount: paymentMethod === "gpay" && gpayAccount === "other" ? otherAccount.trim() : "",
+        paymentMethod: (paymentMethod === "nsib" || paymentMethod === "tsib" || paymentMethod === "bank") ? "bank" : paymentMethod,
+        gpayAccount: (paymentMethod === "nsib") ? "nsib" : (paymentMethod === "tsib") ? "tsib" : ((paymentMethod === "gpay" || paymentMethod === "bank") ? gpayAccount : ""),
+        otherAccount: (paymentMethod === "gpay" || paymentMethod === "bank") && gpayAccount === "other" ? otherAccount.trim() : "",
         ...(isSplit && {
           splitDetails: {
             cashAmount: parseFloat(splitCashAmount),
             onlineAmount: parseFloat(splitOnlineAmount),
-            onlineMethod: splitOnlineMethod,
-            gpayAccount: splitOnlineMethod === "gpay" ? splitGpayAccount : "",
+            onlineMethod: (splitOnlineMethod === "nsib" || splitOnlineMethod === "tsib") ? "bank" : splitOnlineMethod,
+            gpayAccount: splitOnlineMethod === "nsib" ? "nsib" : (splitOnlineMethod === "tsib" ? "tsib" : (splitOnlineMethod === "gpay" ? splitGpayAccount : "")),
             otherAccount: splitOnlineMethod === "gpay" && splitGpayAccount === "other" ? splitOtherAccount.trim() : "",
           }
         }),
@@ -603,10 +638,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
 
         // Clear the payment amount input after successful payment
         setPayingAmount("");
-        // Optionally keep the form open to show updated balance
-        // If you want to close the form, uncomment the next lines:
-        // setShowPaymentForm(false);
-        // setId("");
+        window.dispatchEvent(new CustomEvent("payment-updated"));
+        window.dispatchEvent(new CustomEvent("cashflow-updated"));
         if (onSuccess) {
           onSuccess();
         }
@@ -655,9 +688,11 @@ function Payment({staffData, onSuccess, initialStudentId}) {
         return;
       }
     } else {
-      if (tpPaymentMethod === "gpay" && tpGpayAccount === "other" && !tpOtherAccount.trim()) {
-        alert("Please specify the account name for 'Other' payment");
-        return;
+      if ((tpPaymentMethod === "gpay" && tpGpayAccount === "other") || tpPaymentMethod === "bank_other") {
+        if (!tpOtherAccount.trim()) {
+          alert("Please specify the account name for 'Other' payment");
+          return;
+        }
       }
     }
 
@@ -671,6 +706,20 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setError("");
 
     try {
+      const resolvedPaymentMethod = (tpPaymentMethod === "nsib" || tpPaymentMethod === "tsib" || tpPaymentMethod === "bank_other" || tpPaymentMethod === "bank") 
+        ? "bank" 
+        : tpPaymentMethod;
+      const resolvedGpayAccount = (tpPaymentMethod === "nsib") 
+        ? "nsib" 
+        : (tpPaymentMethod === "tsib") 
+          ? "tsib" 
+          : (tpPaymentMethod === "bank_other")
+            ? "other"
+            : (tpPaymentMethod === "gpay" ? tpGpayAccount : "");
+      const resolvedOtherAccount = (tpPaymentMethod === "bank_other" || (tpPaymentMethod === "gpay" && tpGpayAccount === "other")) 
+        ? tpOtherAccount.trim() 
+        : "";
+
       const payload = {
         category: "third_party",
         payerName: tpPayerName.trim(),
@@ -680,15 +729,15 @@ function Payment({staffData, onSuccess, initialStudentId}) {
         subCategory: tpSubCategory,
         institution: tpInstitution,
         paidAmount: finalTpAmount,
-        paymentMethod: tpPaymentMethod,
-        gpayAccount: tpPaymentMethod === "gpay" ? tpGpayAccount : "",
-        otherAccount: tpPaymentMethod === "gpay" && tpGpayAccount === "other" ? tpOtherAccount.trim() : "",
+        paymentMethod: resolvedPaymentMethod,
+        gpayAccount: resolvedGpayAccount,
+        otherAccount: resolvedOtherAccount,
         ...(isTpSplit && {
           splitDetails: {
             cashAmount: parseFloat(tpSplitCashAmount),
             onlineAmount: parseFloat(tpSplitOnlineAmount),
-            onlineMethod: tpSplitOnlineMethod,
-            gpayAccount: tpSplitOnlineMethod === "gpay" ? tpSplitGpayAccount : "",
+            onlineMethod: (tpSplitOnlineMethod === "nsib" || tpSplitOnlineMethod === "tsib") ? "bank" : tpSplitOnlineMethod,
+            gpayAccount: tpSplitOnlineMethod === "nsib" ? "nsib" : (tpSplitOnlineMethod === "tsib" ? "tsib" : (tpSplitOnlineMethod === "gpay" ? tpSplitGpayAccount : "")),
             otherAccount: tpSplitOnlineMethod === "gpay" && tpSplitGpayAccount === "other" ? tpSplitOtherAccount.trim() : "",
           }
         }),
@@ -729,6 +778,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
           alert(`Income of ₹${finalTpAmount.toLocaleString('en-IN')} from ${tpPayerName} recorded successfully!`);
         }
         resetForm();
+        window.dispatchEvent(new CustomEvent("payment-updated"));
+        window.dispatchEvent(new CustomEvent("cashflow-updated"));
         if (onSuccess) {
           onSuccess();
         }
@@ -738,6 +789,52 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     } catch (err) {
       console.error("Third party income submission error:", err);
       alert(err.response?.data?.message || "Failed to record income");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle Account Transfer Submit
+  const handleTransferSubmit = async (e) => {
+    e.preventDefault();
+    if (!trAmount || parseFloat(trAmount) <= 0) {
+      alert("Please enter a valid transfer amount greater than 0");
+      return;
+    }
+    if (trFromAccount === trToAccount) {
+      alert("Source account and destination account cannot be the same");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const payload = {
+        transferDate: trDate,
+        institution: trInstitution,
+        fromAccount: trFromAccount,
+        toAccount: trToAccount,
+        fromOtherDetails: trFromOther.trim(),
+        toOtherDetails: trToOther.trim(),
+        amount: parseFloat(trAmount),
+        remarks: trRemarks.trim(),
+      };
+
+      const response = await api.post("/transfers", payload);
+      if (response.data?.success) {
+        alert(`Account Transfer of ₹${parseFloat(trAmount).toLocaleString('en-IN')} recorded successfully!`);
+        resetForm();
+        fetchRecentTransfers();
+        window.dispatchEvent(new CustomEvent("payment-updated"));
+        window.dispatchEvent(new CustomEvent("cashflow-updated"));
+        if (onSuccess) {
+          onSuccess();
+        }
+      } else {
+        alert(response.data?.message || "Failed to record transfer");
+      }
+    } catch (err) {
+      console.error("Transfer submission error:", err);
+      alert(err.response?.data?.message || "Failed to record transfer");
     } finally {
       setLoading(false);
     }
@@ -762,35 +859,84 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   }, [type, formData]);
 
   return (
-    <Form onSubmit={entryMode === "third_party" ? handleThirdPartySubmit : handleSubmit} className="p-3">
+    <Form onSubmit={entryMode === "third_party" ? handleThirdPartySubmit : (entryMode === "transfer" ? handleTransferSubmit : handleSubmit)} className="p-3">
       {/* Entry Mode Switcher (Only when not opened directly for a specific student) */}
       {!initialStudentId && (
-        <div className="d-flex p-1 mb-4 rounded bg-dark border border-secondary" style={{ maxWidth: '440px' }}>
+        <div
+          className="d-flex p-1 mb-4 rounded-3 gap-1 shadow-sm"
+          style={{
+            maxWidth: '680px',
+            background: isLight ? '#f1f5f9' : 'rgba(15, 23, 42, 0.8)',
+            border: isLight ? '1px solid #cbd5e1' : '1px solid rgba(255, 255, 255, 0.1)',
+          }}
+        >
           <Button
             type="button"
-            variant={entryMode === 'student' ? 'primary' : 'dark'}
             size="sm"
-            className="flex-fill rounded text-nowrap py-2 fw-semibold"
+            className="flex-fill rounded-2 text-nowrap py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5 border-0 transition-all"
+            style={{
+              background: entryMode === 'student'
+                ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'
+                : 'transparent',
+              color: entryMode === 'student'
+                ? '#ffffff'
+                : (isLight ? '#334155' : '#cbd5e1'),
+              boxShadow: entryMode === 'student' ? '0 2px 8px rgba(37, 99, 235, 0.35)' : 'none',
+              fontSize: '0.84rem',
+            }}
             onClick={() => {
               setEntryMode('student');
               setError('');
             }}
           >
-            <i className="bi bi-mortarboard me-1.5"></i>
-            Student / Client Payment
+            <i className={`bi bi-mortarboard-fill ${entryMode === 'student' ? 'text-white' : 'text-primary'}`}></i>
+            <span>Student / Client Payment</span>
           </Button>
+
           <Button
             type="button"
-            variant={entryMode === 'third_party' ? 'primary' : 'dark'}
             size="sm"
-            className="flex-fill rounded text-nowrap py-2 fw-semibold"
+            className="flex-fill rounded-2 text-nowrap py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5 border-0 transition-all"
+            style={{
+              background: entryMode === 'third_party'
+                ? 'linear-gradient(135deg, #059669 0%, #047857 100%)'
+                : 'transparent',
+              color: entryMode === 'third_party'
+                ? '#ffffff'
+                : (isLight ? '#334155' : '#cbd5e1'),
+              boxShadow: entryMode === 'third_party' ? '0 2px 8px rgba(5, 150, 105, 0.35)' : 'none',
+              fontSize: '0.84rem',
+            }}
             onClick={() => {
               setEntryMode('third_party');
               setError('');
             }}
           >
-            <i className="bi bi-building me-1.5"></i>
-            Third-Party / Direct Income
+            <i className={`bi bi-building-fill ${entryMode === 'third_party' ? 'text-white' : 'text-success'}`}></i>
+            <span>Third-Party / Direct Income</span>
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            className="flex-fill rounded-2 text-nowrap py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5 border-0 transition-all"
+            style={{
+              background: entryMode === 'transfer'
+                ? 'linear-gradient(135deg, #0891b2 0%, #0e7490 100%)'
+                : 'transparent',
+              color: entryMode === 'transfer'
+                ? '#ffffff'
+                : (isLight ? '#334155' : '#cbd5e1'),
+              boxShadow: entryMode === 'transfer' ? '0 2px 8px rgba(8, 145, 178, 0.35)' : 'none',
+              fontSize: '0.84rem',
+            }}
+            onClick={() => {
+              setEntryMode('transfer');
+              setError('');
+            }}
+          >
+            <i className={`bi bi-arrow-left-right ${entryMode === 'transfer' ? 'text-white' : 'text-info'}`}></i>
+            <span>Account Transfer</span>
           </Button>
         </div>
       )}
@@ -1011,7 +1157,12 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   </Form.Label>
                   <Form.Select
                     value={tpPaymentMethod}
-                    onChange={(e) => setTpPaymentMethod(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setTpPaymentMethod(val);
+                      if (val === "nsib") setTpGpayAccount("nsib");
+                      else if (val === "tsib") setTpGpayAccount("tsib");
+                    }}
                     disabled={loading}
                     style={{
                       background: "var(--input-bg)",
@@ -1022,7 +1173,18 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   >
                     <option value="cash">Cash</option>
                     <option value="gpay">GPay / Online</option>
-                    <option value="bank">Bank Transfer</option>
+                    {tpInstitution === "nexus" ? (
+                      <>
+                        <option value="nsib">NSIB (Nexus Bank Transfer)</option>
+                        <option value="tsib">TSIB (TryCode Bank Transfer)</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="tsib">TSIB (TryCode Bank Transfer)</option>
+                        <option value="nsib">NSIB (Nexus Bank Transfer)</option>
+                      </>
+                    )}
+                    <option value="bank_other">Other Bank Account</option>
                     <option value="split">Split (Cash + Online / GPay)</option>
                   </Form.Select>
                 </Form.Group>
@@ -1064,16 +1226,16 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                 </Col>
               )}
 
-              {/* Other Account Name for single GPay */}
-              {tpPaymentMethod === "gpay" && tpGpayAccount === "other" && (
+              {/* Other Account Name for single GPay or Other Bank */}
+              {((tpPaymentMethod === "gpay" && tpGpayAccount === "other") || tpPaymentMethod === "bank_other") && (
                 <Col xs={12} sm={6}>
                   <Form.Group>
                     <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
-                      Specify Other Account <span className="text-danger">*</span>
+                      Specify Other Bank / Account <span className="text-danger">*</span>
                     </Form.Label>
                     <Form.Control
                       type="text"
-                      placeholder="Enter account name"
+                      placeholder="Enter bank / account name"
                       value={tpOtherAccount}
                       onChange={(e) => setTpOtherAccount(e.target.value)}
                       disabled={loading}
@@ -1168,7 +1330,17 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                             }}
                           >
                             <option value="gpay">GPay / UPI</option>
-                            <option value="bank">Bank Transfer</option>
+                            {tpInstitution === "nexus" ? (
+                              <>
+                                <option value="nsib">NSIB (Nexus Bank Transfer)</option>
+                                <option value="tsib">TSIB (TryCode Bank Transfer)</option>
+                              </>
+                            ) : (
+                              <>
+                                <option value="tsib">TSIB (TryCode Bank Transfer)</option>
+                                <option value="nsib">NSIB (Nexus Bank Transfer)</option>
+                              </>
+                            )}
                           </Form.Select>
                         </Form.Group>
                       </Col>
@@ -1295,6 +1467,353 @@ function Payment({staffData, onSuccess, initialStudentId}) {
             >
               Cancel
             </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ACCOUNT TRANSFER FORM (CASH ⇄ BANK) */}
+      {entryMode === "transfer" && (
+        <div className="account-transfer-form mb-4">
+          <div className="p-3 mb-3 rounded border border-secondary" style={{ background: "rgba(255,255,255,0.03)" }}>
+            <h6 className="text-info fw-bold mb-3 d-flex align-items-center gap-2" style={{ fontSize: "0.85rem", letterSpacing: "0.5px" }}>
+              <i className="bi bi-arrow-left-right text-info"></i>
+              Internal Account Transfer Details (Cash ⇄ Bank)
+            </h6>
+
+            {/* Visual Pathway Banner */}
+            <div
+              className="p-3 rounded-3 mb-3 text-center border border-secondary"
+              style={{
+                background: "linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 182, 212, 0.15) 100%)",
+              }}
+            >
+              <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                <Badge bg="success" className="p-2 fs-7 text-uppercase">
+                  <i className="bi bi-box-arrow-up-right me-1"></i>
+                  From: {trFromAccount.toUpperCase()}
+                </Badge>
+                <i className="bi bi-arrow-right fs-5 text-info"></i>
+                <Badge bg="info" className="p-2 fs-7 text-uppercase">
+                  <i className="bi bi-box-arrow-in-down-left me-1"></i>
+                  To: {trToAccount.toUpperCase()}
+                </Badge>
+              </div>
+              {trAmount && parseFloat(trAmount) > 0 && (
+                <div className="mt-2 text-warning small fw-bold">
+                  Transfer Amount: ₹{parseFloat(trAmount).toLocaleString("en-IN")}
+                </div>
+              )}
+              <small className="text-muted d-block mt-1">
+                Contra Entry: Moves money between internal accounts without affecting overall institute revenue.
+              </small>
+            </div>
+
+            <Row className="g-3">
+              {/* Institution */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Institution *
+                  </Form.Label>
+                  <Form.Select
+                    value={trInstitution}
+                    onChange={(e) => {
+                      const inst = e.target.value;
+                      setTrInstitution(inst);
+                      if (trFromAccount === "cash") {
+                        setTrToAccount(inst === "nexus" ? "nsib" : "tsib");
+                      }
+                    }}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  >
+                    <option value="trycode">TryCode</option>
+                    <option value="nexus">Nexus</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              {/* Transaction Date */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    <i className="bi bi-calendar-event me-1 text-info"></i>Transfer Date *
+                  </Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={trDate}
+                    onChange={(e) => setTrDate(e.target.value)}
+                    disabled={loading}
+                    required
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* From Account */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    From Account (Source) *
+                  </Form.Label>
+                  <Form.Select
+                    value={trFromAccount}
+                    onChange={(e) => setTrFromAccount(e.target.value)}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  >
+                    <option value="cash">Cash in Hand</option>
+                    <option value="nsib">GPay / Bank - NSIB</option>
+                    <option value="tsib">GPay / Bank - TSIB</option>
+                    <option value="bank">Direct Bank Account</option>
+                    <option value="other">Other Account</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              {/* To Account */}
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    To Account (Destination) *
+                  </Form.Label>
+                  <Form.Select
+                    value={trToAccount}
+                    onChange={(e) => setTrToAccount(e.target.value)}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  >
+                    <option value="nsib" disabled={trFromAccount === "nsib"}>GPay / Bank - NSIB</option>
+                    <option value="tsib" disabled={trFromAccount === "tsib"}>GPay / Bank - TSIB</option>
+                    <option value="cash" disabled={trFromAccount === "cash"}>Cash in Hand</option>
+                    <option value="bank" disabled={trFromAccount === "bank"}>Direct Bank Account</option>
+                    <option value="other" disabled={trFromAccount === "other"}>Other Account</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              {/* Other details if selected */}
+              {trFromAccount === "other" && (
+                <Col xs={12} sm={6}>
+                  <Form.Group>
+                    <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                      Source Account Details
+                    </Form.Label>
+                    <Form.Control
+                      type="text"
+                      placeholder="e.g. Petty Cash Box"
+                      value={trFromOther}
+                      onChange={(e) => setTrFromOther(e.target.value)}
+                      disabled={loading}
+                      style={{
+                        background: "var(--input-bg)",
+                        border: "1px solid var(--input-border)",
+                        color: "var(--text-primary)",
+                        borderRadius: "10px",
+                      }}
+                    />
+                  </Form.Group>
+                </Col>
+              )}
+
+              {trToAccount === "other" && (
+                <Col xs={12} sm={6}>
+                  <Form.Group>
+                    <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                      Destination Account Details
+                    </Form.Label>
+                    <Form.Control
+                      type="text"
+                      placeholder="e.g. Special Account"
+                      value={trToOther}
+                      onChange={(e) => setTrToOther(e.target.value)}
+                      disabled={loading}
+                      style={{
+                        background: "var(--input-bg)",
+                        border: "1px solid var(--input-border)",
+                        color: "var(--text-primary)",
+                        borderRadius: "10px",
+                      }}
+                    />
+                  </Form.Group>
+                </Col>
+              )}
+
+              {/* Amount */}
+              <Col xs={12}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Transfer Amount (₹) *
+                  </Form.Label>
+                  <Form.Control
+                    type="number"
+                    placeholder="Enter amount to transfer (e.g. 5000)"
+                    min="1"
+                    step="any"
+                    value={trAmount}
+                    onChange={(e) => setTrAmount(e.target.value)}
+                    disabled={loading}
+                    required
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                      fontSize: "1.1rem",
+                      fontWeight: "bold",
+                    }}
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Remarks */}
+              <Col xs={12}>
+                <Form.Group>
+                  <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                    Remarks / Deposit Slip Details <small className="text-muted fw-normal">(Optional)</small>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    placeholder="e.g. Cash collected today deposited into NSIB bank branch"
+                    value={trRemarks}
+                    onChange={(e) => setTrRemarks(e.target.value)}
+                    disabled={loading}
+                    style={{
+                      background: "var(--input-bg)",
+                      border: "1px solid var(--input-border)",
+                      color: "var(--text-primary)",
+                      borderRadius: "10px",
+                    }}
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Transfer Action Buttons */}
+          <div className="d-flex gap-2 mb-2">
+            <Button
+              variant="info"
+              type="submit"
+              className="buttons py-2 flex-grow-1 text-white fw-bold"
+              disabled={loading || !trAmount || parseFloat(trAmount) <= 0 || trFromAccount === trToAccount}
+            >
+              {loading ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-2" />
+                  Recording Transfer...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-arrow-left-right me-1.5"></i>
+                  Record Account Transfer
+                </>
+              )}
+            </Button>
+            <Button
+              variant="outline-secondary"
+              onClick={handleCancel}
+              disabled={loading}
+              className="py-2 px-4"
+              style={{ borderRadius: "12px" }}
+            >
+              Cancel
+            </Button>
+          </div>
+
+          {/* RECENT TRANSFERS SECTION */}
+          <div className="mt-4 p-3 rounded border border-secondary" style={{ background: "rgba(255,255,255,0.02)" }}>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h6 className="text-white fw-bold mb-0 d-flex align-items-center gap-2">
+                <i className="bi bi-clock-history text-info"></i>
+                Recent Account Transfers
+              </h6>
+              <Button
+                variant="outline-info"
+                size="sm"
+                className="d-flex align-items-center gap-1 text-info fw-semibold"
+                onClick={() => setShowTransferHistoryModal(true)}
+                style={{ borderRadius: "8px" }}
+              >
+                <i className="bi bi-arrows-fullscreen"></i>
+                <span>View Full History</span>
+              </Button>
+            </div>
+
+            {fetchingRecentTransfers ? (
+              <div className="text-center py-3 text-light opacity-75 small">
+                <Spinner animation="border" size="sm" className="me-2 text-info" />
+                Loading recent transfers...
+              </div>
+            ) : recentTransfers.length === 0 ? (
+              <div className="text-center py-3 text-light opacity-50 small">
+                No recent transfers found. Completed transfers will appear here.
+              </div>
+            ) : (
+              <div className="table-responsive" style={{ maxHeight: "260px", overflowY: "auto" }}>
+                <Table hover variant="dark" size="sm" className="mb-0 align-middle" style={{ fontSize: "0.82rem" }}>
+                  <thead>
+                    <tr className="text-light opacity-75">
+                      <th>Date</th>
+                      <th>Institution</th>
+                      <th>Pathway (From ➔ To)</th>
+                      <th className="text-end">Amount</th>
+                      <th>Transferred By</th>
+                      <th>Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recentTransfers.map((tr) => (
+                      <tr key={tr._id}>
+                        <td>{new Date(tr.transferDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
+                        <td>
+                          <Badge bg={tr.institution === "trycode" ? "primary" : "info"} className="text-uppercase" style={{ fontSize: "0.7rem" }}>
+                            {tr.institution}
+                          </Badge>
+                        </td>
+                        <td>
+                          <Badge bg="success" className="me-1 text-uppercase" style={{ fontSize: "0.72rem" }}>
+                            {tr.fromAccount}
+                          </Badge>
+                          <i className="bi bi-arrow-right text-info mx-1"></i>
+                          <Badge bg="info" className="text-uppercase" style={{ fontSize: "0.72rem" }}>
+                            {tr.toAccount}
+                          </Badge>
+                        </td>
+                        <td className="text-end fw-bold text-success">
+                          ₹{Number(tr.amount || 0).toLocaleString("en-IN")}
+                        </td>
+                        <td>{tr.transferredBy || "Staff"}</td>
+                        <td className="text-truncate" style={{ maxWidth: "160px" }} title={tr.remarks}>
+                          {tr.remarks || "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1748,12 +2267,29 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                 />
                 <Form.Check
                   type="radio"
-                  label="Bank Transfer"
+                  label="NSIB (Bank)"
                   name="paymentMethod"
-                  value="bank"
-                  id="pm-bank"
-                  checked={paymentMethod === "bank"}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  value="nsib"
+                  id="pm-nsib"
+                  checked={paymentMethod === "nsib" || (paymentMethod === "bank" && gpayAccount === "nsib")}
+                  onChange={() => {
+                    setPaymentMethod("bank");
+                    setGpayAccount("nsib");
+                  }}
+                  disabled={loading}
+                  style={{ color: "var(--text-primary)" }}
+                />
+                <Form.Check
+                  type="radio"
+                  label="TSIB (Bank)"
+                  name="paymentMethod"
+                  value="tsib"
+                  id="pm-tsib"
+                  checked={paymentMethod === "tsib" || (paymentMethod === "bank" && gpayAccount === "tsib")}
+                  onChange={() => {
+                    setPaymentMethod("bank");
+                    setGpayAccount("tsib");
+                  }}
                   disabled={loading}
                   style={{ color: "var(--text-primary)" }}
                 />
@@ -1906,7 +2442,8 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                           }}
                         >
                           <option value="gpay">GPay / UPI</option>
-                          <option value="bank">Bank Transfer / NEFT</option>
+                          <option value="nsib">NSIB (Nexus Bank Transfer)</option>
+                          <option value="tsib">TSIB (TryCode Bank Transfer)</option>
                         </Form.Select>
                       </Form.Group>
                     </Col>
@@ -2063,7 +2600,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   >
                     <div className="fw-bold text-info mb-1"><i className="bi bi-info-circle me-1"></i>Installment Details:</div>
                     <div>• <strong>Paid Amount:</strong> ₹{selectedInstallment.paidAmount.toLocaleString("en-IN")} via <span className="text-uppercase">{selectedInstallment.paymentMethod}</span> {selectedInstallment.paymentMethod === "gpay" && selectedInstallment.gpayAccount ? `(${selectedInstallment.gpayAccount === 'other' ? (selectedInstallment.otherAccount || 'Other A/C') : selectedInstallment.gpayAccount.toUpperCase()})` : ""}</div>
-                    <div>• <strong>Date:</strong> {new Date(selectedInstallment.paymentDate).toLocaleDateString("en-IN")} {new Date(selectedInstallment.paymentDate).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}</div>
+                    <div>• <strong>Date:</strong> {formatISTDateTime(selectedInstallment.paymentDate || selectedInstallment.addedDate || selectedInstallment.createdAt)}</div>
                     <div>• <strong>Recorded By:</strong> {selectedInstallment.staffname} ({selectedInstallment.staffemail})</div>
                     {selectedInstallment.discount > 0 && (
                       <div className="text-warning">• <strong>Discount:</strong> ₹{selectedInstallment.discount.toLocaleString("en-IN")} given by <strong>{selectedInstallment.staffname}</strong> (Reason: <em>{selectedInstallment.discountReason || "None"}</em>)</div>
@@ -2137,6 +2674,15 @@ function Payment({staffData, onSuccess, initialStudentId}) {
       )}
         </>
       )}
+
+      {/* Transfer History Full Modal */}
+      <TransferHistoryModal
+        show={showTransferHistoryModal}
+        onHide={() => {
+          setShowTransferHistoryModal(false);
+          fetchRecentTransfers();
+        }}
+      />
     </Form>
   );
 }

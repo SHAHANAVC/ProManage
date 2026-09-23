@@ -1,7 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Row, Col, Card, Table, Form, InputGroup, Button, Badge, Spinner } from "react-bootstrap";
 import PaginationBar from "../../common/PaginationBar";
 import { formatINR } from "./expenseUtils";
+import TransferModal from "../TransferModal";
+import CashFlowDetailModal from "./CashFlowDetailModal";
+import { useTheme } from "../../../context/ThemeContext";
 
 const CashFlowOverview = ({
   cashflowSummary,
@@ -28,324 +31,382 @@ const CashFlowOverview = ({
   cashflowPreset,
   applyCashflowPreset,
   resetCashflowFilters,
+  onRefreshCashflow,
 }) => {
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [selectedTxForDetail, setSelectedTxForDetail] = useState(null);
+  const [showTxDetailModal, setShowTxDetailModal] = useState(false);
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+
   return (
     <>
-      {/* Financial Summary Cards */}
-      <Row className="g-3 mb-4">
+      {/* 1. Sleek 4-Card Financial Metric Strip (Top Row) */}
+      <Row className="g-2 g-md-3 mb-3">
         {/* Total Income */}
-        <Col xs={12} sm={6} lg={4}>
-          <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
-            <Card.Body className="p-3">
-              <div className="d-flex justify-content-between align-items-start">
-                <div>
-                  <div className="text-success small fw-semibold text-uppercase d-flex align-items-center gap-1">
-                    <i className="bi bi-arrow-down-left-circle"></i> Total Revenue (Income)
-                  </div>
-                  <h3 className="fw-bold text-success mb-0 mt-1">
-                    {cashflowLoading ? (
-                      <Spinner animation="border" size="sm" />
-                    ) : (
-                      formatINR(cashflowSummary.totalIncome)
-                    )}
-                  </h3>
-                  <small className="text-muted">From fees & client payments</small>
-                </div>
-                <div
-                  className="rounded-3 p-2 d-flex align-items-center justify-content-center"
-                  style={{ backgroundColor: "rgba(16, 185, 129, 0.15)", color: "#10b981" }}
+        <Col xs={6} lg={3}>
+          <Card
+            className="hub-kpi-card text-white h-100 shadow-sm border-0"
+            style={isLight ? { borderRadius: "12px" } : {
+              background: "linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(15, 23, 42, 0.8) 100%)",
+              border: "1px solid rgba(16, 185, 129, 0.25)",
+              borderRadius: "12px",
+            }}
+          >
+            <Card.Body className="p-2.5 p-md-3">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <span className="text-success small fw-semibold text-uppercase d-flex align-items-center gap-1" style={{ fontSize: "0.72rem", letterSpacing: "0.5px" }}>
+                  <i className="bi bi-arrow-down-left-circle"></i> Total Revenue
+                </span>
+                <span
+                  className="rounded-2 p-1 d-flex align-items-center justify-content-center"
+                  style={{ backgroundColor: "rgba(16, 185, 129, 0.2)", color: "#10b981", width: "28px", height: "28px" }}
                 >
-                  <i className="bi bi-cash-stack fs-3"></i>
-                </div>
+                  <i className="bi bi-cash-stack fs-6"></i>
+                </span>
               </div>
+              <h4 className="fw-bold text-success mb-1" style={{ fontSize: "1.35rem" }}>
+                {cashflowLoading ? <Spinner animation="border" size="sm" /> : formatINR(cashflowSummary.totalIncome)}
+              </h4>
+              <small className="text-light opacity-60 d-block" style={{ fontSize: "0.72rem" }}>
+                Fees & direct income
+              </small>
             </Card.Body>
           </Card>
         </Col>
 
         {/* Total Expenses */}
-        <Col xs={12} sm={6} lg={4}>
-          <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
-            <Card.Body className="p-3">
-              <div className="d-flex justify-content-between align-items-start">
-                <div>
-                  <div className="text-danger small fw-semibold text-uppercase d-flex align-items-center gap-1">
-                    <i className="bi bi-arrow-up-right-circle"></i> Total Expenses
-                  </div>
-                  <h3 className="fw-bold text-danger mb-0 mt-1">
-                    {cashflowLoading ? (
-                      <Spinner animation="border" size="sm" />
-                    ) : (
-                      formatINR(cashflowSummary.totalExpense)
-                    )}
-                  </h3>
-                  <small className="text-muted">Total operational spent</small>
-                </div>
-                <div
-                  className="rounded-3 p-2 d-flex align-items-center justify-content-center"
-                  style={{ backgroundColor: "rgba(239, 68, 68, 0.15)", color: "#ef4444" }}
+        <Col xs={6} lg={3}>
+          <Card
+            className="hub-kpi-card text-white h-100 shadow-sm border-0"
+            style={isLight ? { borderRadius: "12px" } : {
+              background: "linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(15, 23, 42, 0.8) 100%)",
+              border: "1px solid rgba(239, 68, 68, 0.25)",
+              borderRadius: "12px",
+            }}
+          >
+            <Card.Body className="p-2.5 p-md-3">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <span className="text-danger small fw-semibold text-uppercase d-flex align-items-center gap-1" style={{ fontSize: "0.72rem", letterSpacing: "0.5px" }}>
+                  <i className="bi bi-arrow-up-right-circle"></i> Total Expenses
+                </span>
+                <span
+                  className="rounded-2 p-1 d-flex align-items-center justify-content-center"
+                  style={{ backgroundColor: "rgba(239, 68, 68, 0.2)", color: "#ef4444", width: "28px", height: "28px" }}
                 >
-                  <i className="bi bi-wallet2 fs-3"></i>
-                </div>
+                  <i className="bi bi-wallet2 fs-6"></i>
+                </span>
               </div>
+              <h4 className="fw-bold text-danger mb-1" style={{ fontSize: "1.35rem" }}>
+                {cashflowLoading ? <Spinner animation="border" size="sm" /> : formatINR(cashflowSummary.totalExpense)}
+              </h4>
+              <small className="text-light opacity-60 d-block" style={{ fontSize: "0.72rem" }}>
+                Operational expenditures
+              </small>
             </Card.Body>
           </Card>
         </Col>
 
         {/* Net Profit / Balance */}
-        <Col xs={12} sm={12} lg={4}>
-          <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
-            <Card.Body className="p-3">
-              <div className="d-flex justify-content-between align-items-start">
-                <div>
-                  <div className="text-info small fw-semibold text-uppercase d-flex align-items-center gap-1">
-                    <i className="bi bi-bar-chart-line"></i> Net Balance / Cash Flow
-                  </div>
-                  <h3
-                    className={`fw-bold mb-0 mt-1 ${
-                      cashflowSummary.netBalance >= 0 ? "text-success" : "text-danger"
-                    }`}
-                  >
-                    {cashflowLoading ? (
-                      <Spinner animation="border" size="sm" />
-                    ) : (
-                      formatINR(cashflowSummary.netBalance)
-                    )}
-                  </h3>
-                  <span
-                    className={`badge ${
-                      cashflowSummary.netBalance >= 0 ? "bg-success" : "bg-danger"
-                    } mt-1`}
-                  >
-                    {cashflowSummary.netBalance >= 0 ? "Net Profit / Surplus" : "Net Deficit"}
-                  </span>
-                </div>
-                <div
-                  className="rounded-3 p-2 d-flex align-items-center justify-content-center"
-                  style={{ backgroundColor: "rgba(59, 130, 246, 0.15)", color: "#3b82f6" }}
+        <Col xs={6} lg={3}>
+          <Card
+            className="hub-kpi-card text-white h-100 shadow-sm border-0"
+            style={isLight ? { borderRadius: "12px" } : {
+              background: cashflowSummary.netBalance >= 0
+                ? "linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(15, 23, 42, 0.8) 100%)"
+                : "linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(15, 23, 42, 0.8) 100%)",
+              border: cashflowSummary.netBalance >= 0
+                ? "1px solid rgba(59, 130, 246, 0.25)"
+                : "1px solid rgba(239, 68, 68, 0.3)",
+              borderRadius: "12px",
+            }}
+          >
+            <Card.Body className="p-2.5 p-md-3">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <span className="text-info small fw-semibold text-uppercase d-flex align-items-center gap-1" style={{ fontSize: "0.72rem", letterSpacing: "0.5px" }}>
+                  <i className="bi bi-bar-chart-line"></i> Net Cash Flow
+                </span>
+                <span
+                  className="rounded-2 p-1 d-flex align-items-center justify-content-center"
+                  style={{ backgroundColor: "rgba(59, 130, 246, 0.2)", color: "#3b82f6", width: "28px", height: "28px" }}
                 >
-                  <i className="bi bi-pie-chart fs-3"></i>
-                </div>
+                  <i className="bi bi-pie-chart fs-6"></i>
+                </span>
               </div>
+              <h4
+                className={`fw-bold mb-1 ${cashflowSummary.netBalance >= 0 ? "text-success" : "text-danger"}`}
+                style={{ fontSize: "1.35rem" }}
+              >
+                {cashflowLoading ? <Spinner animation="border" size="sm" /> : formatINR(cashflowSummary.netBalance)}
+              </h4>
+              <Badge bg={cashflowSummary.netBalance >= 0 ? "success" : "danger"} style={{ fontSize: "0.68rem" }}>
+                {cashflowSummary.netBalance >= 0 ? "Net Profit / Surplus" : "Net Deficit"}
+              </Badge>
             </Card.Body>
           </Card>
         </Col>
 
-        {/* TryCode vs Nexus Comparison Strip */}
-        <Col xs={12} md={6}>
-          <Card className="bg-dark text-white border-secondary shadow-sm">
-            <Card.Body className="p-3">
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <span className="fw-bold text-success">
-                  <i className="bi bi-building me-1"></i> TryCode Financials
+        {/* Account Transfers KPI */}
+        <Col xs={6} lg={3}>
+          <Card
+            className="hub-kpi-card text-white h-100 shadow-sm border-0"
+            style={isLight ? { borderRadius: "12px" } : {
+              background: "linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(15, 23, 42, 0.8) 100%)",
+              border: "1px solid rgba(6, 182, 212, 0.25)",
+              borderRadius: "12px",
+            }}
+          >
+            <Card.Body className="p-2.5 p-md-3">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <span className="text-info small fw-semibold text-uppercase d-flex align-items-center gap-1" style={{ fontSize: "0.72rem", letterSpacing: "0.5px" }}>
+                  <i className="bi bi-arrow-left-right"></i> Account Transfers
                 </span>
-                <Badge bg="success">
-                  Net: {formatINR(cashflowSummary.byCompany?.trycode?.net)}
-                </Badge>
-              </div>
-              <div className="d-flex justify-content-between small text-muted">
-                <span>
-                  Income:{" "}
-                  <strong className="text-light">
-                    {formatINR(cashflowSummary.byCompany?.trycode?.income)}
-                  </strong>
-                </span>
-                <span>
-                  Expense:{" "}
-                  <strong className="text-light">
-                    {formatINR(cashflowSummary.byCompany?.trycode?.expense)}
-                  </strong>
-                </span>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-
-        <Col xs={12} md={6}>
-          <Card className="bg-dark text-white border-secondary shadow-sm">
-            <Card.Body className="p-3">
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <span className="fw-bold text-info">
-                  <i className="bi bi-bank me-1"></i> Nexus Financials
-                </span>
-                <Badge
-                  bg={
-                    (cashflowSummary.byCompany?.nexus?.net || 0) >= 0
-                      ? "info"
-                      : "danger"
-                  }
+                <Button
+                  variant="link"
+                  className="p-0 text-info text-decoration-none small"
+                  onClick={() => setShowTransferModal(true)}
+                  title="Transfer Funds"
                 >
-                  Net: {formatINR(cashflowSummary.byCompany?.nexus?.net)}
-                </Badge>
+                  <i className="bi bi-plus-circle fs-6"></i>
+                </Button>
               </div>
-              <div className="d-flex justify-content-between small text-muted">
-                <span>
-                  Income:{" "}
-                  <strong className="text-light">
-                    {formatINR(cashflowSummary.byCompany?.nexus?.income)}
-                  </strong>
-                </span>
-                <span>
-                  Expense:{" "}
-                  <strong className="text-light">
-                    {formatINR(cashflowSummary.byCompany?.nexus?.expense)}
-                  </strong>
-                </span>
-              </div>
+              <h4 className="fw-bold text-info mb-1" style={{ fontSize: "1.35rem" }}>
+                {formatINR(cashflowSummary.transfers?.totalAmount || 0)}
+              </h4>
+              <small className="text-light opacity-60 d-block" style={{ fontSize: "0.72rem" }}>
+                Cash ➔ Bank: <strong className="text-success">{formatINR(cashflowSummary.transfers?.cashToBank || 0)}</strong>
+              </small>
             </Card.Body>
           </Card>
         </Col>
       </Row>
 
-      {/* Filter Toolbar for Cash Flow */}
-      <Card className="bg-dark text-white border-secondary shadow-sm mb-4">
-        <Card.Body className="p-3">
+      {/* 2. Compact Sub-Strip: Company Split & Real-Time Liquid Balances */}
+      <Card
+        className="hub-substrip text-white shadow-sm border-0 mb-3"
+        style={isLight ? { borderRadius: "12px" } : {
+          background: "rgba(30, 41, 59, 0.6)",
+          border: "1px solid rgba(255, 255, 255, 0.08)",
+          borderRadius: "12px",
+        }}
+      >
+        <Card.Body className="py-2.5 px-3">
           <Row className="g-2 align-items-center">
-            {/* Search Input */}
-            <Col xs={12} md={3}>
-              <Form.Label className="small text-muted mb-1">Search Statement</Form.Label>
-              <InputGroup size="sm">
-                <InputGroup.Text className="bg-dark text-secondary border-secondary">
-                  <i className="bi bi-search"></i>
-                </InputGroup.Text>
-                <Form.Control
-                  type="text"
-                  placeholder="Search member, party, remark, category..."
-                  value={cashflowSearch}
-                  onChange={(e) => {
-                    setCashflowSearch(e.target.value);
-                    setCashflowPage(1);
-                  }}
-                  className="bg-dark text-white border-secondary"
-                />
-              </InputGroup>
-            </Col>
-
-            {/* Flow Type Toggle */}
-            <Col xs={6} md={2}>
-              <Form.Label className="small text-muted mb-1">Flow Type</Form.Label>
-              <Form.Select
-                size="sm"
-                value={cashflowType}
-                onChange={(e) => {
-                  setCashflowType(e.target.value);
-                  setCashflowPage(1);
-                }}
-                className="bg-dark text-white border-secondary"
-              >
-                <option value="all">All Transactions</option>
-                <option value="income">Income Only (+)</option>
-                <option value="expense">Expenses Only (-)</option>
-              </Form.Select>
-            </Col>
-
-            {/* Company Filter */}
-            <Col xs={6} md={2}>
-              <Form.Label className="small text-muted mb-1">Company</Form.Label>
-              <Form.Select
-                size="sm"
-                value={cashflowCompany}
-                onChange={(e) => {
-                  setCashflowCompany(e.target.value);
-                  setCashflowPage(1);
-                }}
-                className="bg-dark text-white border-secondary"
-              >
-                <option value="all">All Companies</option>
-                <option value="trycode">TryCode</option>
-                <option value="nexus">Nexus</option>
-              </Form.Select>
-            </Col>
-
-            {/* Payment Mode / Account Filter */}
-            <Col xs={6} md={2}>
-              <Form.Label className="small text-muted mb-1">Mode / Account</Form.Label>
-              <Form.Select
-                size="sm"
-                value={cashflowPaymentFilter || "all"}
-                onChange={(e) => {
-                  setCashflowPaymentFilter(e.target.value);
-                  setCashflowPage(1);
-                }}
-                className="bg-dark text-white border-secondary"
-              >
-                <option value="all">All Modes / A/C</option>
-                <option value="cash">Cash Only</option>
-                <option value="gpay">GPay (All)</option>
-                <option value="nsib">NSIB (Nexus Bank)</option>
-                <option value="tsib">TSIB (TryCode Bank)</option>
-                <option value="other">Other Account</option>
-              </Form.Select>
-            </Col>
-
-            {/* Quick Date Presets */}
-            <Col xs={6} md={3}>
-              <Form.Label className="small text-muted mb-1">Quick Date</Form.Label>
-              <div className="d-flex gap-1">
-                {[
-                  { key: "all", label: "All" },
-                  { key: "today", label: "Today" },
-                  { key: "week", label: "Week" },
-                  { key: "month", label: "Month" },
-                ].map((p) => (
-                  <Button
-                    key={p.key}
-                    size="sm"
-                    variant={
-                      cashflowPreset === p.key ? "primary" : "outline-secondary"
-                    }
-                    onClick={() => applyCashflowPreset(p.key)}
-                    className="flex-fill py-1 px-2 text-capitalize"
-                    style={{ fontSize: "0.75rem" }}
+            {/* Company Breakdown */}
+            <Col xs={12} lg={4} className="border-end-lg border-secondary pe-lg-3">
+              <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <div className="d-flex align-items-center gap-2">
+                  <Badge bg="success" className="p-1 px-2 fw-semibold" style={{ fontSize: "0.72rem" }}>
+                    TryCode: {formatINR(cashflowSummary.byCompany?.trycode?.net || 0)}
+                  </Badge>
+                  <Badge
+                    bg={(cashflowSummary.byCompany?.nexus?.net || 0) >= 0 ? "info" : "danger"}
+                    className="p-1 px-2 fw-semibold"
+                    style={{ fontSize: "0.72rem" }}
                   >
-                    {p.label}
-                  </Button>
-                ))}
+                    Nexus: {formatINR(cashflowSummary.byCompany?.nexus?.net || 0)}
+                  </Badge>
+                </div>
+                <small className="text-light opacity-50" style={{ fontSize: "0.68rem" }}>
+                  Company Net Split
+                </small>
               </div>
             </Col>
 
-            {/* Custom Dates */}
-            <Col xs={6} md={3}>
-              <Form.Label className="small text-muted mb-1">From Date</Form.Label>
-              <Form.Control
-                type="date"
-                size="sm"
-                value={cashflowStartDate}
-                onChange={(e) => {
-                  setCashflowStartDate(e.target.value);
-                  setCashflowPage(1);
-                }}
-                className="bg-dark text-white border-secondary"
-              />
-            </Col>
-
-            <Col xs={6} md={3}>
-              <Form.Label className="small text-muted mb-1">To Date</Form.Label>
-              <Form.Control
-                type="date"
-                size="sm"
-                value={cashflowEndDate}
-                onChange={(e) => {
-                  setCashflowEndDate(e.target.value);
-                  setCashflowPage(1);
-                }}
-                className="bg-dark text-white border-secondary"
-              />
-            </Col>
-
-            {/* Reset Filters */}
-            <Col xs={12} md={6} className="d-flex align-items-end justify-content-end">
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                onClick={resetCashflowFilters}
-                className="d-flex align-items-center gap-1"
-              >
-                <i className="bi bi-x-circle"></i> Clear Filters
-              </Button>
+            {/* Liquid Balances */}
+            <Col xs={12} lg={8} className="ps-lg-3">
+              <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <span className="text-light opacity-75 small fw-semibold text-nowrap d-flex align-items-center gap-1" style={{ fontSize: "0.75rem" }}>
+                  <i className="bi bi-wallet2 text-warning"></i> Liquid Balances:
+                </span>
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                  <div className="liquid-pill px-2 py-1 rounded bg-dark border border-secondary small d-flex align-items-center gap-1.5" style={{ fontSize: "0.75rem" }}>
+                    <span className="text-success fw-medium">Cash:</span>
+                    <strong className={isLight ? "text-dark" : "text-white"}>{formatINR(cashflowSummary.accountBalances?.cash || 0)}</strong>
+                  </div>
+                  <div className="liquid-pill px-2 py-1 rounded bg-dark border border-secondary small d-flex align-items-center gap-1.5" style={{ fontSize: "0.75rem" }}>
+                    <span className="text-info fw-medium">NSIB:</span>
+                    <strong className={isLight ? "text-dark" : "text-white"}>{formatINR(cashflowSummary.accountBalances?.nsib || 0)}</strong>
+                  </div>
+                  <div className="liquid-pill px-2 py-1 rounded bg-dark border border-secondary small d-flex align-items-center gap-1.5" style={{ fontSize: "0.75rem" }}>
+                    <span className="text-primary fw-medium">TSIB:</span>
+                    <strong className={isLight ? "text-dark" : "text-white"}>{formatINR(cashflowSummary.accountBalances?.tsib || 0)}</strong>
+                  </div>
+                  <div className="liquid-pill px-2 py-1 rounded bg-dark border border-secondary small d-flex align-items-center gap-1.5" style={{ fontSize: "0.75rem" }}>
+                    <span className="text-warning fw-medium">Other:</span>
+                    <strong className={isLight ? "text-dark" : "text-white"}>{formatINR(cashflowSummary.accountBalances?.other || 0)}</strong>
+                  </div>
+                </div>
+              </div>
             </Col>
           </Row>
         </Card.Body>
       </Card>
+
+      {/* 3. Compact & Streamlined Filter & Search Toolbar ("filter and serch option korch cherthakit") */}
+      <div className="hub-filter-toolbar p-2.5 p-md-3 mb-3 shadow-sm">
+        <Row className="g-2 align-items-center">
+          {/* Search Statement */}
+          <Col xs={12} sm={6} md={3}>
+            <InputGroup size="sm">
+              <InputGroup.Text style={{ padding: "4px 8px" }}>
+                <i className="bi bi-search"></i>
+              </InputGroup.Text>
+              <Form.Control
+                type="text"
+                placeholder="Search statement, member, category..."
+                value={cashflowSearch}
+                onChange={(e) => {
+                  setCashflowSearch(e.target.value);
+                  setCashflowPage(1);
+                }}
+                style={{ fontSize: "0.82rem" }}
+              />
+              {cashflowSearch && (
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={() => setCashflowSearch("")}
+                >
+                  ✕
+                </Button>
+              )}
+            </InputGroup>
+          </Col>
+
+          {/* Flow Type */}
+          <Col xs={6} sm={3} md={2}>
+            <Form.Select
+              size="sm"
+              value={cashflowType}
+              onChange={(e) => {
+                setCashflowType(e.target.value);
+                setCashflowPage(1);
+              }}
+              style={{ fontSize: "0.82rem" }}
+            >
+              <option value="all">Flow: All</option>
+              <option value="income">Income Only (+)</option>
+              <option value="expense">Expenses Only (-)</option>
+              <option value="transfer">Transfers Only (⇄)</option>
+            </Form.Select>
+          </Col>
+
+          {/* Company */}
+          <Col xs={6} sm={3} md={2}>
+            <Form.Select
+              size="sm"
+              value={cashflowCompany}
+              onChange={(e) => {
+                setCashflowCompany(e.target.value);
+                setCashflowPage(1);
+              }}
+              style={{ fontSize: "0.82rem" }}
+            >
+              <option value="all">Company: All</option>
+              <option value="trycode">TryCode</option>
+              <option value="nexus">Nexus</option>
+            </Form.Select>
+          </Col>
+
+          {/* Payment Account */}
+          <Col xs={6} sm={4} md={2}>
+            <Form.Select
+              size="sm"
+              value={cashflowPaymentFilter || "all"}
+              onChange={(e) => {
+                setCashflowPaymentFilter(e.target.value);
+                setCashflowPage(1);
+              }}
+              style={{ fontSize: "0.82rem" }}
+            >
+              <option value="all">Mode: All</option>
+              <option value="cash">Cash Only</option>
+              <option value="gpay">GPay (All)</option>
+              <option value="nsib">NSIB Bank</option>
+              <option value="tsib">TSIB Bank</option>
+              <option value="other">Other Account</option>
+            </Form.Select>
+          </Col>
+
+          {/* Quick Date Chips + Clear Button */}
+          <Col xs={6} sm={8} md={3} className="d-flex align-items-center gap-1">
+            <div className="d-flex gap-1 flex-grow-1">
+              {[
+                { key: "all", label: "All" },
+                { key: "today", label: "Today" },
+                { key: "week", label: "Week" },
+                { key: "month", label: "Month" },
+              ].map((p) => (
+                <Button
+                  key={p.key}
+                  size="sm"
+                  variant={cashflowPreset === p.key ? "primary" : "outline-secondary"}
+                  onClick={() => applyCashflowPreset(p.key)}
+                  className="flex-fill p-0 text-center fw-medium text-nowrap"
+                  style={{
+                    fontSize: "0.72rem",
+                    height: "30px",
+                    lineHeight: "28px",
+                    borderRadius: "6px",
+                  }}
+                >
+                  {p.label}
+                </Button>
+              ))}
+            </div>
+
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              onClick={resetCashflowFilters}
+              title="Reset Filters"
+              className="p-1 px-2 text-nowrap"
+              style={{ height: "30px", borderRadius: "6px" }}
+            >
+              <i className="bi bi-arrow-counterclockwise"></i>
+            </Button>
+          </Col>
+        </Row>
+
+        {/* Compact Sub-Row: Custom Date Range (Only if needed) */}
+        {(cashflowStartDate || cashflowEndDate || cashflowPreset === "custom") && (
+          <Row className="g-2 align-items-center mt-1 pt-2 border-top border-secondary">
+            <Col xs={6} sm={4} md={3}>
+              <InputGroup size="sm">
+                <InputGroup.Text style={{ fontSize: "0.72rem" }}>
+                  From
+                </InputGroup.Text>
+                <Form.Control
+                  type="date"
+                  value={cashflowStartDate}
+                  onChange={(e) => {
+                    setCashflowStartDate(e.target.value);
+                    setCashflowPage(1);
+                  }}
+                  style={{ fontSize: "0.78rem" }}
+                />
+              </InputGroup>
+            </Col>
+            <Col xs={6} sm={4} md={3}>
+              <InputGroup size="sm">
+                <InputGroup.Text style={{ fontSize: "0.72rem" }}>
+                  To
+                </InputGroup.Text>
+                <Form.Control
+                  type="date"
+                  value={cashflowEndDate}
+                  onChange={(e) => {
+                    setCashflowEndDate(e.target.value);
+                    setCashflowPage(1);
+                  }}
+                  style={{ fontSize: "0.78rem" }}
+                />
+              </InputGroup>
+            </Col>
+          </Row>
+        )}
+      </div>
 
       {/* Unified Transactions Table */}
       <Card className="bg-dark text-white border-secondary shadow-sm mb-3">
@@ -355,13 +416,13 @@ const CashFlowOverview = ({
             <Badge bg="secondary">{cashflowTotal} Transactions</Badge>
           </div>
           <small className="text-muted">
-            Showing merged revenue receipts and expenditures
+            Showing merged revenue receipts, expenditures, and account transfers
           </small>
         </Card.Header>
         <Card.Body className="p-0">
           <div className="table-responsive">
-            <Table hover variant="dark" className="align-middle mb-0 text-nowrap">
-              <thead style={{ backgroundColor: "#0f172a" }}>
+            <Table hover variant={isLight ? undefined : "dark"} className="align-middle mb-0 text-nowrap">
+              <thead style={{ backgroundColor: isLight ? "#f1f5f9" : "#0f172a" }} className={isLight ? "" : "table-dark"}>
                 <tr>
                   <th className="py-3 ps-3">#</th>
                   <th className="py-3">Date</th>
@@ -392,12 +453,20 @@ const CashFlowOverview = ({
                 ) : (
                   cashflowTransactions.map((tx, idx) => {
                     const isIncome = tx.type === "income";
+                    const isTransfer = tx.type === "transfer";
                     const isTrycode = tx.company === "trycode";
 
                     return (
                       <tr
                         key={`${tx.type}-${tx.id}`}
-                        style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
+                        style={{
+                          borderBottom: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255,255,255,0.05)",
+                          cursor: "pointer",
+                        }}
+                        onClick={() => {
+                          setSelectedTxForDetail(tx);
+                          setShowTxDetailModal(true);
+                        }}
                       >
                         <td className="ps-3 text-muted small">
                           {(cashflowPage - 1) * cashflowLimit + idx + 1}
@@ -411,15 +480,15 @@ const CashFlowOverview = ({
                         </td>
                         <td>
                           <Badge
-                            bg={isIncome ? "success" : "danger"}
+                            bg={isIncome ? "success" : isTransfer ? "info" : "danger"}
                             className="text-uppercase px-2 py-1 d-inline-flex align-items-center gap-1"
                           >
                             <i
                               className={`bi ${
-                                isIncome ? "bi-arrow-down-left" : "bi-arrow-up-right"
+                                isIncome ? "bi-arrow-down-left" : isTransfer ? "bi-arrow-left-right" : "bi-arrow-up-right"
                               }`}
                             ></i>
-                            {isIncome ? "Income" : "Expense"}
+                            {isIncome ? "Income" : isTransfer ? "Transfer" : "Expense"}
                           </Badge>
                         </td>
                         <td>
@@ -436,46 +505,58 @@ const CashFlowOverview = ({
                             className="text-decoration-none d-inline-block text-truncate align-middle"
                             style={{ maxWidth: "150px", cursor: "help" }}
                           >
-                            <span className="text-light small text-truncate d-inline-block" style={{ maxWidth: "100%" }}>{tx.category}</span>
+                            <span className={`${isLight ? "text-dark" : "text-light"} small text-truncate d-inline-block`} style={{ maxWidth: "100%" }}>{tx.category}</span>
                           </abbr>
                         </td>
                         <td
                           className={`fw-bold fs-6 ${
-                            isIncome ? "text-success" : "text-danger"
+                            isIncome ? "text-success" : isTransfer ? "text-info" : "text-danger"
                           }`}
                         >
-                          {isIncome ? "+" : "-"} {formatINR(tx.amount)}
+                          {isIncome ? "+" : isTransfer ? "⇄" : "-"} {formatINR(tx.amount)}
                         </td>
                         <td>
-                          <div className="d-flex flex-column gap-1 align-items-start">
-                            <span className="badge bg-dark border border-secondary text-uppercase text-light">
-                              {tx.paymentMethod}
-                            </span>
-                            {tx.paymentMethod === "gpay" && tx.gpayAccount && (
-                              <Badge
-                                bg={
-                                  tx.gpayAccount === "nsib"
-                                    ? "info"
-                                    : tx.gpayAccount === "tsib"
-                                    ? "success"
-                                    : "secondary"
-                                }
-                                className={`fw-semibold ${
-                                  tx.gpayAccount === "nsib" || tx.gpayAccount === "tsib"
-                                    ? "text-dark"
-                                    : "text-white"
-                                }`}
-                                style={{ fontSize: "0.68rem" }}
-                                title={tx.gpayAccount === "other" ? tx.otherAccount : undefined}
-                              >
-                                {tx.gpayAccount === "other"
-                                  ? tx.otherAccount
-                                    ? `Other: ${tx.otherAccount}`
-                                    : "Other A/C"
-                                  : tx.gpayAccount.toUpperCase()}
+                          {isTransfer ? (
+                            <div className="d-flex align-items-center gap-1 flex-wrap">
+                              <Badge bg="success" className="text-uppercase px-2 py-1" style={{ fontSize: "0.72rem" }}>
+                                {tx.fromAccount || "CASH"}
                               </Badge>
-                            )}
-                          </div>
+                              <i className="bi bi-arrow-right text-info"></i>
+                              <Badge bg="info" className="text-uppercase px-2 py-1" style={{ fontSize: "0.72rem" }}>
+                                {tx.toAccount || "BANK"}
+                              </Badge>
+                            </div>
+                          ) : (
+                            <div className="d-flex flex-column gap-1 align-items-start">
+                              <span className="badge bg-dark border border-secondary text-uppercase text-light">
+                                {tx.paymentMethod}
+                              </span>
+                              {tx.paymentMethod === "gpay" && tx.gpayAccount && (
+                                <Badge
+                                  bg={
+                                    tx.gpayAccount === "nsib"
+                                      ? "info"
+                                      : tx.gpayAccount === "tsib"
+                                      ? "success"
+                                      : "secondary"
+                                  }
+                                  className={`fw-semibold ${
+                                    tx.gpayAccount === "nsib" || tx.gpayAccount === "tsib"
+                                      ? "text-dark"
+                                      : "text-white"
+                                  }`}
+                                  style={{ fontSize: "0.68rem" }}
+                                  title={tx.gpayAccount === "other" ? tx.otherAccount : undefined}
+                                >
+                                  {tx.gpayAccount === "other"
+                                    ? tx.otherAccount
+                                      ? `Other: ${tx.otherAccount}`
+                                      : "Other A/C"
+                                    : tx.gpayAccount.toUpperCase()}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td style={{ maxWidth: "220px" }}>
                           <abbr
@@ -484,7 +565,7 @@ const CashFlowOverview = ({
                             style={{ maxWidth: "210px", cursor: "help" }}
                           >
                             {tx.partyName && (
-                              <strong className="text-light d-block small text-truncate">
+                              <strong className={`${isLight ? "text-dark" : "text-light"} d-block small text-truncate`}>
                                 {tx.partyName}
                               </strong>
                             )}
@@ -517,6 +598,29 @@ const CashFlowOverview = ({
           setCashflowLimit(size);
           setCashflowPage(1);
         }}
+      />
+
+      {/* Internal Account Transfer Modal */}
+      <TransferModal
+        show={showTransferModal}
+        onHide={() => setShowTransferModal(false)}
+        onSuccess={() => {
+          setShowTransferModal(false);
+          if (onRefreshCashflow) {
+            onRefreshCashflow();
+          }
+        }}
+        defaultInstitution={cashflowCompany !== "all" ? cashflowCompany : "trycode"}
+      />
+
+      {/* Cashflow Transaction Detail Modal */}
+      <CashFlowDetailModal
+        show={showTxDetailModal}
+        onHide={() => {
+          setShowTxDetailModal(false);
+          setSelectedTxForDetail(null);
+        }}
+        transaction={selectedTxForDetail}
       />
     </>
   );

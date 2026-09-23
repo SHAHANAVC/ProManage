@@ -516,6 +516,145 @@ input::placeholder {
   background-color: var(--sidebar-hover-bg) !important;
 }
 
+/* ========================================================
+   Income & Expenses Management Hub - Dark / Light Theme Support
+   ======================================================== */
+.hub-header-banner {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.95) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  transition: all 0.3s ease;
+}
+
+[data-theme='light'] .hub-header-banner {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+}
+
+[data-theme='light'] .hub-header-banner h2,
+[data-theme='light'] .hub-header-banner h4 {
+  color: #0f172a !important;
+}
+
+[data-theme='light'] .hub-header-banner p {
+  color: #64748b !important;
+}
+
+/* Ensure button text and icons are clearly visible on hover */
+.btn-outline-primary:hover,
+.btn-outline-primary:hover i,
+.btn-outline-primary:hover span,
+.btn-outline-info:hover,
+.btn-outline-info:hover i,
+.btn-outline-info:hover span,
+.btn-info:hover,
+.btn-info:hover i,
+.btn-info:hover span {
+  color: #ffffff !important;
+}
+
+.hub-nav-pills {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+}
+
+[data-theme='light'] .hub-nav-pills {
+  background: #f1f5f9 !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme='light'] .hub-nav-pills .nav-link:not(.active) {
+  color: #334155 !important;
+}
+
+[data-theme='light'] .hub-nav-pills .nav-link:not(.active):hover {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+.hub-filter-toolbar {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  transition: all 0.3s ease;
+}
+
+.hub-filter-toolbar .input-group-text {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #94a3b8;
+}
+
+.hub-filter-toolbar .form-control,
+.hub-filter-toolbar .form-select {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #f8fafc;
+}
+
+[data-theme='light'] .hub-filter-toolbar {
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+}
+
+[data-theme='light'] .hub-filter-toolbar .input-group-text {
+  background: #f8fafc !important;
+  border-color: rgba(0, 0, 0, 0.15) !important;
+  color: #64748b !important;
+}
+
+[data-theme='light'] .hub-filter-toolbar .form-control,
+[data-theme='light'] .hub-filter-toolbar .form-select {
+  background: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.15) !important;
+  color: #0f172a !important;
+}
+
+[data-theme='light'] .hub-filter-toolbar .btn-outline-secondary {
+  border-color: rgba(0, 0, 0, 0.2) !important;
+  color: #475569 !important;
+}
+
+[data-theme='light'] .hub-filter-toolbar .btn-outline-secondary:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+[data-theme='light'] .hub-kpi-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+}
+
+[data-theme='light'] .hub-kpi-card small,
+[data-theme='light'] .hub-kpi-card .text-light,
+[data-theme='light'] .hub-kpi-card small.text-light {
+  color: #64748b !important;
+}
+
+.hub-substrip {
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .hub-substrip {
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+}
+
+[data-theme='light'] .hub-substrip .liquid-pill {
+  background: #f8fafc !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme='light'] .hub-substrip .liquid-pill strong {
+  color: #0f172a !important;
+}
+
 /* ......................login styles.............................. */
 .login-page {
   min-height: 100vh;

@@ -20,20 +20,26 @@ import { useNavigate } from 'react-router-dom';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
 import Payment from './Payment';
+import TransferModal from './TransferModal';
+import TransferHistoryModal from './TransferHistoryModal';
 import { Modal } from 'react-bootstrap';
 import * as XLSX from 'xlsx';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 
 // Import jsPDF and autoTable correctly
 import { jsPDF } from 'jspdf';
 
 // Import autoTable function separately
 import autoTable from 'jspdf-autotable';
+import { formatISTTime, formatISTDate, formatISTDateTime, getPaymentDisplayTime } from '../../utils/dateUtils';
 
-const PaymentView = ({ staffData }) => {
+const PaymentView = ({ staffData, isEmbedded = false }) => {
   // console.log(staffData,'staffdata in payment pageeeeeeeeeeeeeeeeeeeeeeeee');
 
   const { auth } = useAuth();
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   const isSuperAdmin = (auth?.user?.role?.toLowerCase() === 'superadmin') || (staffData?.role?.toLowerCase() === 'superadmin');
 
   const navigate = useNavigate();
@@ -52,12 +58,16 @@ const PaymentView = ({ staffData }) => {
     paymentPercentage: 'all'
   });
   const [showPayment, setShowPayment] = useState(false);
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [showTransferHistory, setShowTransferHistory] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedPaymentGroup, setSelectedPaymentGroup] = useState([]);
   const [selectedInstallment, setSelectedInstallment] = useState(null);
   const [selectedStudentName, setSelectedStudentName] = useState('');
   const [selectedFormId, setSelectedFormId] = useState('');
   const [globalStats, setGlobalStats] = useState({ totalFees: 0, totalPending: 0, pendingStudentsCount: 0 });
+
+  const { data: clientsData } = useSWR('/clients', fetcher);
 
   // Edit Payment State (Super Admin)
   const [showEditModal, setShowEditModal] = useState(false);
@@ -214,7 +224,7 @@ const PaymentView = ({ staffData }) => {
     setShowDetailModal(true);
   };
 
-  const { data: globalData } = useSWR('/registrations', fetcher);
+  const { data: globalData, mutate: mutateGlobalData } = useSWR('/registrations', fetcher);
   
   useEffect(() => {
     if (globalData && globalData.success) {
@@ -363,13 +373,47 @@ const PaymentView = ({ staffData }) => {
   }, [paymentsError]);
 
   const fetchPayments = async (overrideFilters = null) => {
-    // This is kept for backward compatibility if child components call it
-    // SWR handles data fetching, so we just mutate to re-fetch
+    const activeFilters = overrideFilters || filters;
     if (overrideFilters) {
-      setFilters(overrideFilters);
+      setFilters(activeFilters);
     }
-    mutatePayments();
+    try {
+      setLoading(true);
+      const params = new URLSearchParams();
+      if (activeFilters.startDate) params.append('startDate', activeFilters.startDate);
+      if (activeFilters.endDate) params.append('endDate', activeFilters.endDate);
+      const res = await api.get(`/payment?${params.toString()}`);
+      if (res.data?.success) {
+        const raw = res.data.data || [];
+        setRawPayments(raw);
+        applyLocalFilters(raw, activeFilters);
+      }
+    } catch (err) {
+      console.error("Error refreshing payments:", err);
+    } finally {
+      setLoading(false);
+      try {
+        mutatePayments(undefined, { revalidate: true });
+        if (typeof mutateGlobalData === 'function') {
+          mutateGlobalData();
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
   };
+
+  useEffect(() => {
+    const handlePaymentUpdate = () => {
+      fetchPayments();
+    };
+    window.addEventListener("payment-updated", handlePaymentUpdate);
+    window.addEventListener("cashflow-updated", handlePaymentUpdate);
+    return () => {
+      window.removeEventListener("payment-updated", handlePaymentUpdate);
+      window.removeEventListener("cashflow-updated", handlePaymentUpdate);
+    };
+  }, [filters]);
 
   const handleFilterChange = (key, value) => {
     const newFilters = { ...filters, [key]: value };
@@ -399,42 +443,11 @@ const PaymentView = ({ staffData }) => {
     fetchPayments(resetFilters);
   };
 
-  const formatDate = (dateString) => {
-    if (!dateString) return 'N/A';
-    try {
-      const d = new Date(dateString);
-      if (isNaN(d.getTime())) return 'N/A';
-      return d.toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      });
-    } catch {
-      return 'N/A';
-    }
-  };
+  const formatDate = (dateString) => formatISTDate(dateString);
 
-  const formatTime = (dateString) => {
-    return new Date(dateString).toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    });
-  };
+  const formatTime = (dateString) => formatISTTime(dateString);
 
-  const getDisplayTime = (payment) => {
-    if (!payment) return '';
-    if (payment.paymentDate) {
-      const d = new Date(payment.paymentDate);
-      if (d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0 || d.getUTCSeconds() !== 0) {
-        return formatTime(payment.paymentDate);
-      }
-    }
-    if (payment.createdAt || payment.addedDate) {
-      return formatTime(payment.createdAt || payment.addedDate);
-    }
-    return formatTime(payment.paymentDate);
-  };
+  const getDisplayTime = (payment) => getPaymentDisplayTime(payment);
 
   const formatAmount = (amount) => {
     return new Intl.NumberFormat('en-IN', {
@@ -721,7 +734,7 @@ const PaymentView = ({ staffData }) => {
               >
                 {payment.paymentMethod}
               </Badge>
-              {payment.paymentMethod === 'gpay' && payment.gpayAccount && (
+              {(payment.paymentMethod === 'gpay' || payment.paymentMethod === 'bank') && payment.gpayAccount && (
                 <Badge
                   bg={payment.gpayAccount === 'nsib' ? 'info' : payment.gpayAccount === 'tsib' ? 'success' : 'secondary'}
                   className={payment.gpayAccount === 'nsib' || payment.gpayAccount === 'tsib' ? 'text-dark' : 'text-white'}
@@ -808,14 +821,14 @@ const PaymentView = ({ staffData }) => {
       key={payment._id || index}
       className="align-middle cursor-pointer"
       style={{
-        borderBottom: '1px solid rgba(255,255,255,0.1)',
+        borderBottom: isLight ? '1px solid #e2e8f0' : '1px solid rgba(255,255,255,0.1)',
         cursor: 'pointer'
       }}
       onClick={() => handleViewPaymentDetails(payment)}
     >
       <td
         style={{
-          borderColor: 'rgba(255,255,255,0.1)',
+          borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)',
           padding: '8px 6px',
           fontSize: '0.8rem'
         }}
@@ -929,7 +942,7 @@ const PaymentView = ({ staffData }) => {
           >
             {payment.paymentMethod}
           </Badge>
-          {payment.paymentMethod === 'gpay' && payment.gpayAccount && (
+          {(payment.paymentMethod === 'gpay' || payment.paymentMethod === 'bank') && payment.gpayAccount && (
             <Badge
               bg={payment.gpayAccount === 'nsib' ? 'info' : payment.gpayAccount === 'tsib' ? 'success' : 'secondary'}
               className={payment.gpayAccount === 'nsib' || payment.gpayAccount === 'tsib' ? 'text-dark' : 'text-white'}
@@ -1033,34 +1046,138 @@ const PaymentView = ({ staffData }) => {
     const categoryLower = categoryName.toLowerCase();
 
     if (categoryLower === 'third_party') {
-      const collected = rawPayments
-        .filter(p => p.category?.toLowerCase() === 'third_party')
-        .reduce((sum, p) => sum + (p.paidAmount || 0), 0);
-      return { totalFees: collected, collected, pending: 0 };
+      const tpPayments = rawPayments.filter(p => p.category?.toLowerCase() === 'third_party');
+      const collected = tpPayments.reduce((sum, p) => sum + (p.paidAmount || 0), 0);
+      return { totalFees: collected, collected, discount: 0, pending: 0 };
     }
-    
-    // Total collected from rawPayments matching category
-    const collected = rawPayments
-      .filter(p => p.category?.toLowerCase() === categoryLower || (categoryLower === 'client' && Boolean(p.clientId)))
-      .reduce((sum, p) => sum + (p.paidAmount || 0), 0);
 
-    let totalFees = 0;
-    let pending = 0;
+    if (categoryLower === 'client') {
+      const clientList = Array.isArray(clientsData) 
+        ? clientsData 
+        : (clientsData?.data && Array.isArray(clientsData.data) ? clientsData.data : []);
 
-    if (globalData && globalData.success && categoryLower !== 'client') {
+      if (clientList.length > 0) {
+        let totalFees = 0;
+        let collected = 0;
+        let discount = 0;
+        let pending = 0;
+
+        clientList.forEach(c => {
+          const expected = Number(c.projectCost) || 0;
+          const paid = Number(c.paymentInfo?.totalPaid) || 0;
+          const disc = Number(c.paymentInfo?.totalDiscount) || 0;
+          const bal = c.paymentInfo?.balance !== undefined && c.paymentInfo?.balance !== null
+            ? Number(c.paymentInfo.balance)
+            : Math.max(0, expected - paid - disc);
+
+          totalFees += expected;
+          collected += paid;
+          discount += disc;
+          pending += bal;
+        });
+
+        return { totalFees, collected, discount, pending };
+      } else {
+        const clientPayments = rawPayments.filter(p => p.category?.toLowerCase() === 'client' || Boolean(p.clientId));
+        const collected = clientPayments.reduce((sum, p) => sum + (p.paidAmount || 0), 0);
+        const discount = clientPayments.reduce((sum, p) => sum + (p.discount || 0), 0);
+        
+        const uniqueClientMap = new Map();
+        clientPayments.forEach(p => {
+          if (p.clientId && !uniqueClientMap.has(p.clientId)) {
+            uniqueClientMap.set(p.clientId, p);
+          }
+        });
+        const totalFees = Array.from(uniqueClientMap.values()).reduce((sum, p) => sum + (p.fees || 0), 0);
+        const pending = Math.max(0, totalFees - collected - discount);
+        return { totalFees, collected, discount, pending };
+      }
+    }
+
+    // Student categories: 'project', 'internship', 'academic internship'
+    if (globalData && globalData.success && Array.isArray(globalData.data)) {
       const filteredStudents = globalData.data.filter(s => s.category?.toLowerCase() === categoryLower);
-      totalFees = filteredStudents.reduce((sum, s) => sum + (s.fees || 0), 0);
-      pending = filteredStudents.reduce((sum, s) => sum + (s.paymentInfo?.balance ?? (s.fees || 0)), 0);
+      let totalFees = 0;
+      let collected = 0;
+      let discount = 0;
+      let pending = 0;
+
+      filteredStudents.forEach(s => {
+        const fee = Number(s.fees) || 0;
+        const paid = Number(s.paymentInfo?.totalPaid) || 0;
+        const disc = Number(s.paymentInfo?.totalDiscount) || 0;
+        const bal = s.paymentInfo?.balance !== undefined && s.paymentInfo?.balance !== null
+          ? Number(s.paymentInfo.balance)
+          : Math.max(0, fee - paid - disc);
+
+        totalFees += fee;
+        collected += paid;
+        discount += disc;
+        pending += bal;
+      });
+
+      return { totalFees, collected, discount, pending };
     } else {
-      const filteredUnique = uniqueStudents.filter(p => 
-        p.category?.toLowerCase() === categoryLower || 
-        (categoryLower === 'client' && Boolean(p.clientId))
-      );
-      totalFees = filteredUnique.reduce((sum, p) => sum + (p.fees || 0), 0);
-      pending = filteredUnique.reduce((sum, p) => sum + (p.balance !== undefined && p.balance !== null ? p.balance : (p.fees || 0)), 0);
+      const catPayments = rawPayments.filter(p => p.category?.toLowerCase() === categoryLower);
+      const collected = catPayments.reduce((sum, p) => sum + (p.paidAmount || 0), 0);
+      const discount = catPayments.reduce((sum, p) => sum + (p.discount || 0), 0);
+      const filteredUnique = uniqueStudents.filter(p => p.category?.toLowerCase() === categoryLower);
+      const totalFees = filteredUnique.reduce((sum, p) => sum + (p.fees || 0), 0);
+      const pending = Math.max(0, totalFees - collected - discount);
+      return { totalFees, collected, discount, pending };
+    }
+  };
+
+  const projectStats = getCategoryStats('project');
+  const internshipStats = getCategoryStats('internship');
+  const academicStats = getCategoryStats('academic internship');
+  const clientStats = getCategoryStats('client');
+  const thirdPartyStats = getCategoryStats('third_party');
+
+  const overallStats = (() => {
+    if (filters.category !== 'all') {
+      const catStats = getCategoryStats(filters.category);
+      return {
+        totalAmount: catStats.totalFees,
+        totalDiscount: catStats.discount,
+        totalCollected: catStats.collected,
+        totalPending: catStats.pending
+      };
     }
 
-    return { totalFees, collected, pending };
+    const totalAmount = projectStats.totalFees + internshipStats.totalFees + academicStats.totalFees + clientStats.totalFees + thirdPartyStats.totalFees;
+    const totalCollected = projectStats.collected + internshipStats.collected + academicStats.collected + clientStats.collected + thirdPartyStats.collected;
+    const totalDiscount = projectStats.discount + internshipStats.discount + academicStats.discount + clientStats.discount + thirdPartyStats.discount;
+    const totalPending = projectStats.pending + internshipStats.pending + academicStats.pending + clientStats.pending + thirdPartyStats.pending;
+
+    return {
+      totalAmount,
+      totalCollected,
+      totalDiscount,
+      totalPending
+    };
+  })();
+
+  const setQuickDate = (period) => {
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+
+    if (period === 'all') {
+      handleFilterChange('startDate', '');
+      handleFilterChange('endDate', '');
+    } else if (period === 'today') {
+      handleFilterChange('startDate', todayStr);
+      handleFilterChange('endDate', todayStr);
+    } else if (period === 'week') {
+      const weekAgo = new Date(today);
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      handleFilterChange('startDate', weekAgo.toISOString().split('T')[0]);
+      handleFilterChange('endDate', todayStr);
+    } else if (period === 'month') {
+      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+      handleFilterChange('startDate', firstDay.toISOString().split('T')[0]);
+      handleFilterChange('endDate', todayStr);
+    }
   };
 
   return (
@@ -1084,6 +1201,17 @@ const PaymentView = ({ staffData }) => {
                 <i className="bi bi-plus-circle"></i>
                 <span className="d-none d-sm-inline">Add Payment / Income</span>
                 <span className="d-inline d-sm-none">Add</span>
+              </Button>
+
+              <Button
+                variant="info"
+                size="sm"
+                className="d-flex align-items-center gap-1.5 shadow-sm fw-medium text-white"
+                onClick={() => setShowTransferModal(true)}
+              >
+                <i className="bi bi-arrow-left-right"></i>
+                <span className="d-none d-sm-inline">Transfer Funds</span>
+                <span className="d-inline d-sm-none">Transfer</span>
               </Button>
 
               {/* Export Dropdown */}
@@ -1164,11 +1292,28 @@ const PaymentView = ({ staffData }) => {
                 <Payment staffData={staffData} onSuccess={() => { setShowPayment(false); fetchPayments(); }} />
               </Modal.Body>
             </Modal>
+
+            <TransferModal
+              show={showTransferModal}
+              onHide={() => setShowTransferModal(false)}
+              onSuccess={() => {
+                setShowTransferModal(false);
+                fetchPayments();
+                setActionSuccess("Account transfer recorded successfully!");
+                setTimeout(() => setActionSuccess(""), 4000);
+              }}
+            />
+
+            <TransferHistoryModal
+              show={showTransferHistory}
+              onHide={() => setShowTransferHistory(false)}
+              onOpenNewTransfer={() => setShowTransferModal(true)}
+            />
           </div>
         </Col>
       </Row>
 
-      {/* Stats Cards Overview */}
+      {/* Stats Cards Overview - Perfectly Balanced */}
       <Row className="mb-2 g-1 g-sm-2 row-cols-2 row-cols-sm-3 row-cols-lg-5">
         <Col>
           <Card 
@@ -1194,11 +1339,11 @@ const PaymentView = ({ staffData }) => {
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h6 className="mb-0 fw-bold fs-6">
-                    {formatAmount(globalStats.totalFees)}
+                    {formatAmount(overallStats.totalAmount)}
                   </h6>
                   <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Amount (All)</small>
                 </div>
-                <i className="bi bi-cash-stack text-success fs-6"></i>
+                <i className="bi bi-cash-stack text-info fs-6"></i>
               </div>
             </Card.Body>
           </Card>
@@ -1208,8 +1353,8 @@ const PaymentView = ({ staffData }) => {
             <Card.Body className="p-2">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h6 className="mb-0 fw-bold fs-6">
-                    {formatAmount(payments.reduce((sum, p) => sum + (p.discount || 0), 0))}
+                  <h6 className="mb-0 fw-bold fs-6 text-warning">
+                    {formatAmount(overallStats.totalDiscount)}
                   </h6>
                   <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Discount</small>
                 </div>
@@ -1223,8 +1368,8 @@ const PaymentView = ({ staffData }) => {
             <Card.Body className="p-2">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h6 className="mb-0 fw-bold fs-6">
-                    {formatAmount(payments.reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
+                  <h6 className="mb-0 fw-bold fs-6 text-success">
+                    {formatAmount(overallStats.totalCollected)}
                   </h6>
                   <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Collected</small>
                 </div>
@@ -1238,8 +1383,8 @@ const PaymentView = ({ staffData }) => {
             <Card.Body className="p-2">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <h6 className="mb-0 fw-bold fs-6">
-                    {formatAmount(globalStats.totalPending)}
+                  <h6 className="mb-0 fw-bold fs-6 text-danger">
+                    {formatAmount(overallStats.totalPending)}
                   </h6>
                   <small className="text-light opacity-75 d-block" style={{ fontSize: '0.68rem' }}>Total Pending</small>
                 </div>
@@ -1250,7 +1395,7 @@ const PaymentView = ({ staffData }) => {
         </Col>
       </Row>
 
-      {/* Category & Institution Breakdown (Row 2 - 7 Cards) */}
+      {/* Category & Institution Breakdown (Row 2 - 7 Cards, Fully Balanced with Discounts) */}
       <Row className="mb-2 g-1 g-sm-2 row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-xl-7">
         {/* Project Card */}
         <Col>
@@ -1271,19 +1416,25 @@ const PaymentView = ({ staffData }) => {
                 )}
               </div>
               <div className="mb-1">
-                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Project Collected</small>
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Collected</small>
                 <h6 className="mb-0 text-success fw-bold fs-6">
-                  {formatAmount(getCategoryStats('project').collected)}
+                  {formatAmount(projectStats.collected)}
                 </h6>
               </div>
-              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.65rem' }}>
                 <div>
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
-                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('project').totalFees)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(projectStats.totalFees)}</span>
                 </div>
+                {projectStats.discount > 0 && (
+                  <div className="text-center px-1">
+                    <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Discount</span>
+                    <span className="fw-bold text-warning">{formatAmount(projectStats.discount)}</span>
+                  </div>
+                )}
                 <div className="text-end">
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
-                  <span className="fw-bold text-danger">{formatAmount(getCategoryStats('project').pending)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Pending</span>
+                  <span className="fw-bold text-danger">{formatAmount(projectStats.pending)}</span>
                 </div>
               </div>
             </Card.Body>
@@ -1309,19 +1460,25 @@ const PaymentView = ({ staffData }) => {
                 )}
               </div>
               <div className="mb-1">
-                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Internship Collected</small>
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Collected</small>
                 <h6 className="mb-0 text-success fw-bold fs-6">
-                  {formatAmount(getCategoryStats('internship').collected)}
+                  {formatAmount(internshipStats.collected)}
                 </h6>
               </div>
-              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.65rem' }}>
                 <div>
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
-                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('internship').totalFees)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(internshipStats.totalFees)}</span>
                 </div>
+                {internshipStats.discount > 0 && (
+                  <div className="text-center px-1">
+                    <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Discount</span>
+                    <span className="fw-bold text-warning">{formatAmount(internshipStats.discount)}</span>
+                  </div>
+                )}
                 <div className="text-end">
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
-                  <span className="fw-bold text-danger">{formatAmount(getCategoryStats('internship').pending)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Pending</span>
+                  <span className="fw-bold text-danger">{formatAmount(internshipStats.pending)}</span>
                 </div>
               </div>
             </Card.Body>
@@ -1347,19 +1504,25 @@ const PaymentView = ({ staffData }) => {
                 )}
               </div>
               <div className="mb-1">
-                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Academic Collected</small>
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Collected</small>
                 <h6 className="mb-0 text-success fw-bold fs-6">
-                  {formatAmount(getCategoryStats('academic internship').collected)}
+                  {formatAmount(academicStats.collected)}
                 </h6>
               </div>
-              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.65rem' }}>
                 <div>
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
-                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('academic internship').totalFees)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(academicStats.totalFees)}</span>
                 </div>
+                {academicStats.discount > 0 && (
+                  <div className="text-center px-1">
+                    <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Discount</span>
+                    <span className="fw-bold text-warning">{formatAmount(academicStats.discount)}</span>
+                  </div>
+                )}
                 <div className="text-end">
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
-                  <span className="fw-bold text-danger">{formatAmount(getCategoryStats('academic internship').pending)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Pending</span>
+                  <span className="fw-bold text-danger">{formatAmount(academicStats.pending)}</span>
                 </div>
               </div>
             </Card.Body>
@@ -1385,19 +1548,25 @@ const PaymentView = ({ staffData }) => {
                 )}
               </div>
               <div className="mb-1">
-                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Client Collected</small>
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Collected</small>
                 <h6 className="mb-0 text-success fw-bold fs-6">
-                  {formatAmount(getCategoryStats('client').collected)}
+                  {formatAmount(clientStats.collected)}
                 </h6>
               </div>
-              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.65rem' }}>
                 <div>
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
-                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('client').totalFees)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(clientStats.totalFees)}</span>
                 </div>
+                {clientStats.discount > 0 && (
+                  <div className="text-center px-1">
+                    <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Discount</span>
+                    <span className="fw-bold text-warning">{formatAmount(clientStats.discount)}</span>
+                  </div>
+                )}
                 <div className="text-end">
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
-                  <span className="fw-bold text-danger">{formatAmount(getCategoryStats('client').pending)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Pending</span>
+                  <span className="fw-bold text-danger">{formatAmount(clientStats.pending)}</span>
                 </div>
               </div>
             </Card.Body>
@@ -1419,7 +1588,7 @@ const PaymentView = ({ staffData }) => {
             <Card.Body className="p-2 d-flex flex-column justify-content-between">
               <div className="d-flex justify-content-between align-items-center mb-1">
                 <div className="d-flex align-items-center gap-1.5">
-                  <i className="bi bi-briefcase-fill fs-6" style={{ color: '#a78bfa' }}></i>
+                  <i className="bi bi-cash-coin fs-6" style={{ color: '#a78bfa' }}></i>
                   <span className="fw-bold" style={{ fontSize: '0.78rem', color: '#c4b5fd' }}>Third Party</span>
                 </div>
                 {filters.category === 'third_party' && (
@@ -1427,19 +1596,19 @@ const PaymentView = ({ staffData }) => {
                 )}
               </div>
               <div className="mb-1">
-                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Third Party Collected</small>
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Collected</small>
                 <h6 className="mb-0 text-success fw-bold fs-6">
-                  {formatAmount(getCategoryStats('third_party').collected)}
+                  {formatAmount(thirdPartyStats.collected)}
                 </h6>
               </div>
-              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.68rem' }}>
+              <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.65rem' }}>
                 <div>
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Total</span>
-                  <span className="fw-bold text-info">{formatAmount(getCategoryStats('third_party').totalFees)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Total</span>
+                  <span className="fw-bold text-info">{formatAmount(thirdPartyStats.totalFees)}</span>
                 </div>
                 <div className="text-end">
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Pending</span>
-                  <span className="fw-bold text-success">₹00</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Pending</span>
+                  <span className="fw-bold text-success">₹0</span>
                 </div>
               </div>
             </Card.Body>
@@ -1465,13 +1634,13 @@ const PaymentView = ({ staffData }) => {
                 )}
               </div>
               <div className="mb-1">
-                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Nexus Collected</small>
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Collected</small>
                 <h6 className="mb-0 text-success fw-bold fs-6">
                   {formatAmount(rawPayments.filter(p => p.institution?.toLowerCase() === 'nexus').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
                 </h6>
               </div>
-              <div className="pt-1 border-top border-secondary opacity-90 text-center" style={{ fontSize: '0.68rem' }}>
-                <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Institution</span>
+              <div className="pt-1 border-top border-secondary opacity-90 text-center" style={{ fontSize: '0.65rem' }}>
+                <span className="text-light opacity-75" style={{ fontSize: '0.58rem' }}>Institution A/C</span>
               </div>
             </Card.Body>
           </Card>
@@ -1496,176 +1665,172 @@ const PaymentView = ({ staffData }) => {
                 )}
               </div>
               <div className="mb-1">
-                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Trycode Collected</small>
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.65rem' }}>Collected</small>
                 <h6 className="mb-0 text-success fw-bold fs-6">
                   {formatAmount(rawPayments.filter(p => p.institution?.toLowerCase() === 'trycode').reduce((sum, p) => sum + (p.paidAmount || 0), 0))}
                 </h6>
               </div>
-              <div className="pt-1 border-top border-secondary opacity-90 text-center" style={{ fontSize: '0.68rem' }}>
-                <span className="text-light opacity-75 d-block" style={{ fontSize: '0.62rem' }}>Institution</span>
+              <div className="pt-1 border-top border-secondary opacity-90 text-center" style={{ fontSize: '0.65rem' }}>
+                <span className="text-light opacity-75" style={{ fontSize: '0.58rem' }}>Institution A/C</span>
               </div>
             </Card.Body>
           </Card>
         </Col>
       </Row>
 
-      {/* Filters Section */}
-      <Card className="bg-dark text-white mb-2 mb-md-3 border-secondary">
-        <Card.Body className="p-2 p-sm-3">
-          <Row className="g-1 g-sm-2 g-md-3">
-            {/* Search */}
-            <Col xs={12} md={6}>
-              <Form.Group>
-                <Form.Label className="fw-medium mb-1 small">Search</Form.Label>
-                <Form.Control
-                  type="text"
-                  placeholder="Search payments..."
-                  value={filters.search}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    const newFilters = { ...filters, search: value };
+      {/* Streamlined & Compact Filter Toolbar */}
+      <div className="hub-filter-toolbar p-2 p-md-2.5 mb-2 mb-md-3 shadow-sm">
+        <Row className="g-2 align-items-center">
+          {/* Search */}
+          <Col xs={12} sm={6} md={3}>
+            <InputGroup size="sm">
+              <InputGroup.Text style={{ padding: "4px 8px" }}>
+                <i className="bi bi-search"></i>
+              </InputGroup.Text>
+              <Form.Control
+                type="text"
+                placeholder="Search payments..."
+                value={filters.search}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const newFilters = { ...filters, search: value };
+                  setFilters(newFilters);
+                  applyLocalFilters(rawPayments, newFilters);
+                }}
+                style={{ fontSize: "0.82rem" }}
+              />
+              {filters.search && (
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={() => {
+                    const newFilters = { ...filters, search: '' };
                     setFilters(newFilters);
                     applyLocalFilters(rawPayments, newFilters);
                   }}
-                  className="bg-dark text-white border-secondary"
-                  size="sm"
-                  style={{ fontSize: '0.875rem' }}
-                />
-              </Form.Group>
-            </Col>
-
-            {/* Category Filter */}
-            <Col xs={6} sm={4} md={2}>
-              <Form.Group>
-                <Form.Label className="fw-medium mb-1 small">Category</Form.Label>
-                <Form.Select
-                  value={filters.category}
-                  onChange={(e) => handleFilterChange('category', e.target.value)}
-                  className="bg-dark text-white border-secondary"
-                  size="sm"
-                  style={{ fontSize: '0.875rem' }}
                 >
-                  <option value="all">All Category</option>
-                  <option value="project">Project</option>
-                  <option value="internship">Internship</option>
-                  <option value="academic internship">Academic Internship</option>
-                  <option value="client">Client Only</option>
-                  <option value="third_party">Third Party / Direct Income</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            {/* Payment Completion Percentage Filter */}
-            <Col xs={6} sm={4} md={2}>
-              <Form.Group>
-                <Form.Label className="fw-medium mb-1 small">Completion %</Form.Label>
-                <Form.Select
-                  value={filters.paymentPercentage || 'all'}
-                  onChange={(e) => handleFilterChange('paymentPercentage', e.target.value)}
-                  className="bg-dark text-white border-secondary"
-                  size="sm"
-                  style={{ fontSize: '0.875rem' }}
-                >
-                  <option value="all">All %</option>
-                  <option value="0-25">0% - 25% Paid</option>
-                  <option value="25-50">25% - 50% Paid</option>
-                  <option value="50-75">50% - 75% Paid</option>
-                  <option value="75-90">75% - 90% Paid</option>
-                  <option value="90-100">90% - 100% Paid</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            {/* Institution Filter */}
-            <Col xs={6} sm={4} md={2}>
-              <Form.Group>
-                <Form.Label className="fw-medium mb-1 small">Institution</Form.Label>
-                <Form.Select
-                  value={filters.institution}
-                  onChange={(e) => handleFilterChange('institution', e.target.value)}
-                  className="bg-dark text-white border-secondary"
-                  size="sm"
-                  style={{ fontSize: '0.875rem' }}
-                >
-                  <option value="all">All</option>
-                  <option value="nexus">Nexus</option>
-                  <option value="trycode">Trycode</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-
-            {/* Payment Method Filter */}
-            <Col xs={6} sm={4} md={2}>
-              <Form.Group>
-                <Form.Label className="fw-medium mb-1 small">Mode / Account</Form.Label>
-                <Form.Select
-                  value={filters.paymentMethod}
-                  onChange={(e) => handleFilterChange('paymentMethod', e.target.value)}
-                  className="bg-dark text-white border-secondary"
-                  size="sm"
-                  style={{ fontSize: '0.875rem' }}
-                >
-                  <option value="all">All Modes / A/C</option>
-                  <option value="cash">Cash Only</option>
-                  <option value="gpay">GPay (All)</option>
-                  <option value="nsib">NSIB (Nexus Bank)</option>
-                  <option value="tsib">TSIB (TryCode Bank)</option>
-                  <option value="bank">Bank Transfer</option>
-                  <option value="other">Other Account</option>
-                  <option value="split">Split Payments (Dual)</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            {/* Date Range Filters */}
-            <Col xs={6} sm={6} md={4}>
-              <Form.Group>
-                <Form.Label className="fw-medium mb-1 small">From Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={filters.startDate}
-                  onChange={(e) => handleFilterChange('startDate', e.target.value)}
-                  className="bg-dark text-white border-secondary"
-                  size="sm"
-                  style={{ fontSize: '0.875rem' }}
-                />
-              </Form.Group>
-            </Col>
-
-            <Col xs={6} sm={6} md={4}>
-              <Form.Group>
-                <Form.Label className="fw-medium mb-1 small">To Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={filters.endDate}
-                  onChange={(e) => handleFilterChange('endDate', e.target.value)}
-                  className="bg-dark text-white border-secondary"
-                  size="sm"
-                  style={{ fontSize: '0.875rem' }}
-                />
-              </Form.Group>
-            </Col>
-          </Row>
-
-          {/* Filter Actions */}
-          <Row className="mt-2 mt-sm-3">
-            <Col>
-              <div className="d-flex flex-column flex-sm-row gap-1 gap-sm-2 justify-content-end">
-                <Button
-                  variant="outline-light"
-                  onClick={handleResetFilters}
-                  size="sm"
-                  className="flex-grow-1 flex-sm-grow-0"
-                >
-                  <i className="bi bi-arrow-clockwise me-1"></i>
-                  <span className="small">Remove Filter</span>
+                  ✕
                 </Button>
-              </div>
-            </Col>
-          </Row>
-        </Card.Body>
-      </Card>
+              )}
+            </InputGroup>
+          </Col>
+
+          {/* Category Filter */}
+          <Col xs={6} sm={3} md={2}>
+            <Form.Select
+              value={filters.category}
+              onChange={(e) => handleFilterChange('category', e.target.value)}
+              size="sm"
+              style={{ fontSize: "0.82rem" }}
+            >
+              <option value="all">Category: All</option>
+              <option value="project">Project</option>
+              <option value="internship">Internship</option>
+              <option value="academic internship">Academic Intern</option>
+              <option value="client">Client Only</option>
+              <option value="third_party">Third Party</option>
+            </Form.Select>
+          </Col>
+
+          {/* Payment Method / Account Filter */}
+          <Col xs={6} sm={3} md={2}>
+            <Form.Select
+              value={filters.paymentMethod}
+              onChange={(e) => handleFilterChange('paymentMethod', e.target.value)}
+              size="sm"
+              style={{ fontSize: "0.82rem" }}
+            >
+              <option value="all">Mode: All</option>
+              <option value="cash">Cash Only</option>
+              <option value="gpay">GPay (All)</option>
+              <option value="nsib">NSIB Bank</option>
+              <option value="tsib">TSIB Bank</option>
+              <option value="bank">Bank Transfer</option>
+              <option value="other">Other Account</option>
+              <option value="split">Split (Dual)</option>
+            </Form.Select>
+          </Col>
+
+          {/* Completion Percentage Filter */}
+          <Col xs={6} sm={3} md={2}>
+            <Form.Select
+              value={filters.paymentPercentage || 'all'}
+              onChange={(e) => handleFilterChange('paymentPercentage', e.target.value)}
+              size="sm"
+              style={{ fontSize: "0.82rem" }}
+            >
+              <option value="all">Completion: All</option>
+              <option value="0-25">0% - 25% Paid</option>
+              <option value="25-50">25% - 50% Paid</option>
+              <option value="50-75">50% - 75% Paid</option>
+              <option value="75-90">75% - 90% Paid</option>
+              <option value="90-100">90% - 100% Paid</option>
+            </Form.Select>
+          </Col>
+
+          {/* Institution Filter */}
+          <Col xs={6} sm={3} md={1}>
+            <Form.Select
+              value={filters.institution}
+              onChange={(e) => handleFilterChange('institution', e.target.value)}
+              size="sm"
+              style={{ fontSize: "0.82rem" }}
+            >
+              <option value="all">Inst: All</option>
+              <option value="nexus">Nexus</option>
+              <option value="trycode">Trycode</option>
+            </Form.Select>
+          </Col>
+
+          {/* Quick Date Chips & Date Range */}
+          <Col xs={12} md={2} className="d-flex align-items-center gap-1 justify-content-md-end flex-wrap">
+            <div className="btn-group btn-group-sm" role="group">
+              <Button
+                variant={!filters.startDate && !filters.endDate ? "primary" : "outline-secondary"}
+                size="sm"
+                onClick={() => setQuickDate('all')}
+                style={{ fontSize: "0.72rem", padding: "2px 6px" }}
+              >
+                All
+              </Button>
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                onClick={() => setQuickDate('today')}
+                style={{ fontSize: "0.72rem", padding: "2px 6px" }}
+              >
+                Today
+              </Button>
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                onClick={() => setQuickDate('week')}
+                style={{ fontSize: "0.72rem", padding: "2px 6px" }}
+              >
+                Week
+              </Button>
+              <Button
+                variant="outline-secondary"
+                size="sm"
+                onClick={() => setQuickDate('month')}
+                style={{ fontSize: "0.72rem", padding: "2px 6px" }}
+              >
+                Month
+              </Button>
+            </div>
+
+            <Button
+              variant="outline-danger"
+              size="sm"
+              onClick={handleResetFilters}
+              title="Reset all filters"
+              style={{ fontSize: "0.72rem", padding: "2px 6px" }}
+            >
+              <i className="bi bi-arrow-counterclockwise"></i>
+            </Button>
+          </Col>
+        </Row>
+      </div>
 
       {/* Success Alert */}
       {actionSuccess && (
@@ -1737,7 +1902,7 @@ const PaymentView = ({ staffData }) => {
               <div className="table-responsive">
                 <Table
                   hover
-                  variant="dark"
+                  variant={isLight ? undefined : "dark"}
                   className="mb-0"
                   style={{
                     border: 'none',
@@ -1745,7 +1910,7 @@ const PaymentView = ({ staffData }) => {
                     fontSize: '0.875rem'
                   }}
                 >
-                  <thead style={{ position: 'sticky', top: 0, zIndex: 1 }} className="table-dark">
+                  <thead style={{ position: 'sticky', top: 0, zIndex: 1, background: isLight ? "#f1f5f9" : "#1e293b" }} className={isLight ? "" : "table-dark"}>
                     <tr>
                       <th className="border-secondary py-2 small">Date (Txn / Added)</th>
                       <th className="border-secondary py-2 small">Name</th>
@@ -1871,7 +2036,7 @@ const PaymentView = ({ staffData }) => {
                             >
                               {pay.paymentMethod}
                             </Badge>
-                            {pay.paymentMethod === 'gpay' && pay.gpayAccount && (
+                            {(pay.paymentMethod === 'gpay' || pay.paymentMethod === 'bank') && pay.gpayAccount && (
                               <Badge 
                                 bg={pay.gpayAccount === 'nsib' ? 'info' : pay.gpayAccount === 'tsib' ? 'success' : 'secondary'} 
                                 className={pay.gpayAccount === 'nsib' || pay.gpayAccount === 'tsib' ? 'text-dark' : 'text-white'}
@@ -1938,9 +2103,9 @@ const PaymentView = ({ staffData }) => {
                 >
                   <div className="fw-bold text-info mb-1"><i className="bi bi-info-circle me-1"></i>Installment Details:</div>
                   <div>• <strong>Paid Amount:</strong> ₹{selectedInstallment.paidAmount.toLocaleString("en-IN")} via <span className="text-uppercase">{selectedInstallment.paymentMethod}</span> {selectedInstallment.paymentMethod === "gpay" && selectedInstallment.gpayAccount ? `(${selectedInstallment.gpayAccount === 'other' ? (selectedInstallment.otherAccount || 'Other A/C') : selectedInstallment.gpayAccount.toUpperCase()})` : ""}</div>
-                  <div>• <strong>Transaction Date:</strong> {new Date(selectedInstallment.paymentDate).toLocaleDateString("en-IN")}</div>
+                  <div>• <strong>Transaction Date:</strong> {formatISTDate(selectedInstallment.paymentDate)}</div>
                   {(selectedInstallment.addedDate || selectedInstallment.createdAt) && (
-                    <div>• <strong>System Entry Date:</strong> {new Date(selectedInstallment.addedDate || selectedInstallment.createdAt).toLocaleDateString("en-IN")} {new Date(selectedInstallment.addedDate || selectedInstallment.createdAt).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}</div>
+                    <div>• <strong>System Entry Date:</strong> {formatISTDateTime(selectedInstallment.addedDate || selectedInstallment.createdAt)}</div>
                   )}
                   <div>• <strong>Recorded By:</strong> {selectedInstallment.staffname} ({selectedInstallment.staffemail})</div>
                   {selectedInstallment.discount > 0 && (
