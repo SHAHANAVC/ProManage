@@ -5,7 +5,7 @@ import { createNotificationInternal } from "./notificationController.js";
 // ✅ Create Task
 export const createTask = async (req, res) => {
   try {
-    const { title, description, assignedTo, deadline, assignedBy, priority } = req.body;
+    const { title, description, assignedTo, deadline, assignedBy, priority, department } = req.body;
     console.log(req.body);
     
 
@@ -26,6 +26,7 @@ export const createTask = async (req, res) => {
       assignedBy: creatorId,
       dueDate: deadline,
       priority: priority || "normal",
+      department: department || "Technical",
     });
 
     await newTask.save();
@@ -58,9 +59,11 @@ export const getDashboardTasks = async (req, res) => {
     if (role === "staff" || role === "administrative") {
       query = { assignedTo: _id };
     } else if (role === "teamlead") {
-      query = { $or: [{ assignedTo: _id }, { assignedBy: _id }] };
+      query = { $or: [{ assignedTo: _id }, { assignedBy: _id }, { department: "Technical" }] };
+    } else if (role === "admin") {
+      query = { $or: [{ assignedTo: _id }, { assignedBy: _id }, { department: "Marketing" }] };
     }
-    // For superAdmin/admin, query remains empty to get all tasks
+    // For superAdmin, query remains empty to get all tasks
 
     const tasks = await Task.find(query)
       .populate("assignedBy", "name email")
@@ -74,7 +77,7 @@ export const getDashboardTasks = async (req, res) => {
   }
 };
 
-// ✅ Get all tasks (Role-based view: TL & Admin see their created tasks, SuperAdmin sees all)
+// ✅ Get all tasks (Role-based view: TL & Admin see their created tasks + team department tasks, SuperAdmin sees all)
 export const getAllTasks = async (req, res) => {
   try {
     let query = {};
@@ -85,11 +88,23 @@ export const getAllTasks = async (req, res) => {
         // Super Admin sees all tasks created by everyone
         query = {};
       } else if (user.role === "teamlead") {
-        // Team Lead sees tasks created by them OR assigned to them
-        query = { $or: [{ assignedBy: user._id }, { assignedTo: user._id }] };
+        // Team Lead sees tasks created by them, assigned to them, OR Technical team tasks
+        query = { 
+          $or: [
+            { assignedBy: user._id }, 
+            { assignedTo: user._id }, 
+            { department: "Technical" }
+          ] 
+        };
       } else if (user.role === "admin") {
-        // Admin sees tasks created by them
-        query = { assignedBy: user._id };
+        // Admin sees tasks created by them, assigned to them, OR Marketing team tasks
+        query = { 
+          $or: [
+            { assignedBy: user._id }, 
+            { assignedTo: user._id }, 
+            { department: "Marketing" }
+          ] 
+        };
       } else if (user.role === "staff" || user.role === "administrative") {
         // Staff sees tasks assigned to them
         query = { assignedTo: user._id };

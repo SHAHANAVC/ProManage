@@ -13,13 +13,16 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
   const isIncome = transaction.type === "income";
   const isTransfer = transaction.type === "transfer";
   const isExpense = transaction.type === "expense";
+  const isRefund = transaction.type === "refund";
   const isTrycode = transaction.company === "trycode";
 
-  const flowColor = isIncome ? "success" : isTransfer ? "info" : "danger";
+  const flowColor = isIncome ? "success" : isTransfer ? "info" : isRefund ? "warning" : "danger";
   const flowIcon = isIncome
     ? "bi-arrow-down-left"
     : isTransfer
     ? "bi-arrow-left-right"
+    : isRefund
+    ? "bi-arrow-counterclockwise"
     : "bi-arrow-up-right";
   const flowSign = isIncome ? "+" : isTransfer ? "⇄" : "-";
 

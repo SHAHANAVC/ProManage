@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { escapeRegex } from "../utils/sanitize.js";
 import { calculateClientExpectedTotal } from "../services/paymentService.js";
 import { createTransferSchema } from "../validators/transferValidator.js";
+import { createRefundSchema } from "../validators/refundValidator.js";
 
 describe("ProManage API System & Security Integration Tests", () => {
   after(async () => {
@@ -169,6 +170,27 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.equal(res.statusCode, 401);
       assert.ok(res.body.message.includes("Not authorized"));
     });
+
+    it("GET /api/refunds blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/refunds");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("POST /api/refunds blocks unauthenticated refund creation with 401", async () => {
+      const res = await request(app)
+        .post("/api/refunds")
+        .send({ paymentId: "66d56f000000000000000000", refundAmount: 1000, paymentMethod: "cash", reason: "Cancelled" });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("DELETE /api/refunds/:id blocks unauthenticated refund deletion with 401", async () => {
+      const res = await request(app)
+        .delete("/api/refunds/66d56f000000000000000000");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
   });
 
   describe("4. Utility & Regex Sanitization Engine", () => {
@@ -267,6 +289,55 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.equal(result.data.amount, 8000);
       assert.equal(result.data.fromAccount, "cash");
       assert.equal(result.data.toAccount, "nsib");
+    });
+  });
+
+  describe("7. Refund Validation Engine", () => {
+    it("rejects refund with zero or negative amount", () => {
+      const result = createRefundSchema.safeParse({
+        paymentId: "66d56f000000000000000000",
+        refundAmount: 0,
+        paymentMethod: "cash",
+        reason: "Discontinued course",
+      });
+      assert.equal(result.success, false);
+    });
+
+    it("rejects refund with missing or too short reason", () => {
+      const result = createRefundSchema.safeParse({
+        paymentId: "66d56f000000000000000000",
+        refundAmount: 1500,
+        paymentMethod: "cash",
+        reason: "no",
+      });
+      assert.equal(result.success, false);
+      assert.ok(result.error.issues.some((i) => i.message.includes("at least 3 characters")));
+    });
+
+    it("rejects refund with gpay account 'other' without specifying otherAccount", () => {
+      const result = createRefundSchema.safeParse({
+        paymentId: "66d56f000000000000000000",
+        refundAmount: 2000,
+        paymentMethod: "gpay",
+        gpayAccount: "other",
+        otherAccount: "   ",
+        reason: "Duplicate payment refunded",
+      });
+      assert.equal(result.success, false);
+      assert.ok(result.error.issues.some((i) => i.path.includes("otherAccount")));
+    });
+
+    it("successfully validates legitimate cash refund payload", () => {
+      const result = createRefundSchema.safeParse({
+        paymentId: "66d56f000000000000000000",
+        refundAmount: 2500,
+        paymentMethod: "cash",
+        reason: "Student discontinued due to medical reasons",
+        remarks: "Approved by Admin",
+      });
+      assert.equal(result.success, true);
+      assert.equal(result.data.refundAmount, 2500);
+      assert.equal(result.data.paymentMethod, "cash");
     });
   });
 });

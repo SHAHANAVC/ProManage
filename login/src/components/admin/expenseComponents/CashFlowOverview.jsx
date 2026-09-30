@@ -289,6 +289,7 @@ const CashFlowOverview = ({
               <option value="income">Income Only (+)</option>
               <option value="expense">Expenses Only (-)</option>
               <option value="transfer">Transfers Only (⇄)</option>
+              <option value="refund">Refunds Only (↩)</option>
             </Form.Select>
           </Col>
 
@@ -454,6 +455,7 @@ const CashFlowOverview = ({
                   cashflowTransactions.map((tx, idx) => {
                     const isIncome = tx.type === "income";
                     const isTransfer = tx.type === "transfer";
+                    const isRefund = tx.type === "refund";
                     const isTrycode = tx.company === "trycode";
 
                     return (
@@ -480,15 +482,16 @@ const CashFlowOverview = ({
                         </td>
                         <td>
                           <Badge
-                            bg={isIncome ? "success" : isTransfer ? "info" : "danger"}
+                            bg={isIncome ? "success" : isTransfer ? "info" : isRefund ? "warning" : "danger"}
+                            text={isRefund ? "dark" : undefined}
                             className="text-uppercase px-2 py-1 d-inline-flex align-items-center gap-1"
                           >
                             <i
                               className={`bi ${
-                                isIncome ? "bi-arrow-down-left" : isTransfer ? "bi-arrow-left-right" : "bi-arrow-up-right"
+                                isIncome ? "bi-arrow-down-left" : isTransfer ? "bi-arrow-left-right" : isRefund ? "bi-arrow-counterclockwise" : "bi-arrow-up-right"
                               }`}
                             ></i>
-                            {isIncome ? "Income" : isTransfer ? "Transfer" : "Expense"}
+                            {isIncome ? "Income" : isTransfer ? "Transfer" : isRefund ? "Refund" : "Expense"}
                           </Badge>
                         </td>
                         <td>
@@ -510,7 +513,7 @@ const CashFlowOverview = ({
                         </td>
                         <td
                           className={`fw-bold fs-6 ${
-                            isIncome ? "text-success" : isTransfer ? "text-info" : "text-danger"
+                            isIncome ? "text-success" : isTransfer ? "text-info" : isRefund ? "text-warning" : "text-danger"
                           }`}
                         >
                           {isIncome ? "+" : isTransfer ? "⇄" : "-"} {formatINR(tx.amount)}

@@ -1,6 +1,7 @@
 import Expense from "../models/Expense.js";
 import Payment from "../models/Payment.js";
 import Transfer from "../models/Transfer.js";
+import Refund from "../models/Refund.js";
 import { escapeRegex } from "../utils/sanitize.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
 import { notifySuperAdmins } from "../controllers/notificationController.js";
@@ -433,6 +434,37 @@ export const getFinancialOverviewData = async (query = {}) => {
     expenseDateFilter.date = eRange;
   }
 
+  // 1b. Build Refund Date Filter
+  const refundDateFilter = { isDeleted: { $ne: true } };
+  if (company && company !== "all") {
+    refundDateFilter.institution = company.toLowerCase().trim();
+  }
+  if (paymentMethod && paymentMethod !== "all") {
+    const pm = paymentMethod.toLowerCase().trim();
+    if (pm === "nsib" || pm === "tsib" || pm === "other") {
+      refundDateFilter.paymentMethod = { $in: ["gpay", "bank"] };
+      refundDateFilter.gpayAccount = pm;
+    } else {
+      refundDateFilter.paymentMethod = pm;
+    }
+  }
+  if (gpayAccount && gpayAccount !== "all") {
+    refundDateFilter.gpayAccount = gpayAccount.toLowerCase().trim();
+  }
+  if (startDate || endDate) {
+    refundDateFilter.refundDate = {};
+    if (startDate) {
+      const s = new Date(startDate);
+      s.setHours(0, 0, 0, 0);
+      refundDateFilter.refundDate.$gte = s;
+    }
+    if (endDate) {
+      const e = new Date(endDate);
+      e.setHours(23, 59, 59, 999);
+      refundDateFilter.refundDate.$lte = e;
+    }
+  }
+
   // 2. Fetch Aggregated Statistics
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -450,6 +482,11 @@ export const getFinancialOverviewData = async (query = {}) => {
     paymentByAccount,
     expenseByAccount,
     transfersByAccount,
+    refundAllTime,
+    refundThisMonth,
+    refundToday,
+    refundByCompany,
+    refundsByAccount,
   ] = await Promise.all([
     Payment.aggregate([
       { $match: paymentDateFilter },
@@ -521,17 +558,51 @@ export const getFinancialOverviewData = async (query = {}) => {
         },
       },
     ]),
+
+    // Refunds aggregations
+    Refund.aggregate([
+      { $match: refundDateFilter },
+      { $group: { _id: null, total: { $sum: "$refundAmount" }, count: { $sum: 1 } } },
+    ]),
+    Refund.aggregate([
+      { $match: { ...refundDateFilter, refundDate: { $gte: startOfMonth } } },
+      { $group: { _id: null, total: { $sum: "$refundAmount" } } },
+    ]),
+    Refund.aggregate([
+      { $match: { ...refundDateFilter, refundDate: { $gte: startOfDay } } },
+      { $group: { _id: null, total: { $sum: "$refundAmount" } } },
+    ]),
+    Refund.aggregate([
+      { $match: { isDeleted: { $ne: true } } },
+      { $group: { _id: "$institution", total: { $sum: "$refundAmount" } } },
+    ]),
+    Refund.aggregate([
+      { $match: { isDeleted: { $ne: true }, ...(company && company !== "all" ? { institution: company.toLowerCase().trim() } : {}) } },
+      {
+        $group: {
+          _id: {
+            method: "$paymentMethod",
+            gpay: "$gpayAccount",
+            inst: "$institution",
+          },
+          total: { $sum: "$refundAmount" },
+        },
+      },
+    ]),
   ]);
 
   const totalIncome = incomeAllTime[0]?.total || 0;
   const totalExpense = expenseAllTime[0]?.total || 0;
-  const netBalance = totalIncome - totalExpense;
+  const totalRefund = refundAllTime[0]?.total || 0;
+  const netBalance = totalIncome - totalExpense - totalRefund;
 
   const trycodeIncome = incomeByCompany.find((c) => c._id?.toLowerCase() === "trycode")?.total || 0;
   const trycodeExpense = expenseByCompany.find((c) => c._id?.toLowerCase() === "trycode")?.total || 0;
+  const trycodeRefund = refundByCompany.find((c) => c._id?.toLowerCase() === "trycode")?.total || 0;
 
   const nexusIncome = incomeByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
   const nexusExpense = expenseByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
+  const nexusRefund = refundByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
 
   // Real-time Account Balance Math (Income - Expense +/- Transfers)
   let cashBalance = 0;
@@ -597,6 +668,27 @@ export const getFinancialOverviewData = async (query = {}) => {
     else otherBalance += amt;
   });
 
+  refundsByAccount.forEach((r) => {
+    const m = (r._id?.method || "").toLowerCase();
+    const g = (r._id?.gpay || "").toLowerCase();
+    const inst = (r._id?.inst || "").toLowerCase();
+    const amt = r.total || 0;
+
+    if (m === "cash") {
+      cashBalance -= amt;
+    } else if (m === "gpay" || m === "bank") {
+      if (g === "nsib" || (!g && inst === "nexus")) {
+        nsibBalance -= amt;
+      } else if (g === "tsib" || (!g && inst !== "nexus")) {
+        tsibBalance -= amt;
+      } else {
+        otherBalance -= amt;
+      }
+    } else {
+      otherBalance -= amt;
+    }
+  });
+
   let totalTransferred = 0;
   let cashToBankTransferred = 0;
   transfersByAccount.forEach((t) => {
@@ -612,6 +704,7 @@ export const getFinancialOverviewData = async (query = {}) => {
   const summary = {
     totalIncome,
     totalExpense,
+    totalRefund,
     netBalance,
     transfers: {
       totalAmount: totalTransferred,
@@ -626,23 +719,27 @@ export const getFinancialOverviewData = async (query = {}) => {
     thisMonth: {
       income: incomeThisMonth[0]?.total || 0,
       expense: expenseThisMonth[0]?.total || 0,
-      net: (incomeThisMonth[0]?.total || 0) - (expenseThisMonth[0]?.total || 0),
+      refund: refundThisMonth[0]?.total || 0,
+      net: (incomeThisMonth[0]?.total || 0) - (expenseThisMonth[0]?.total || 0) - (refundThisMonth[0]?.total || 0),
     },
     today: {
       income: incomeToday[0]?.total || 0,
       expense: expenseToday[0]?.total || 0,
-      net: (incomeToday[0]?.total || 0) - (expenseToday[0]?.total || 0),
+      refund: refundToday[0]?.total || 0,
+      net: (incomeToday[0]?.total || 0) - (expenseToday[0]?.total || 0) - (refundToday[0]?.total || 0),
     },
     byCompany: {
       trycode: {
         income: trycodeIncome,
         expense: trycodeExpense,
-        net: trycodeIncome - trycodeExpense,
+        refund: trycodeRefund,
+        net: trycodeIncome - trycodeExpense - trycodeRefund,
       },
       nexus: {
         income: nexusIncome,
         expense: nexusExpense,
-        net: nexusIncome - nexusExpense,
+        refund: nexusRefund,
+        net: nexusIncome - nexusExpense - nexusRefund,
       },
     },
   };
@@ -779,6 +876,44 @@ export const getFinancialOverviewData = async (query = {}) => {
         partyName: `Internal Transfer`,
         recordedBy: t.transferredBy || "Staff",
         createdAt: t.createdAt || (t._id && typeof t._id.getTimestamp === 'function' ? t._id.getTimestamp() : t.transferDate),
+      });
+    });
+  }
+
+  // Fetch Refunds if type !== 'income' && type !== 'expense' && type !== 'transfer'
+  if (type !== "income" && type !== "expense" && type !== "transfer") {
+    const rFilter = { ...refundDateFilter };
+    if (search && search.trim()) {
+      const sRegex = new RegExp(escapeRegex(search.trim()), "i");
+      rFilter.$or = [
+        { memberName: sRegex },
+        { reason: sRegex },
+        { remarks: sRegex },
+        { refundedByName: sRegex },
+        { category: sRegex },
+      ];
+    }
+    const refunds = await Refund.find(rFilter)
+      .sort({ refundDate: -1 })
+      .limit(1000)
+      .lean();
+
+    refunds.forEach((r) => {
+      transactions.push({
+        id: r._id,
+        date: r.refundDate || r.createdAt,
+        type: "refund",
+        category: r.category ? `Refund / ${r.category}` : "Fee Refund",
+        company: r.institution?.toLowerCase() || "trycode",
+        amount: r.refundAmount || 0,
+        paymentMethod: r.paymentMethod || "cash",
+        gpayAccount: r.gpayAccount || (r.paymentMethod === "gpay" || r.paymentMethod === "bank" ? (r.institution?.toLowerCase() === "nexus" ? "nsib" : "tsib") : ""),
+        otherAccount: r.otherAccount || "",
+        remark: r.reason ? `Refund: ${r.reason}` : "Payment Refund",
+        partyName: r.memberName || "",
+        recordedBy: r.refundedByName || "Staff",
+        paymentId: r.paymentId,
+        createdAt: r.createdAt || r.refundDate,
       });
     });
   }

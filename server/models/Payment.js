@@ -40,6 +40,29 @@ const paymentSchema = new Schema({
   discountReason: String,
   remarks: String,
   subCategory: { type: String, default: "" },
+  refundedAmount: { type: Number, default: 0 },
+  refundStatus: {
+    type: String,
+    enum: ["none", "partial", "full"],
+    default: "none",
+  },
+  refundHistory: [
+    {
+      refundId: { type: Schema.Types.ObjectId, ref: 'Refund' },
+      refundAmount: { type: Number, required: true },
+      paymentMethod: { type: String, enum: ["cash", "gpay", "bank", "other"], required: true },
+      gpayAccount: { type: String, default: "" },
+      otherAccount: { type: String, default: "" },
+      reason: { type: String, required: true },
+      remarks: { type: String, default: "" },
+      refundDate: { type: Date, default: Date.now },
+      refundedBy: { type: Schema.Types.ObjectId, ref: 'Staff' },
+      refundedByName: String,
+      refundedByEmail: String,
+      refundedByRole: String,
+      createdAt: { type: Date, default: Date.now },
+    }
+  ],
   editHistory: [
     {
       editedBy: { type: Schema.Types.ObjectId, ref: 'Staff' },

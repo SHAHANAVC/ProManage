@@ -319,7 +319,7 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
       if (!clientRecord) return;
 
       const payments = await Payment.find({ clientId });
-      const totalPaid = payments.reduce((sum, p) => sum + (p.paidAmount || 0), 0);
+      const totalPaid = payments.reduce((sum, p) => sum + Math.max(0, (p.paidAmount || 0) - (p.refundedAmount || 0)), 0);
       const totalDiscount = payments.reduce((sum, p) => sum + (p.discount || 0), 0);
 
       let balance = 0;
@@ -352,7 +352,7 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
       if (student.groupNo) filterConditions.push({ groupNo: student.groupNo });
 
       const payments = filterConditions.length ? await Payment.find({ $or: filterConditions }) : [];
-      const totalPaid = payments.reduce((sum, p) => sum + (p.paidAmount || 0), 0);
+      const totalPaid = payments.reduce((sum, p) => sum + Math.max(0, (p.paidAmount || 0) - (p.refundedAmount || 0)), 0);
       const totalDiscount = payments.reduce((sum, p) => sum + (p.discount || 0), 0);
       const balance = Math.max((student.fees || 0) - totalPaid - totalDiscount, 0);
 
@@ -509,6 +509,13 @@ export const deletePayment = async (req, res) => {
 
     if (!payment) {
       return res.status(404).json({ message: "Payment record not found." });
+    }
+
+    if ((payment.refundedAmount && payment.refundedAmount > 0) || (payment.refundHistory && payment.refundHistory.length > 0)) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot delete a payment that has processed refunds. Please revert active refunds first.",
+      });
     }
 
     const targetInfo = {

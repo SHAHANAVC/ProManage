@@ -30,6 +30,11 @@ const taskSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Staff",
     },
+    department: {
+      type: String,
+      enum: ["Marketing", "Technical"],
+      default: "Technical",
+    },
     dueDate: { type: Date },
 
     status: {
@@ -62,6 +67,7 @@ const taskSchema = new mongoose.Schema(
 );
 
 taskSchema.index({ assignedTo: 1, status: 1 });
+taskSchema.index({ department: 1 });
 taskSchema.index({ createdAt: -1 });
 
 export default mongoose.model("Task", taskSchema);

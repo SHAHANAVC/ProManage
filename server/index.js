@@ -27,6 +27,7 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import certificateRoutes from "./routes/certificateRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import transferRoutes from "./routes/transferRoutes.js";
+import refundRoutes from "./routes/refundRoutes.js";
 
 // Middleware
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
@@ -106,6 +107,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/certificates", certificateRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/transfers", transferRoutes);
+app.use("/api/refunds", refundRoutes);
 
 // Error Handling Middleware
 app.use(notFound);

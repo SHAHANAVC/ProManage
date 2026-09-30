@@ -17,6 +17,7 @@ import { SkeletonStatCards, SkeletonTableRows } from "./SkeletonLoader";
 import DailyStaffUpdatesModal from "../common/DailyStaffUpdatesModal";
 
 function AdminTasks({userData}) {
+  const showTeamColumn = userData?.role === "superAdmin";
   const [tasks, setTasks] = useState([]);
   const [staffList, setStaffList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +32,7 @@ function AdminTasks({userData}) {
   const [selectedStaffFilter, setSelectedStaffFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
 
   // Edit deadline state
   const [showEditDeadlineModal, setShowEditDeadlineModal] = useState(false);
@@ -72,6 +74,7 @@ function AdminTasks({userData}) {
     assignedTo: "",
     deadline: "",
     priority: "normal",
+    department: userData?.role === "admin" ? "Marketing" : "Technical",
     assignedBy: userData?.id || userData?._id
   });
 
@@ -116,6 +119,7 @@ function AdminTasks({userData}) {
         assignedTo: "",
         deadline: "",
         priority: "normal",
+        department: userData?.role === "admin" ? "Marketing" : "Technical",
         assignedBy: userData?.id || userData?._id,
       });
       fetchData();
@@ -218,6 +222,13 @@ function AdminTasks({userData}) {
   const filteredTasks = tasks.filter((task) => {
     if (selectedStaffFilter && task.assignedTo?._id !== selectedStaffFilter) {
       return false;
+    }
+
+    if (departmentFilter) {
+      const taskDept = task.department || "Technical";
+      if (taskDept.toLowerCase() !== departmentFilter.toLowerCase()) {
+        return false;
+      }
     }
 
     if (statusFilter) {
@@ -348,7 +359,7 @@ function AdminTasks({userData}) {
       <Card className="bg-dark text-white border-secondary mb-4">
         <Card.Body className="py-3 px-3">
           <Row className="g-3 align-items-end">
-            <Col xs={12} sm={4} md={3}>
+            <Col xs={12} sm={6} md={showTeamColumn ? 3 : 3}>
               <Form.Group className="mb-0">
                 <Form.Label className="small text-light mb-1">
                   <i className="bi bi-person-badge me-1"></i>Filter by Staff
@@ -368,7 +379,26 @@ function AdminTasks({userData}) {
                 </Form.Select>
               </Form.Group>
             </Col>
-            <Col xs={12} sm={4} md={3}>
+            {showTeamColumn && (
+              <Col xs={12} sm={6} md={2}>
+                <Form.Group className="mb-0">
+                  <Form.Label className="small text-light mb-1">
+                    <i className="bi bi-people me-1"></i>Filter by Team
+                  </Form.Label>
+                  <Form.Select
+                    size="sm"
+                    className="bg-secondary bg-opacity-25 text-white border-secondary"
+                    value={departmentFilter}
+                    onChange={(e) => setDepartmentFilter(e.target.value)}
+                  >
+                    <option value="">All Teams</option>
+                    <option value="Marketing">Marketing</option>
+                    <option value="Technical">Technical</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            )}
+            <Col xs={12} sm={6} md={showTeamColumn ? 2 : 3}>
               <Form.Group className="mb-0">
                 <Form.Label className="small text-light mb-1">
                   <i className="bi bi-calendar-event me-1"></i>Filter by Date
@@ -382,7 +412,7 @@ function AdminTasks({userData}) {
                 />
               </Form.Group>
             </Col>
-            <Col xs={12} sm={4} md={3}>
+            <Col xs={12} sm={6} md={showTeamColumn ? 2 : 3}>
               <Form.Group className="mb-0">
                 <Form.Label className="small text-light mb-1">
                   <i className="bi bi-funnel me-1"></i>Filter by Status
@@ -402,12 +432,13 @@ function AdminTasks({userData}) {
               </Form.Group>
             </Col>
             <Col xs={12} md={3} className="d-flex align-items-end">
-              {(selectedStaffFilter || dateFilter || statusFilter) && (
+              {(selectedStaffFilter || departmentFilter || dateFilter || statusFilter) && (
                 <Button
                   size="sm"
                   variant="outline-secondary"
                   onClick={() => {
                     setSelectedStaffFilter("");
+                    setDepartmentFilter("");
                     setDateFilter("");
                     setStatusFilter("");
                   }}
@@ -427,7 +458,7 @@ function AdminTasks({userData}) {
           <Card className="bg-dark text-white border-secondary">
             <Card.Header className="bg-secondary bg-opacity-25 border-secondary d-flex justify-content-between align-items-center">
               <h5 className="mb-0">All Tasks</h5>
-              {(selectedStaffFilter || dateFilter || statusFilter) && (
+              {(selectedStaffFilter || departmentFilter || dateFilter || statusFilter) && (
                 <Badge bg="info">
                   Showing {filteredTasks.length} of {tasks.length} tasks
                 </Badge>
@@ -439,6 +470,7 @@ function AdminTasks({userData}) {
                   <thead className="bg-secondary bg-opacity-25">
                     <tr>
                       <th>Title</th>
+                      {showTeamColumn && <th>Team</th>}
                       <th>Assigned To</th>
                       <th>Priority</th>
                       <th>Deadline</th>
@@ -449,7 +481,7 @@ function AdminTasks({userData}) {
                   </thead>
                   <tbody>
                     {loading ? (
-                      <SkeletonTableRows rows={6} cols={7} />
+                      <SkeletonTableRows rows={6} cols={showTeamColumn ? 8 : 7} />
                     ) : (
                       <>
                         {filteredTasks.map((task) => {
@@ -474,11 +506,29 @@ function AdminTasks({userData}) {
                                   {task.description ? task.description.substring(0, 50) + '...' : ''}
                                 </small>
                               </td>
+                              {showTeamColumn && (
+                                <td>
+                                  <Badge 
+                                    bg={task.department === "Marketing" ? "warning" : "info"} 
+                                    text={task.department === "Marketing" ? "dark" : "white"}
+                                    className="px-2 py-1"
+                                  >
+                                    <i className={`bi ${task.department === "Marketing" ? "bi-megaphone" : "bi-code-slash"} me-1`}></i>
+                                    {task.department || "Technical"}
+                                  </Badge>
+                                </td>
+                              )}
                               <td>
                                 {task.assignedTo && (
                                   <Badge bg="dark" text="white" className="border border-secondary">
                                     {task.assignedTo.name}
                                   </Badge>
+                                )}
+                                {task.assignedBy && (
+                                  <div className="text-muted mt-1" style={{ fontSize: '0.73rem', lineHeight: '1.2' }}>
+                                    <i className="bi bi-person me-1"></i>
+                                    <span>By: {task.assignedBy.name || task.assignedBy.email?.split('@')[0] || "Admin"}</span>
+                                  </div>
                                 )}
                               </td>
                               <td>{getPriorityBadge(task.priority)}</td>
@@ -524,7 +574,7 @@ function AdminTasks({userData}) {
                         })}
                         {filteredTasks.length === 0 && (
                           <tr>
-                            <td colSpan="7" className="text-center py-4">
+                            <td colSpan={showTeamColumn ? 8 : 7} className="text-center py-4">
                               <i className="bi bi-inbox display-4 text-white d-block mb-2"></i>
                               <span className="text-white">No matching tasks found</span>
                             </td>
@@ -568,6 +618,37 @@ function AdminTasks({userData}) {
                 </Form.Group>
               </Col>
             </Row>
+
+            {userData?.role === "superAdmin" && (
+              <Row>
+                <Col md={12}>
+                  <Form.Group className="mb-3">
+                    <Form.Label className="text-white d-flex justify-content-between align-items-center">
+                      <span>
+                        <i className="bi bi-people me-1 text-primary"></i> Target Team / Department <span className="text-danger">*</span>
+                      </span>
+                      <Badge bg="secondary" className="fw-normal">
+                        Role Visibility
+                      </Badge>
+                    </Form.Label>
+                    <Form.Select
+                      value={taskForm.department}
+                      onChange={(e) => setTaskForm({ ...taskForm, department: e.target.value })}
+                      required
+                      className="bg-secondary border-secondary text-white"
+                    >
+                      <option value="Marketing">📢 Marketing Team (Visible to Admin)</option>
+                      <option value="Technical">💻 Technical Team (Visible to Team Lead)</option>
+                    </Form.Select>
+                    <Form.Text className="text-muted small">
+                      {taskForm.department === "Marketing" 
+                        ? "Marketing tasks will be visible to Admin (and Super Admin)."
+                        : "Technical tasks will be visible to Team Lead (and Super Admin)."}
+                    </Form.Text>
+                  </Form.Group>
+                </Col>
+              </Row>
+            )}
             
             <Form.Group className="mb-3">
               <Form.Label className="text-white">Description</Form.Label>
@@ -709,7 +790,7 @@ function AdminTasks({userData}) {
                   <p className="text-white">{selectedTask.description}</p>
                   
                   <Row className="mt-3">
-                    <Col sm={6}>
+                    <Col sm={showTeamColumn ? 4 : 6}>
                       <strong>Assigned To:</strong>
                       <div className="mt-1">
                         {selectedTask.assignedTo && (
@@ -718,8 +799,28 @@ function AdminTasks({userData}) {
                           </Badge>
                         )}
                       </div>
+                      {selectedTask.assignedBy && (
+                        <div className="text-muted mt-1 small">
+                          <i className="bi bi-person me-1"></i>
+                          <span>Assigned By: {selectedTask.assignedBy.name || selectedTask.assignedBy.email?.split('@')[0] || "Admin"}</span>
+                        </div>
+                      )}
                     </Col>
-                    <Col sm={6}>
+                    {showTeamColumn && (
+                      <Col sm={4}>
+                        <strong>Target Team:</strong>
+                        <div className="mt-1">
+                          <Badge 
+                            bg={selectedTask.department === "Marketing" ? "warning" : "info"} 
+                            text={selectedTask.department === "Marketing" ? "dark" : "white"}
+                          >
+                            <i className={`bi ${selectedTask.department === "Marketing" ? "bi-megaphone" : "bi-code-slash"} me-1`}></i>
+                            {selectedTask.department || "Technical"} Team
+                          </Badge>
+                        </div>
+                      </Col>
+                    )}
+                    <Col sm={showTeamColumn ? 4 : 6}>
                       <strong>Status:</strong>
                       <div className="mt-1 me-2 d-inline-block">{getStatusBadge(isOverdue(selectedTask.dueDate, selectedTask.status) ? "Overdue" : selectedTask.status)}</div>
                       <span className="ms-2">{getPriorityBadge(selectedTask.priority)}</span>

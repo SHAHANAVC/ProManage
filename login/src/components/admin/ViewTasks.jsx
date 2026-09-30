@@ -399,6 +399,15 @@ function ViewTasks({ userData }) {
                         <Badge bg={task.priority?.toLowerCase() === "high" ? "danger" : task.priority?.toLowerCase() === "medium" ? "warning" : task.priority?.toLowerCase() === "low" ? "info" : "success"} className="text-capitalize" style={{ fontSize: '0.65rem' }}>
                           {task.priority || "normal"}
                         </Badge>
+                        {userData?.role === "superAdmin" && task.department && (
+                          <Badge 
+                            bg={task.department === "Marketing" ? "warning" : "info"} 
+                            text={task.department === "Marketing" ? "dark" : "white"}
+                            style={{ fontSize: '0.65rem' }}
+                          >
+                            {task.department}
+                          </Badge>
+                        )}
                         {getStatusBadge(task.status)}
                       </div>
                     </div>
@@ -629,23 +638,36 @@ function ViewTasks({ userData }) {
                   <p className="text-light small">{selectedTask.description}</p>
                   
                   <Row className="mt-3 g-3">
-                    <Col xs={6} md={3}>
+                    <Col xs={6} md={userData?.role === "superAdmin" ? 3 : 3}>
                       <strong className="text-muted d-block small">Assigned By</strong>
                       <span className="text-white small fw-semibold">
                         {selectedTask.assignedBy?.name || selectedTask.assignedBy?.email?.split('@')[0] || "Admin"}
                       </span>
                     </Col>
-                    <Col xs={6} md={3}>
+                    {userData?.role === "superAdmin" && (
+                      <Col xs={6} md={3}>
+                        <strong className="text-muted d-block small">Target Team</strong>
+                        <div className="mt-1">
+                          <Badge 
+                            bg={selectedTask.department === "Marketing" ? "warning" : "info"} 
+                            text={selectedTask.department === "Marketing" ? "dark" : "white"}
+                          >
+                            {selectedTask.department || "Technical"} Team
+                          </Badge>
+                        </div>
+                      </Col>
+                    )}
+                    <Col xs={6} md={userData?.role === "superAdmin" ? 2 : 3}>
                       <strong className="text-muted d-block small">Current Status</strong>
                       <div className="mt-1">{getStatusBadge(selectedTask.status)}</div>
                     </Col>
-                    <Col xs={6} md={3}>
+                    <Col xs={6} md={userData?.role === "superAdmin" ? 2 : 3}>
                       <strong className="text-muted d-block small">Deadline</strong>
                       <div className={`mt-1 small fw-semibold ${isOverdue(selectedTask.dueDate, selectedTask.status) ? "text-warning" : "text-white"}`}>
                         {formatDateTime(selectedTask.dueDate)}
                       </div>
                     </Col>
-                    <Col xs={6} md={3}>
+                    <Col xs={6} md={userData?.role === "superAdmin" ? 2 : 3}>
                       <strong className="text-muted d-block small">Created On</strong>
                       <span className="text-white small fw-semibold">
                         {formatDateTime(selectedTask.createdAt)}

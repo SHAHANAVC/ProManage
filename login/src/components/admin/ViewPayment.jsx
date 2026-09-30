@@ -22,6 +22,8 @@ import useSWR from 'swr';
 import Payment from './Payment';
 import TransferModal from './TransferModal';
 import TransferHistoryModal from './TransferHistoryModal';
+import RefundModal from './RefundModal';
+import RefundHistoryModal from './RefundHistoryModal';
 import { Modal } from 'react-bootstrap';
 import * as XLSX from 'xlsx';
 import { useAuth } from '../../context/AuthContext';
@@ -60,6 +62,9 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
   const [showPayment, setShowPayment] = useState(false);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [showTransferHistory, setShowTransferHistory] = useState(false);
+  const [showRefundModal, setShowRefundModal] = useState(false);
+  const [selectedPaymentForRefund, setSelectedPaymentForRefund] = useState(null);
+  const [showRefundHistory, setShowRefundHistory] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedPaymentGroup, setSelectedPaymentGroup] = useState([]);
   const [selectedInstallment, setSelectedInstallment] = useState(null);
@@ -906,9 +911,21 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
             padding: '8px 6px',
             fontSize: '0.8rem'
           }}>
-            <span className="fw-bold text-success small">
-              {formatAmount(payment.paidAmount)}
-            </span>
+            <div className="d-flex flex-column">
+              <span className={`fw-bold small ${payment.refundStatus === 'full' ? 'text-decoration-line-through text-muted' : 'text-success'}`}>
+                {formatAmount(payment.paidAmount)}
+              </span>
+              {payment.refundStatus === 'full' && (
+                <Badge bg="danger" style={{ fontSize: '0.62rem', width: 'fit-content' }} className="mt-0.5">
+                  <i className="bi bi-arrow-counterclockwise me-1"></i>Refunded
+                </Badge>
+              )}
+              {payment.refundStatus === 'partial' && (
+                <Badge bg="warning" text="dark" style={{ fontSize: '0.62rem', width: 'fit-content' }} className="mt-0.5" title={`Refunded: ₹${payment.refundedAmount}`}>
+                  <i className="bi bi-arrow-counterclockwise me-1"></i>-₹{Number(payment.refundedAmount || 0).toLocaleString('en-IN')}
+                </Badge>
+              )}
+            </div>
           </td>
           <td style={{
             borderColor: 'rgba(255,255,255,0.1)',
@@ -1009,6 +1026,20 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="d-flex gap-1">
+            <Button
+              variant="outline-info"
+              size="sm"
+              title={payment.refundStatus === "full" ? "Fully Refunded" : "Issue Refund"}
+              disabled={payment.refundStatus === "full"}
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedPaymentForRefund(payment);
+                setShowRefundModal(true);
+              }}
+              style={{ padding: '2px 6px', fontSize: '0.75rem' }}
+            >
+              <i className="bi bi-arrow-counterclockwise"></i>
+            </Button>
             <Button
               variant="outline-warning"
               size="sm"
@@ -1214,6 +1245,17 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                 <span className="d-inline d-sm-none">Transfer</span>
               </Button>
 
+              <Button
+                variant="outline-warning"
+                size="sm"
+                className="d-flex align-items-center gap-1.5 shadow-sm fw-medium"
+                onClick={() => setShowRefundHistory(true)}
+              >
+                <i className="bi bi-clock-history"></i>
+                <span className="d-none d-sm-inline">Refunds History</span>
+                <span className="d-inline d-sm-none">Refunds</span>
+              </Button>
+
               {/* Export Dropdown */}
               <Dropdown>
                 <Dropdown.Toggle
@@ -1308,6 +1350,26 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
               show={showTransferHistory}
               onHide={() => setShowTransferHistory(false)}
               onOpenNewTransfer={() => setShowTransferModal(true)}
+            />
+
+            <RefundModal
+              show={showRefundModal}
+              onHide={() => {
+                setShowRefundModal(false);
+                setSelectedPaymentForRefund(null);
+              }}
+              payment={selectedPaymentForRefund}
+              onSuccess={() => {
+                fetchPayments();
+                setActionSuccess("Refund processed successfully!");
+                setTimeout(() => setActionSuccess(""), 4000);
+              }}
+            />
+
+            <RefundHistoryModal
+              show={showRefundHistory}
+              onHide={() => setShowRefundHistory(false)}
+              onRefundChanged={() => fetchPayments()}
             />
           </div>
         </Col>
@@ -2025,8 +2087,20 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                             )}
                           </div>
                         </td>
-                        <td className="py-2 text-success fw-bold">
-                          {formatAmount(pay.paidAmount)}
+                        <td className="py-2 fw-bold">
+                          <span className={pay.refundStatus === 'full' ? 'text-decoration-line-through text-muted' : 'text-success'}>
+                            {formatAmount(pay.paidAmount)}
+                          </span>
+                          {pay.refundStatus === 'full' && (
+                            <Badge bg="danger" className="ms-1 d-block mt-0.5" style={{ fontSize: '0.62rem', width: 'fit-content' }}>
+                              Refunded
+                            </Badge>
+                          )}
+                          {pay.refundStatus === 'partial' && (
+                            <Badge bg="warning" text="dark" className="ms-1 d-block mt-0.5" style={{ fontSize: '0.62rem', width: 'fit-content' }}>
+                              -₹{Number(pay.refundedAmount || 0).toLocaleString('en-IN')}
+                            </Badge>
+                          )}
                         </td>
                         <td className="py-2 text-capitalize">
                           <div className="d-flex flex-column align-items-center gap-1">
@@ -2064,6 +2138,20 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                         {isSuperAdmin && (
                           <td className="py-2" onClick={(e) => e.stopPropagation()}>
                             <div className="d-flex justify-content-center gap-1">
+                              <Button
+                                variant="outline-info"
+                                size="sm"
+                                title={pay.refundStatus === "full" ? "Fully Refunded" : "Issue Refund"}
+                                disabled={pay.refundStatus === "full"}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedPaymentForRefund(pay);
+                                  setShowRefundModal(true);
+                                }}
+                                style={{ padding: '1px 5px', fontSize: '0.7rem' }}
+                              >
+                                <i className="bi bi-arrow-counterclockwise"></i>
+                              </Button>
                               <Button
                                 variant="outline-warning"
                                 size="sm"
@@ -2111,18 +2199,43 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                   {selectedInstallment.discount > 0 && (
                     <div className="text-warning">• <strong>Discount:</strong> ₹{selectedInstallment.discount.toLocaleString("en-IN")} given by <strong>{selectedInstallment.staffname}</strong> (Reason: <em>{selectedInstallment.discountReason || "None"}</em>)</div>
                   )}
+                  {selectedInstallment.refundedAmount > 0 && (
+                    <div className="text-warning">
+                      • <strong>Refunded:</strong> ₹{Number(selectedInstallment.refundedAmount).toLocaleString("en-IN")}
+                      {selectedInstallment.refundStatus === "full" ? " (Fully Refunded)" : " (Partially Refunded)"}
+                    </div>
+                  )}
                   {selectedInstallment.remarks && (
                     <div>• <strong>Remarks:</strong> {selectedInstallment.remarks}</div>
+                  )}
+                  {selectedInstallment.refundStatus !== "full" && (
+                    <div className="mt-2 pt-2 border-top border-secondary text-end">
+                      <Button
+                        variant="outline-warning"
+                        size="sm"
+                        className="d-inline-flex align-items-center gap-1"
+                        style={{ fontSize: "0.75rem", padding: "3px 8px" }}
+                        onClick={() => {
+                          setSelectedPaymentForRefund(selectedInstallment);
+                          setShowRefundModal(true);
+                        }}
+                      >
+                        <i className="bi bi-arrow-counterclockwise"></i>
+                        Issue Refund on this Installment
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
 
               {(() => {
                 const totalFees = selectedPaymentGroup[0]?.fees || 0;
-                const totalPaid = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.paidAmount) || 0), 0);
+                const totalPaidGross = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.paidAmount) || 0), 0);
+                const totalRefunded = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.refundedAmount) || 0), 0);
+                const netPaid = Math.max(0, totalPaidGross - totalRefunded);
                 const totalDiscount = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.discount) || 0), 0);
                 const remainingBalance = totalFees > 0 
-                  ? Math.max(0, totalFees - totalPaid - totalDiscount) 
+                  ? Math.max(0, totalFees - netPaid - totalDiscount) 
                   : (selectedPaymentGroup[0]?.balance !== undefined ? selectedPaymentGroup[0].balance : 0);
 
                 return (
@@ -2139,12 +2252,28 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                         {totalFees ? formatAmount(totalFees) : 'N/A'}
                       </span>
                     </div>
-                     <div className="d-flex justify-content-between align-items-center mb-1">
-                      <span className="small text-light opacity-75">Total Paid So Far:</span>
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <span className="small text-light opacity-75">Total Paid (Gross):</span>
                       <span className="fw-bold text-success">
-                        {formatAmount(totalPaid)}
+                        {formatAmount(totalPaidGross)}
                       </span>
                     </div>
+                    {totalRefunded > 0 && (
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span className="small text-warning">Total Refunded:</span>
+                        <span className="fw-bold text-warning">
+                          -{formatAmount(totalRefunded)}
+                        </span>
+                      </div>
+                    )}
+                    {totalRefunded > 0 && (
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span className="small text-light opacity-75">Net Received:</span>
+                        <span className="fw-bold text-info">
+                          {formatAmount(netPaid)}
+                        </span>
+                      </div>
+                    )}
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <span className="small text-light opacity-75">Total Discount:</span>
                       <span className="fw-bold text-warning">
