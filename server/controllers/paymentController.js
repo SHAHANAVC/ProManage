@@ -254,8 +254,13 @@ export const getAllPayments = async (req, res) => {
       const student = studentMap[key];
       const client = clientMap[key];
       
-      paymentObj.fees = computedFees[pIdStr] !== undefined ? computedFees[pIdStr] : (paymentObj.fees || 0);
-      paymentObj.balance = computedBalances[pIdStr] !== undefined ? computedBalances[pIdStr] : (paymentObj.balance || 0);
+      if (paymentObj.category === "third_party") {
+        paymentObj.fees = paymentObj.paidAmount;
+        paymentObj.balance = 0;
+      } else {
+        paymentObj.fees = computedFees[pIdStr] !== undefined ? computedFees[pIdStr] : (paymentObj.fees || 0);
+        paymentObj.balance = computedBalances[pIdStr] !== undefined ? computedBalances[pIdStr] : (paymentObj.balance || 0);
+      }
       
       if (!paymentObj.memberName || paymentObj.memberName === "N/A") {
         if (student) {
@@ -445,6 +450,11 @@ export const updatePayment = async (req, res) => {
     if (clientId !== undefined) payment.clientId = clientId || null;
     if (formId !== undefined) payment.formId = formId || "";
     if (groupNo !== undefined) payment.groupNo = groupNo || "";
+
+    if (payment.category === "third_party") {
+      payment.fees = Number(paidAmount);
+      payment.balance = 0;
+    }
 
     const changes = getChangedFields(oldData, payment.toObject());
     if (Object.keys(changes).length > 0) {

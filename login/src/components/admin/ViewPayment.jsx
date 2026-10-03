@@ -138,28 +138,34 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
       return;
     }
 
-    // Validate that new amount doesn't exceed total fees
-    const relatedPayments = payments.filter(p => {
-      if (editFormData.category === 'client' && p.clientId) return p.clientId === editFormData.clientId;
-      if (editFormData.category === 'project' && p.groupNo) return p.groupNo === editFormData.groupNo;
-      if (p.formId) return p.formId === editFormData.formId;
-      return false;
-    });
+    const isThirdParty = editFormData.category === 'third_party' || editingPayment.category === 'third_party';
 
-    const otherPaymentsTotal = relatedPayments
-      .filter(p => p._id !== editingPayment._id)
-      .reduce((sum, p) => sum + (Number(p.paidAmount) || 0) + (Number(p.discount) || 0), 0);
+    if (!isThirdParty) {
+      // Validate that new amount doesn't exceed total fees
+      const relatedPayments = payments.filter(p => {
+        if (editFormData.category === 'client' && p.clientId) return p.clientId === editFormData.clientId;
+        if (editFormData.category === 'project' && p.groupNo) return p.groupNo === editFormData.groupNo;
+        if (p.formId) return p.formId === editFormData.formId;
+        return false;
+      });
 
-    const newAmount = Number(editFormData.paidAmount) + (Number(editFormData.discount) || 0);
-    const newTotal = otherPaymentsTotal + newAmount;
-    const totalFees = editingPayment.fees || 0;
+      const otherPaymentsTotal = relatedPayments
+        .filter(p => p._id !== editingPayment._id)
+        .reduce((sum, p) => sum + (Number(p.paidAmount) || 0) + (Number(p.discount) || 0), 0);
 
-    if (totalFees > 0 && newTotal > totalFees) {
-      alert(`Error: The entered amount exceeds the total fees.\n\nTotal Fees: ₹${totalFees}\nAlready Paid (other installments): ₹${otherPaymentsTotal}\nMaximum allowed now: ₹${totalFees - otherPaymentsTotal}`);
-      return;
+      const newAmount = Number(editFormData.paidAmount) + (Number(editFormData.discount) || 0);
+      const newTotal = otherPaymentsTotal + newAmount;
+      const totalFees = editingPayment.fees || 0;
+
+      if (totalFees > 0 && newTotal > totalFees) {
+        alert(`Error: The entered amount exceeds the total fees.\n\nTotal Fees: ₹${totalFees}\nAlready Paid (other installments): ₹${otherPaymentsTotal}\nMaximum allowed now: ₹${totalFees - otherPaymentsTotal}`);
+        return;
+      }
     }
 
-    const confirmMsg = "Are you sure you want to update this payment record? The student's balance and payment status will be recalculated.";
+    const confirmMsg = isThirdParty
+      ? "Are you sure you want to update this direct income record?"
+      : "Are you sure you want to update this payment record? The student's balance and payment status will be recalculated.";
     if (!window.confirm(confirmMsg)) return;
 
     try {
@@ -716,12 +722,14 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
           </Col>
           <Col xs={4}>
             <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Total Fees</small>
-            <span className="fw-bold text-info small">{payment.fees ? `₹${payment.fees?.toLocaleString()}` : 'N/A'}</span>
+            <span className="fw-bold text-info small">
+              {payment.category === 'third_party' ? '-' : (payment.fees ? `₹${payment.fees?.toLocaleString()}` : 'N/A')}
+            </span>
           </Col>
           <Col xs={4}>
             <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Pending</small>
-            <span className="fw-bold" style={{ color: payment.balance > 0 ? '#ff6b6b' : '#51cf66' }}>
-              {payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A'}
+            <span className="fw-bold" style={{ color: payment.category === 'third_party' ? 'inherit' : (payment.balance > 0 ? '#ff6b6b' : '#51cf66') }}>
+              {payment.category === 'third_party' ? '-' : (payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A')}
             </span>
           </Col>
         </div>
@@ -932,15 +940,23 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
             padding: '8px 6px',
             fontSize: '0.8rem'
           }}>
-            {payment.fees ? `₹${payment.fees?.toLocaleString()}` : 'N/A'}
+            {payment.category === 'third_party' ? (
+              <span className="text-secondary">-</span>
+            ) : (
+              payment.fees ? `₹${payment.fees?.toLocaleString()}` : 'N/A'
+            )}
           </td>
           <td style={{
             borderColor: 'rgba(255,255,255,0.1)',
             padding: '8px 6px',
             fontSize: '0.8rem',
-            color: payment.balance > 0 ? '#ff6b6b' : '#51cf66'
+            color: payment.category === 'third_party' ? undefined : (payment.balance > 0 ? '#ff6b6b' : '#51cf66')
           }}>
-            {payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A'}
+            {payment.category === 'third_party' ? (
+              <span className="text-secondary">-</span>
+            ) : (
+              payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A'
+            )}
           </td>
       <td
         style={{
@@ -1665,12 +1681,14 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
               </div>
               <div className="d-flex justify-content-between align-items-center pt-1 border-top border-secondary opacity-90" style={{ fontSize: '0.65rem' }}>
                 <div>
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Total</span>
-                  <span className="fw-bold text-info">{formatAmount(thirdPartyStats.totalFees)}</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Type</span>
+                  <span className="fw-bold text-info">Direct Income</span>
                 </div>
                 <div className="text-end">
-                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Pending</span>
-                  <span className="fw-bold text-success">₹0</span>
+                  <span className="text-light opacity-75 d-block" style={{ fontSize: '0.58rem' }}>Records</span>
+                  <span className="fw-bold text-light opacity-75">
+                    {rawPayments.filter(p => p.category?.toLowerCase() === 'third_party').length} entries
+                  </span>
                 </div>
               </div>
             </Card.Body>
@@ -2238,6 +2256,40 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                   ? Math.max(0, totalFees - netPaid - totalDiscount) 
                   : (selectedPaymentGroup[0]?.balance !== undefined ? selectedPaymentGroup[0].balance : 0);
 
+                const isThirdParty = selectedPaymentGroup[0]?.category === 'third_party';
+                if (isThirdParty) {
+                  return (
+                    <div 
+                      className="mt-3 p-3 rounded" 
+                      style={{ 
+                        backgroundColor: 'rgba(255,255,255,0.05)', 
+                        border: '1px solid rgba(255,255,255,0.1)' 
+                      }}
+                    >
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span className="small text-light opacity-75">Direct Income Amount:</span>
+                        <span className="fw-bold text-success fs-6">
+                          {formatAmount(totalPaidGross)}
+                        </span>
+                      </div>
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <span className="small text-light opacity-75">Category / Purpose:</span>
+                        <span className="fw-medium text-info">
+                          {selectedPaymentGroup[0]?.subCategory || 'Direct Income'}
+                        </span>
+                      </div>
+                      {totalRefunded > 0 && (
+                        <div className="d-flex justify-content-between align-items-center mb-1">
+                          <span className="small text-warning">Refunded:</span>
+                          <span className="fw-bold text-warning">
+                            -{formatAmount(totalRefunded)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
                 return (
                   <div 
                     className="mt-3 p-3 rounded" 
@@ -2389,6 +2441,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                     <option value="internship">Internship</option>
                     <option value="academic internship">Academic Internship</option>
                     <option value="client">Client</option>
+                    <option value="third_party">Third Party</option>
                   </Form.Select>
                 </Form.Group>
               </Col>
@@ -2416,6 +2469,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                     min="1"
                     value={editFormData.paidAmount}
                     onChange={(e) => setEditFormData({ ...editFormData, paidAmount: e.target.value })}
+                    onWheel={(e) => e.target.blur()}
                     className="bg-dark text-white border-secondary"
                     size="sm"
                   />
@@ -2482,6 +2536,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
                     min="0"
                     value={editFormData.discount}
                     onChange={(e) => setEditFormData({ ...editFormData, discount: e.target.value })}
+                    onWheel={(e) => e.target.blur()}
                     className="bg-dark text-white border-secondary"
                     size="sm"
                   />

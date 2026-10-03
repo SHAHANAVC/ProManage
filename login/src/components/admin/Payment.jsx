@@ -14,11 +14,10 @@ import {
   Badge,
 } from "react-bootstrap";
 import api from "../../api";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import TransferHistoryModal from "./TransferHistoryModal";
-import { formatISTTime, formatISTDate, formatISTDateTime, getPaymentDisplayTime, getTodayISTDateString } from "../../utils/dateUtils";
+import { formatISTDateTime, getPaymentDisplayTime, getTodayISTDateString } from "../../utils/dateUtils";
 
 function Payment({staffData, onSuccess, initialStudentId}) {
   const { auth } = useAuth();
@@ -46,7 +45,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const [selectedInstallment, setSelectedInstallment] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [, setSuccess] = useState("");
   const [internName, setInternName] = useState("");
   const [category, setCategory] = useState("");
   const [formData, setFormData] = useState(null);
@@ -69,6 +68,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
   const [tpPayerName, setTpPayerName] = useState("");
   const [tpPayerContact, setTpPayerContact] = useState("");
   const [tpSubCategory, setTpSubCategory] = useState("Workshop / Seminar");
+  const [tpCustomSubCategory, setTpCustomSubCategory] = useState("");
   const [tpInstitution, setTpInstitution] = useState("trycode");
   const [tpTransactionDate, setTpTransactionDate] = useState(getTodayISTDateString());
   const [tpAmount, setTpAmount] = useState("");
@@ -148,6 +148,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setTpPayerName("");
     setTpPayerContact("");
     setTpSubCategory("Workshop / Seminar");
+    setTpCustomSubCategory("");
     setTpInstitution("trycode");
     setTpTransactionDate(new Date().toISOString().split('T')[0]);
     setTpAmount("");
@@ -169,8 +170,6 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setTrRemarks("");
     setTrDate(new Date().toISOString().split("T")[0]);
   };
-
-  const navigate = useNavigate();
 
   // Function to create WhatsApp deep link
   const createWhatsAppLink = (phoneNumber, message) => {
@@ -702,6 +701,15 @@ function Payment({staffData, onSuccess, initialStudentId}) {
       return;
     }
 
+    if (tpSubCategory === "Other" && !tpCustomSubCategory.trim()) {
+      alert("Please enter the custom category / source name");
+      return;
+    }
+
+    const resolvedSubCategory = tpSubCategory === "Other" 
+      ? tpCustomSubCategory.trim() 
+      : tpSubCategory;
+
     setLoading(true);
     setError("");
 
@@ -726,7 +734,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
         memberName: tpPayerName.trim(),
         memberEmail: cleanedPhone,
         payerContact: cleanedPhone,
-        subCategory: tpSubCategory,
+        subCategory: resolvedSubCategory,
         institution: tpInstitution,
         paidAmount: finalTpAmount,
         paymentMethod: resolvedPaymentMethod,
@@ -752,7 +760,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
         if (cleanedPhone && cleanedPhone.length === 10) {
           const tpMsg = constructThirdPartyWhatsAppMessage({
             payerName: tpPayerName.trim(),
-            subCategory: tpSubCategory,
+            subCategory: resolvedSubCategory,
             amount: finalTpAmount,
             institution: tpInstitution,
             paymentMethod: tpPaymentMethod,
@@ -1032,9 +1040,35 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                     <option value="Sponsorship">Sponsorship</option>
                     <option value="Direct Client Service">Direct Client Service</option>
                     <option value="Miscellaneous Income">Miscellaneous Income</option>
+                    <option value="Other">Other / Custom Category...</option>
                   </Form.Select>
                 </Form.Group>
               </Col>
+
+              {/* Custom Category Input if "Other" */}
+              {tpSubCategory === "Other" && (
+                <Col xs={12}>
+                  <Form.Group>
+                    <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
+                      Custom Category Name <span className="text-danger">*</span>
+                    </Form.Label>
+                    <Form.Control
+                      type="text"
+                      placeholder="e.g. Incubation Grant, Lab Equipment Sale, Event Registration"
+                      value={tpCustomSubCategory}
+                      onChange={(e) => setTpCustomSubCategory(e.target.value)}
+                      disabled={loading}
+                      required
+                      style={{
+                        background: "var(--input-bg)",
+                        border: "1px solid var(--input-border)",
+                        color: "var(--text-primary)",
+                        borderRadius: "10px",
+                      }}
+                    />
+                  </Form.Group>
+                </Col>
+              )}
 
               {/* Institution */}
               <Col xs={12} sm={6}>
@@ -1077,6 +1111,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                       ? ((parseFloat(tpSplitCashAmount || 0) + parseFloat(tpSplitOnlineAmount || 0)) || "")
                       : tpAmount}
                     onChange={(e) => setTpAmount(e.target.value)}
+                    onWheel={(e) => e.target.blur()}
                     disabled={loading || tpPaymentMethod === "split"}
                     required={tpPaymentMethod !== "split"}
                     style={{
@@ -1277,6 +1312,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                             min="1"
                             value={tpSplitCashAmount}
                             onChange={(e) => setTpSplitCashAmount(e.target.value)}
+                            onWheel={(e) => e.target.blur()}
                             disabled={loading}
                             required
                             style={{
@@ -1300,6 +1336,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                             min="1"
                             value={tpSplitOnlineAmount}
                             onChange={(e) => setTpSplitOnlineAmount(e.target.value)}
+                            onWheel={(e) => e.target.blur()}
                             disabled={loading}
                             required
                             style={{
@@ -1672,6 +1709,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                     step="any"
                     value={trAmount}
                     onChange={(e) => setTrAmount(e.target.value)}
+                    onWheel={(e) => e.target.blur()}
                     disabled={loading}
                     required
                     style={{
@@ -2078,6 +2116,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                       ? ((parseFloat(splitCashAmount || 0) + parseFloat(splitOnlineAmount || 0)) || "")
                       : payingAmount}
                     onChange={handleAmountChange}
+                    onWheel={(e) => e.target.blur()}
                     disabled={loading || balance === 0 || paymentMethod === "split"}
                     min="1"
                     max={balance}
@@ -2180,6 +2219,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                         setDiscountReason("");
                       }
                     }}
+                    onWheel={(e) => e.target.blur()}
                     disabled={loading || balance === 0}
                     min="0"
                     max={balance}
@@ -2393,6 +2433,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                           placeholder="e.g. 1500"
                           value={splitCashAmount}
                           onChange={(e) => setSplitCashAmount(e.target.value)}
+                          onWheel={(e) => e.target.blur()}
                           disabled={loading}
                           min="1"
                           style={{
@@ -2414,6 +2455,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                           placeholder="e.g. 500"
                           value={splitOnlineAmount}
                           onChange={(e) => setSplitOnlineAmount(e.target.value)}
+                          onWheel={(e) => e.target.blur()}
                           disabled={loading}
                           min="1"
                           style={{

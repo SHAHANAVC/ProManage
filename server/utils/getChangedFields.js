@@ -9,8 +9,33 @@ import mongoose from 'mongoose';
  * - Date string -> ISO date (YYYY-MM-DD) if parseable
  * - leave others as-is
  */
+const isValEmpty = (val) => {
+  return (
+    val === null ||
+    val === undefined ||
+    (typeof val === 'string' && val.trim() === '')
+  );
+};
+
+const IGNORED_KEYS = new Set([
+  '_id',
+  '__v',
+  'createdAt',
+  'updatedAt',
+  'editHistory',
+  'history'
+]);
+
+/**
+ * Normalize value for comparison:
+ * - Empty/null/undefined -> null
+ * - ObjectId -> string
+ * - Date -> ISO date (YYYY-MM-DD)
+ * - Date string -> ISO date (YYYY-MM-DD) if parseable
+ * - leave others as-is
+ */
 const normalizeForCompare = (val) => {
-  if (val === null || val === undefined) return val;
+  if (isValEmpty(val)) return null;
 
   // Mongoose ObjectId
   if (mongoose.isValidObjectId(val)) {
@@ -29,7 +54,7 @@ const normalizeForCompare = (val) => {
     if (!Number.isNaN(d.getTime())) {
       return d.toISOString().split('T')[0];
     }
-    return val;
+    return val.trim();
   }
 
   // For arrays and objects, recursively normalize keys/values
@@ -56,6 +81,8 @@ const normalizeForCompare = (val) => {
  * Return true/false to override, or undefined to let isEqual handle.
  */
 const customizer = (a, b) => {
+  if (isValEmpty(a) && isValEmpty(b)) return true;
+
   const na = normalizeForCompare(a);
   const nb = normalizeForCompare(b);
 
@@ -75,11 +102,16 @@ export const getChangedFields = (oldObj = {}, updatedObj = {}) => {
 
   // iterate keys in updatedObj (what the client sent)
   for (const key of Object.keys(updatedObj)) {
+    if (IGNORED_KEYS.has(key)) continue;
+
     // skip undefined in payload
     if (updatedObj[key] === undefined) continue;
 
     const oldVal = _.get(oldObj, key);
     const newVal = updatedObj[key];
+
+    // If both values are effectively empty (null, undefined, empty string), not a change
+    if (isValEmpty(oldVal) && isValEmpty(newVal)) continue;
 
     // Use isEqualWith and customizer so Date vs string date don't trigger false positive
     const equal = _.isEqualWith(oldVal, newVal, customizer);
@@ -91,3 +123,4 @@ export const getChangedFields = (oldObj = {}, updatedObj = {}) => {
 
   return changes;
 };
+

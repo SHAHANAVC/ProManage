@@ -90,8 +90,25 @@ const SuperadminEditLogs = () => {
   const formatChanges = (changes) => {
     if (!changes || Object.keys(changes).length === 0) return <em className="text-secondary small">No detailed changes logged</em>;
 
+    const isEmptyVal = (val) => {
+      return val === null || val === undefined || (typeof val === 'string' && val.trim() === '');
+    };
+
+    const validEntries = Object.entries(changes).filter(([field, diff]) => {
+      if (field === 'editHistory' || field === 'history' || field === '_id' || field === '__v' || field === 'updatedAt') return false;
+      const fromVal = diff?.from;
+      const toVal = diff?.to;
+      // Filter out redundant empty -> empty entries (e.g. null -> "", undefined -> "")
+      if (isEmptyVal(fromVal) && isEmptyVal(toVal)) return false;
+      return true;
+    });
+
+    if (validEntries.length === 0) {
+      return <em className="text-secondary small">No detailed changes logged</em>;
+    }
+
     const formatVal = (val) => {
-      if (val === null || val === undefined || val === '') return <span className="opacity-50">empty</span>;
+      if (isEmptyVal(val)) return <span className="opacity-50">empty</span>;
       if (typeof val === 'object') {
         if (Array.isArray(val)) {
           if (val.length === 0) return '[]';
@@ -116,9 +133,7 @@ const SuperadminEditLogs = () => {
 
     return (
       <div className="d-flex flex-column gap-1.5 py-1" style={{ maxWidth: '100%' }}>
-        {Object.entries(changes).map(([field, diff]) => {
-          if (field === 'editHistory' || field === 'history') return null;
-          
+        {validEntries.map(([field, diff]) => {
           const fromVal = diff?.from;
           const toVal = diff?.to;
 
@@ -300,7 +315,18 @@ const SuperadminEditLogs = () => {
                   filteredLogs.map((log, idx) => (
                     <tr key={log.id || idx} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
                       <td className="py-2.5 text-center text-nowrap" style={{ width: '175px' }}>
-                        <span className="fw-semibold text-light">{new Date(log.timestamp).toLocaleString("en-IN")}</span>
+                        <span className="fw-semibold text-light">
+                          {log.timestamp 
+                            ? new Date(log.timestamp).toLocaleString("en-IN", {
+                                day: "numeric",
+                                month: "numeric",
+                                year: "numeric",
+                                hour: "numeric",
+                                minute: "2-digit",
+                                hour12: true,
+                              }).toUpperCase()
+                            : "-"}
+                        </span>
                       </td>
                       <td className="py-2.5 text-center" style={{ width: '100px' }}>
                         <Badge 
