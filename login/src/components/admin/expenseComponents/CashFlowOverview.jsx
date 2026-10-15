@@ -5,6 +5,7 @@ import { formatINR } from "./expenseUtils";
 import TransferModal from "../TransferModal";
 import CashFlowDetailModal from "./CashFlowDetailModal";
 import { useTheme } from "../../../context/ThemeContext";
+import { formatISTDate } from "../../../utils/dateUtils";
 
 const CashFlowOverview = ({
   cashflowSummary,
@@ -474,7 +475,7 @@ const CashFlowOverview = ({
                           {(cashflowPage - 1) * cashflowLimit + idx + 1}
                         </td>
                         <td className="fw-semibold">
-                          {new Date(tx.date).toLocaleDateString("en-IN", {
+                          {formatISTDate(tx.date, {
                             day: "2-digit",
                             month: "short",
                             year: "numeric",

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Container, Row, Col, Card, Badge, Table, Spinner } from "react-bootstrap";
 import api from "../../api";
+import { formatISTDate } from "../../utils/dateUtils";
 
 function Admindash() {
   const [loading, setLoading] = useState(true);
@@ -762,7 +763,7 @@ function Admindash() {
                               <Badge bg={reg.category === "project" ? "success" : "primary"} className="text-capitalize">{reg.category}</Badge>
                             </td>
                             <td className="text-capitalize">{reg.institution}</td>
-                            <td>{new Date(reg.createdAt).toLocaleDateString()}</td>
+                            <td>{formatISTDate(reg.createdAt)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -801,7 +802,7 @@ function Admindash() {
                               <Badge bg="secondary" className="text-capitalize">{pay.paymentMethod}</Badge>
                             </td>
                             <td className="text-success fw-bold">₹{pay.paidAmount.toLocaleString("en-IN")}</td>
-                            <td>{new Date(pay.paymentDate).toLocaleDateString()}</td>
+                            <td>{formatISTDate(pay.paymentDate)}</td>
                           </tr>
                         ))}
                       </tbody>

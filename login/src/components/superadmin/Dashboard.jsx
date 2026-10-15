@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Container, Row, Col, Card, Badge, Table, Spinner } from "react-bootstrap";
 import api from "../../api";
+import { formatISTDate } from "../../utils/dateUtils";
 
 function Dashboard() {
   const [loading, setLoading] = useState(true);
@@ -792,7 +793,7 @@ function Dashboard() {
                               <Badge bg="secondary" className="text-capitalize">{pay.paymentMethod}</Badge>
                             </td>
                             <td className="text-success fw-bold">₹{pay.paidAmount.toLocaleString("en-IN")}</td>
-                            <td>{new Date(pay.paymentDate).toLocaleDateString()}</td>
+                            <td>{formatISTDate(pay.paymentDate)}</td>
                           </tr>
                         ))}
                       </tbody>

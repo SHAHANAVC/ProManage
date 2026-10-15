@@ -7,6 +7,39 @@ import { getChangedFields } from "../utils/getChangedFields.js";
 import { notifySuperAdmins } from "../controllers/notificationController.js";
 
 /**
+ * Normalizes expense date safely in IST
+ */
+const normalizeDate = (rawDate) => {
+  if (!rawDate) return new Date();
+  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
+
+  if (typeof rawDate === "string") {
+    const trimmed = rawDate.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const now = new Date();
+      const istToday = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      if (trimmed === istToday) {
+        return now;
+      }
+      try {
+        const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
+        const isoWithIST = `${trimmed}T${istTime}+05:30`;
+        const parsedWithIST = new Date(isoWithIST);
+        if (!isNaN(parsedWithIST.getTime())) {
+          return parsedWithIST;
+        }
+      } catch {
+        // Fallback below
+      }
+      return new Date(trimmed);
+    }
+  }
+
+  const parsed = new Date(rawDate);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+};
+
+/**
  * Create a new expense record
  */
 export const createExpenseRecord = async (expenseData, user) => {
@@ -24,7 +57,7 @@ export const createExpenseRecord = async (expenseData, user) => {
   const isGpay = paymentMethod === "gpay";
 
   const newExpense = new Expense({
-    date: date ? new Date(date) : new Date(),
+    date: normalizeDate(date),
     category: category.trim(),
     company: company.trim().toLowerCase(),
     amount: Number(amount),
@@ -226,7 +259,7 @@ export const updateExpenseRecord = async (id, updateData, user) => {
 
   const oldData = expense.toObject();
 
-  if (updateData.date) expense.date = new Date(updateData.date);
+  if (updateData.date) expense.date = normalizeDate(updateData.date);
   if (updateData.category) expense.category = updateData.category.trim();
   if (updateData.company) expense.company = updateData.company.trim().toLowerCase();
   if (updateData.amount !== undefined) expense.amount = Number(updateData.amount);

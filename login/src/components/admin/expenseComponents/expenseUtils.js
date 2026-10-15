@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { formatISTDate, formatISTDateTime, getTodayISTDateString } from "../../../utils/dateUtils";
 
 export const PRESET_CATEGORIES = [
   "Office Rent",
@@ -50,14 +51,14 @@ export const exportExpensesToExcel = (expenses) => {
 
   const excelData = expenses.map((exp, idx) => ({
     "Sl No": idx + 1,
-    Date: new Date(exp.date).toLocaleDateString("en-IN"),
+    Date: formatISTDate(exp.date),
     Company: exp.company?.toUpperCase(),
     Category: exp.category,
     "Amount (INR)": exp.amount,
     "Payment Mode": formatPaymentMethod(exp),
     Remark: exp.remark || "-",
     "Recorded By": `${exp.createdByName} (${exp.createdByRole})`,
-    "Created At": new Date(exp.createdAt).toLocaleString("en-IN"),
+    "Created At": formatISTDateTime(exp.createdAt, exp._id),
   }));
 
   const worksheet = XLSX.utils.json_to_sheet(excelData);
@@ -65,7 +66,7 @@ export const exportExpensesToExcel = (expenses) => {
   XLSX.utils.book_append_sheet(workbook, worksheet, "Expenses");
   XLSX.writeFile(
     workbook,
-    `ProManage_Expenses_${new Date().toISOString().split("T")[0]}.xlsx`
+    `ProManage_Expenses_${getTodayISTDateString()}.xlsx`
   );
 };
 
@@ -81,14 +82,14 @@ export const exportExpensesToPDF = (expenses, companyFilter = "all") => {
   doc.text("ProManage — Operational Expenses Statement", 14, 15);
   doc.setFontSize(10);
   doc.text(
-    `Generated on: ${new Date().toLocaleString("en-IN")} | Filter: ${companyFilter.toUpperCase()} | Records: ${expenses.length}`,
+    `Generated on: ${formatISTDateTime(new Date())} | Filter: ${companyFilter.toUpperCase()} | Records: ${expenses.length}`,
     14,
     22
   );
 
   const tableRows = expenses.map((exp, idx) => [
     idx + 1,
-    new Date(exp.date).toLocaleDateString("en-IN"),
+    formatISTDate(exp.date),
     exp.company?.toUpperCase(),
     exp.category,
     `₹ ${exp.amount.toLocaleString("en-IN")}`,
@@ -132,7 +133,7 @@ export const exportExpensesToPDF = (expenses, companyFilter = "all") => {
     styles: { fontSize: 8 },
   });
 
-  doc.save(`ProManage_Expenses_${new Date().toISOString().split("T")[0]}.pdf`);
+  doc.save(`ProManage_Expenses_${getTodayISTDateString()}.pdf`);
 };
 
 // Export Combined Cash Flow to Excel
@@ -144,7 +145,7 @@ export const exportCashflowToExcel = (cashflowTransactions) => {
 
   const excelData = cashflowTransactions.map((tx, idx) => ({
     "Sl No": idx + 1,
-    Date: new Date(tx.date).toLocaleDateString("en-IN"),
+    Date: formatISTDate(tx.date),
     Flow: tx.type === "income" ? "INCOME (+)" : "EXPENSE (-)",
     Company: tx.company?.toUpperCase(),
     Category: tx.category,
@@ -159,7 +160,7 @@ export const exportCashflowToExcel = (cashflowTransactions) => {
   XLSX.utils.book_append_sheet(workbook, worksheet, "Cash_Flow");
   XLSX.writeFile(
     workbook,
-    `ProManage_Income_Expense_Statement_${new Date().toISOString().split("T")[0]}.xlsx`
+    `ProManage_Income_Expense_Statement_${getTodayISTDateString()}.xlsx`
   );
 };
 
@@ -175,7 +176,7 @@ export const exportCashflowToPDF = (cashflowTransactions, cashflowSummary = {}) 
   doc.text("ProManage — Income vs Expense Statement", 14, 15);
   doc.setFontSize(9);
   doc.text(
-    `Generated: ${new Date().toLocaleString("en-IN")} | Total Revenue: ${formatINR(
+    `Generated: ${formatISTDateTime(new Date())} | Total Revenue: ${formatINR(
       cashflowSummary.totalIncome
     )} | Total Expenses: ${formatINR(cashflowSummary.totalExpense)} | Net Balance: ${formatINR(
       cashflowSummary.netBalance
@@ -186,7 +187,7 @@ export const exportCashflowToPDF = (cashflowTransactions, cashflowSummary = {}) 
 
   const tableRows = cashflowTransactions.map((tx, idx) => [
     idx + 1,
-    new Date(tx.date).toLocaleDateString("en-IN"),
+    formatISTDate(tx.date),
     tx.type === "income" ? "+ INCOME" : "- EXPENSE",
     tx.company?.toUpperCase(),
     tx.category,
@@ -218,6 +219,6 @@ export const exportCashflowToPDF = (cashflowTransactions, cashflowSummary = {}) 
   });
 
   doc.save(
-    `ProManage_Income_Expense_Statement_${new Date().toISOString().split("T")[0]}.pdf`
+    `ProManage_Income_Expense_Statement_${getTodayISTDateString()}.pdf`
   );
 };

@@ -4,6 +4,7 @@ import PaginationBar from "../../common/PaginationBar";
 import { formatINR } from "./expenseUtils";
 import { useTheme } from "../../../context/ThemeContext";
 import ExpenseDetailModal from "./ExpenseDetailModal";
+import { formatISTDate } from "../../../utils/dateUtils";
 
 const ExpenseTable = ({
   expenses,
@@ -85,7 +86,7 @@ const ExpenseTable = ({
                           {(currentPage - 1) * itemsPerPage + idx + 1}
                         </td>
                         <td className="fw-semibold">
-                          {new Date(exp.date).toLocaleDateString("en-IN", {
+                          {formatISTDate(exp.date, {
                             day: "2-digit",
                             month: "short",
                             year: "numeric",

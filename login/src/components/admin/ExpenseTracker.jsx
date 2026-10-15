@@ -17,6 +17,7 @@ import {
   exportCashflowToExcel,
   exportCashflowToPDF,
 } from "./expenseComponents/expenseUtils";
+import { getTodayISTDateString, toISTDateInputString } from "../../utils/dateUtils";
 
 const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false }) => {
   // Main Sub-Tab state: 'expenses' or 'cashflow'
@@ -78,7 +79,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
 
   // Form State: paymentMethod defaults to cash, gpayAccount defaults to tsib for trycode
   const initialFormState = {
-    date: new Date().toISOString().split("T")[0],
+    date: getTodayISTDateString(),
     company: "trycode",
     category: PRESET_CATEGORIES[0],
     customCategory: "",
@@ -399,7 +400,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
     const defaultGpayAcc = expCompany === "nexus" ? "nsib" : "tsib";
 
     setFormData({
-      date: expense.date ? new Date(expense.date).toISOString().split("T")[0] : "",
+      date: toISTDateInputString(expense.date),
       company: expCompany,
       category: isPreset ? expense.category : "Other",
       customCategory: isPreset ? "" : expense.category,

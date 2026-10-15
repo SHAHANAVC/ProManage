@@ -127,6 +127,29 @@ export const getTodayISTDateString = () => {
 };
 
 /**
+ * Converts any date input to YYYY-MM-DD format strictly evaluated in IST (Asia/Kolkata).
+ * Useful for prepopulating <input type="date" /> in edit forms without previous-day shift.
+ * @param {Date|string|number} dateInput
+ * @returns {string} YYYY-MM-DD or empty string
+ */
+export const toISTDateInputString = (dateInput) => {
+  if (!dateInput) return '';
+  try {
+    const d = new Date(dateInput);
+    if (isNaN(d.getTime())) return '';
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: IST_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+    return formatter.format(d);
+  } catch {
+    return '';
+  }
+};
+
+/**
  * Resolves the best display time for a payment or installment record in IST.
  * Inspects paymentDate, createdAt, or addedDate to ensure reliable time output,
  * avoiding UTC midnight "05:30 AM" artifact.
