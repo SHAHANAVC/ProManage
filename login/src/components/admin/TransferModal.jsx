@@ -3,6 +3,9 @@ import { Modal, Form, Row, Col, InputGroup, Button, Alert, Spinner, Badge } from
 import api from "../../api";
 import TransferHistoryModal from "./TransferHistoryModal";
 import { useTheme } from "../../context/ThemeContext";
+import { getTodayISTDateString } from "../../utils/dateUtils";
+import { dispatchFinancialSync } from "../../utils/syncEvents";
+
 
 const ACCOUNT_OPTIONS = [
   { value: "cash", label: "Cash in Hand", icon: "bi-cash-stack", color: "#10b981" },
@@ -22,9 +25,7 @@ const TransferModal = ({
 }) => {
   const { theme } = useTheme();
   const isLight = theme === "light";
-  const [transferDate, setTransferDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [transferDate, setTransferDate] = useState(getTodayISTDateString());
   const [institution, setInstitution] = useState(defaultInstitution);
   const [fromAccount, setFromAccount] = useState(defaultFrom);
   const [toAccount, setToAccount] = useState(defaultTo);
@@ -48,7 +49,7 @@ const TransferModal = ({
       setSuccessMsg("");
       setAmount("");
       setRemarks("");
-      setTransferDate(new Date().toISOString().split("T")[0]);
+      setTransferDate(getTodayISTDateString());
     }
   }, [show, defaultInstitution, defaultFrom]);
 
@@ -96,6 +97,7 @@ const TransferModal = ({
       const res = await api.post("/transfers", payload);
       if (res.data?.success) {
         setSuccessMsg("Account transfer recorded successfully!");
+        dispatchFinancialSync("cashflow-updated", res.data.data);
         if (onSuccess) {
           onSuccess(res.data.data);
         }

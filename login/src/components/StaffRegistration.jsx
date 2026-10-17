@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Button, Form, InputGroup, Alert, Badge, Modal } from 'react-bootstrap';
 import api from '../api';
+import { toISTDateInputString } from '../utils/dateUtils';
 
 const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit = false }) => {
   const [staffData, setStaffData] = useState({
@@ -50,9 +51,9 @@ const StaffRegistration = ({ show, onHide, onStaffAdded, staff, onSave, isEdit =
         confirmPassword: '', // Don't pre-fill confirm password in edit mode
         address: staff.address || '',
         phone: staff.phone || '',
-        dob: staff.dob ? new Date(staff.dob).toISOString().split('T')[0] : '',
+        dob: staff.dob ? toISTDateInputString(staff.dob) : '',
         qualification: staff.qualification || '',
-        dateOfJoining: staff.dateOfJoining ? staff.dateOfJoining.split('T')[0] : '',
+        dateOfJoining: staff.dateOfJoining ? toISTDateInputString(staff.dateOfJoining) : '',
         department: staff.department || '',
         designation: staff.designation || '',
         emergencyContact: staff.emergencyContact || { name: '', relation: '', phone: '' },

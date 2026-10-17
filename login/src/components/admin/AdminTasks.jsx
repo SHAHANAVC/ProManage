@@ -15,6 +15,7 @@ import {
 import api from "../../api";
 import { SkeletonStatCards, SkeletonTableRows } from "./SkeletonLoader";
 import DailyStaffUpdatesModal from "../common/DailyStaffUpdatesModal";
+import { getTodayISTDateString, toISTDateInputString } from "../../utils/dateUtils";
 
 function AdminTasks({userData}) {
   const showTeamColumn = userData?.role === "superAdmin";
@@ -134,7 +135,7 @@ function AdminTasks({userData}) {
   const handleOpenEditDeadline = (task, e) => {
     if (e) e.stopPropagation();
     setEditingTaskId(task._id);
-    const dateStr = task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '';
+    const dateStr = task.dueDate ? toISTDateInputString(task.dueDate) : '';
     setEditDeadlineDate(dateStr);
     setShowEditDeadlineModal(true);
   };
@@ -238,8 +239,8 @@ function AdminTasks({userData}) {
     }
 
     if (dateFilter) {
-      const taskDueDate = task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '';
-      const taskCreatedDate = task.createdAt ? new Date(task.createdAt).toISOString().split('T')[0] : '';
+      const taskDueDate = task.dueDate ? toISTDateInputString(task.dueDate) : '';
+      const taskCreatedDate = task.createdAt ? toISTDateInputString(task.createdAt) : '';
       if (taskDueDate !== dateFilter && taskCreatedDate !== dateFilter) {
         return false;
       }
@@ -690,7 +691,7 @@ function AdminTasks({userData}) {
                     onChange={(e) => setTaskForm({ ...taskForm, deadline: e.target.value })}
                     required
                     className="bg-secondary border-secondary text-white"
-                    min={new Date().toISOString().split("T")[0]}
+                    min={getTodayISTDateString()}
                   />
                 </Form.Group>
               </Col>

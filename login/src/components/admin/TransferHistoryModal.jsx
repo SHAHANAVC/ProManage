@@ -17,6 +17,7 @@ import * as XLSX from "xlsx";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { formatISTDate, formatISTTime } from "../../utils/dateUtils";
+import { dispatchFinancialSync } from "../../utils/syncEvents";
 import TransferDetailModal from "./TransferDetailModal";
 
 const ACCOUNT_CONFIG = {
@@ -110,6 +111,7 @@ const TransferHistoryModal = ({ show, onHide, onOpenNewTransfer }) => {
       const res = await api.delete(`/transfers/${transferId}`);
       if (res.data?.success) {
         setSuccessMsg("Transfer record deleted successfully");
+        dispatchFinancialSync("cashflow-updated");
         fetchTransfers(pagination.page);
         setTimeout(() => setSuccessMsg(""), 3000);
       }

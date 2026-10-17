@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Refund from "../models/Refund.js";
 import Payment from "../models/Payment.js";
 import { escapeRegex } from "../utils/sanitize.js";
+import { parseISTStartOfDay, parseISTEndOfDay, normalizeISTDate } from "../utils/dateUtils.js";
 import { recalculateTargetPaymentInfo } from "../controllers/paymentController.js";
 import { notifySuperAdmins } from "../controllers/notificationController.js";
 
@@ -61,7 +62,7 @@ export const processRefundTransaction = async ({ paymentId, refundData, user }) 
       otherAccount: isGpayOrBank && refundData.gpayAccount === "other" ? (refundData.otherAccount || "").trim() : "",
       reason: refundData.reason.trim(),
       remarks: refundData.remarks ? refundData.remarks.trim() : "",
-      refundDate: refundData.refundDate ? new Date(refundData.refundDate) : new Date(),
+      refundDate: refundData.refundDate ? normalizeISTDate(refundData.refundDate) : new Date(),
       refundedBy: user._id || user.id,
       refundedByName: user.name || "Administrative Staff",
       refundedByRole: user.role || "administrative",
@@ -235,14 +236,15 @@ export const getRefundsList = async (query = {}) => {
   if (startDate || endDate) {
     filter.refundDate = {};
     if (startDate) {
-      const s = new Date(startDate);
-      s.setHours(0, 0, 0, 0);
-      filter.refundDate.$gte = s;
+      const s = parseISTStartOfDay(startDate);
+      if (s) filter.refundDate.$gte = s;
     }
     if (endDate) {
-      const e = new Date(endDate);
-      e.setHours(23, 59, 59, 999);
-      filter.refundDate.$lte = e;
+      const e = parseISTEndOfDay(endDate);
+      if (e) filter.refundDate.$lte = e;
+    }
+    if (Object.keys(filter.refundDate).length === 0) {
+      delete filter.refundDate;
     }
   }
 

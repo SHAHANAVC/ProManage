@@ -17,11 +17,23 @@ import {
   exportCashflowToExcel,
   exportCashflowToPDF,
 } from "./expenseComponents/expenseUtils";
-import { getTodayISTDateString, toISTDateInputString } from "../../utils/dateUtils";
+import {
+  getTodayISTDateString,
+  toISTDateInputString,
+  getISTMonthRange,
+  getISTWeekRange,
+} from "../../utils/dateUtils";
+import { dispatchFinancialSync, subscribeFinancialSync } from "../../utils/syncEvents";
 
-const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false }) => {
+const ExpenseTracker = ({
+  userData,
+  initialTab = "expenses",
+  isEmbedded = false,
+  isActive = true,
+}) => {
   // Main Sub-Tab state: 'expenses' or 'cashflow'
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState(new Date());
 
   useEffect(() => {
     if (initialTab) {
@@ -177,6 +189,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
         setExpenses(res.data.data.expenses || []);
         setTotalPages(res.data.data.pagination?.pages || 1);
         setTotalItems(res.data.data.pagination?.total || 0);
+        setLastRefreshedAt(new Date());
       }
     } catch (err) {
       console.error("Error fetching expenses:", err);
@@ -206,6 +219,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
         setCashflowTransactions(res.data.data.transactions || []);
         setCashflowPages(res.data.data.pagination?.pages || 1);
         setCashflowTotal(res.data.data.pagination?.total || 0);
+        setLastRefreshedAt(new Date());
       }
     } catch (err) {
       console.error("Error fetching cash flow overview:", err);
@@ -223,15 +237,18 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
     cashflowEndDate,
   ]);
 
+  // Initial and active tab data fetch
   useEffect(() => {
+    if (!isActive) return;
     if (activeTab === "expenses") {
       fetchExpenses();
       fetchStats();
     } else if (activeTab === "cashflow") {
       fetchCashflow();
     }
-  }, [activeTab, fetchExpenses, fetchStats, fetchCashflow]);
+  }, [isActive, activeTab, fetchExpenses, fetchStats, fetchCashflow]);
 
+  // Reactive synchronization across components, modals, and browser tabs
   useEffect(() => {
     const handleGlobalUpdate = () => {
       if (activeTab === "cashflow") {
@@ -241,11 +258,10 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
         fetchStats();
       }
     };
-    window.addEventListener("payment-updated", handleGlobalUpdate);
-    window.addEventListener("cashflow-updated", handleGlobalUpdate);
+
+    const unsubscribe = subscribeFinancialSync(handleGlobalUpdate);
     return () => {
-      window.removeEventListener("payment-updated", handleGlobalUpdate);
-      window.removeEventListener("cashflow-updated", handleGlobalUpdate);
+      unsubscribe();
     };
   }, [activeTab, fetchCashflow, fetchExpenses, fetchStats]);
 
@@ -255,7 +271,6 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
   const applyDatePreset = (preset) => {
     setActiveDatePreset(preset);
     setCurrentPage(1);
-    const now = new Date();
 
     if (preset === "all") {
       setStartDate("");
@@ -263,23 +278,21 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
       return;
     }
     if (preset === "today") {
-      const todayStr = now.toISOString().split("T")[0];
+      const todayStr = getTodayISTDateString();
       setStartDate(todayStr);
       setEndDate(todayStr);
       return;
     }
     if (preset === "week") {
-      const firstDay = new Date(now.setDate(now.getDate() - now.getDay() + 1));
-      const lastDay = new Date(now.setDate(now.getDate() - now.getDay() + 7));
-      setStartDate(firstDay.toISOString().split("T")[0]);
-      setEndDate(lastDay.toISOString().split("T")[0]);
+      const { startDate: s, endDate: e } = getISTWeekRange();
+      setStartDate(s);
+      setEndDate(e);
       return;
     }
     if (preset === "month") {
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      setStartDate(firstDay.toISOString().split("T")[0]);
-      setEndDate(lastDay.toISOString().split("T")[0]);
+      const { startDate: s, endDate: e } = getISTMonthRange();
+      setStartDate(s);
+      setEndDate(e);
       return;
     }
   };
@@ -298,7 +311,6 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
   const applyCashflowPreset = (preset) => {
     setCashflowPreset(preset);
     setCashflowPage(1);
-    const now = new Date();
 
     if (preset === "all") {
       setCashflowStartDate("");
@@ -306,23 +318,21 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
       return;
     }
     if (preset === "today") {
-      const todayStr = now.toISOString().split("T")[0];
+      const todayStr = getTodayISTDateString();
       setCashflowStartDate(todayStr);
       setCashflowEndDate(todayStr);
       return;
     }
     if (preset === "week") {
-      const firstDay = new Date(now.setDate(now.getDate() - now.getDay() + 1));
-      const lastDay = new Date(now.setDate(now.getDate() - now.getDay() + 7));
-      setCashflowStartDate(firstDay.toISOString().split("T")[0]);
-      setCashflowEndDate(lastDay.toISOString().split("T")[0]);
+      const { startDate: s, endDate: e } = getISTWeekRange();
+      setCashflowStartDate(s);
+      setCashflowEndDate(e);
       return;
     }
     if (preset === "month") {
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      setCashflowStartDate(firstDay.toISOString().split("T")[0]);
-      setCashflowEndDate(lastDay.toISOString().split("T")[0]);
+      const { startDate: s, endDate: e } = getISTMonthRange();
+      setCashflowStartDate(s);
+      setCashflowEndDate(e);
       return;
     }
   };
@@ -475,6 +485,8 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
           setShowModal(false);
           fetchExpenses();
           fetchStats();
+          fetchCashflow();
+          dispatchFinancialSync("cashflow-updated", res.data.data);
         }
       } else {
         const res = await api.post("/expenses", payload);
@@ -483,6 +495,8 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
           setShowModal(false);
           fetchExpenses();
           fetchStats();
+          fetchCashflow();
+          dispatchFinancialSync("cashflow-updated", res.data.data);
         }
       }
     } catch (err) {
@@ -507,6 +521,8 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
         setExpenseToDelete(null);
         fetchExpenses();
         fetchStats();
+        fetchCashflow();
+        dispatchFinancialSync("cashflow-updated");
       }
     } catch (err) {
       console.error("Delete error:", err);
@@ -534,13 +550,13 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
             )}
           </div>
 
-          <div className="d-flex align-items-center gap-1.5 flex-wrap">
+          <div className="d-flex align-items-center gap-1.5 flex-wrap w-100 w-sm-auto justify-content-start justify-content-sm-end">
             {activeTab === "expenses" ? (
               <>
                 <Button
                   variant="outline-success"
                   size="sm"
-                  className="d-flex align-items-center gap-1 py-1 px-2.5"
+                  className="d-flex align-items-center gap-1 py-1 px-2.5 flex-fill flex-sm-grow-0 justify-content-center"
                   style={{ fontSize: "0.78rem" }}
                   onClick={() => exportExpensesToExcel(expenses)}
                 >
@@ -549,7 +565,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
                 <Button
                   variant="outline-danger"
                   size="sm"
-                  className="d-flex align-items-center gap-1 py-1 px-2.5"
+                  className="d-flex align-items-center gap-1 py-1 px-2.5 flex-fill flex-sm-grow-0 justify-content-center"
                   style={{ fontSize: "0.78rem" }}
                   onClick={() => exportExpensesToPDF(expenses, companyFilter)}
                 >
@@ -558,7 +574,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
                 <Button
                   variant="primary"
                   size="sm"
-                  className="d-flex align-items-center gap-1.5 py-1 px-3 fw-semibold shadow-sm"
+                  className="d-flex align-items-center gap-1.5 py-1 px-3 fw-semibold shadow-sm flex-fill flex-sm-grow-0 justify-content-center"
                   style={{ fontSize: "0.82rem" }}
                   onClick={handleOpenAdd}
                 >
@@ -570,7 +586,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
                 <Button
                   variant="outline-success"
                   size="sm"
-                  className="d-flex align-items-center gap-1 py-1 px-2.5"
+                  className="d-flex align-items-center gap-1 py-1 px-2.5 flex-fill flex-sm-grow-0 justify-content-center"
                   style={{ fontSize: "0.78rem" }}
                   onClick={() => exportCashflowToExcel(cashflowTransactions)}
                 >
@@ -579,7 +595,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
                 <Button
                   variant="outline-danger"
                   size="sm"
-                  className="d-flex align-items-center gap-1 py-1 px-2.5"
+                  className="d-flex align-items-center gap-1 py-1 px-2.5 flex-fill flex-sm-grow-0 justify-content-center"
                   style={{ fontSize: "0.78rem" }}
                   onClick={() => exportCashflowToPDF(cashflowTransactions, cashflowSummary)}
                 >
@@ -733,6 +749,11 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
             setEndDate={setEndDate}
             resetFilters={resetFilters}
             setCurrentPage={setCurrentPage}
+            onRefresh={() => {
+              fetchExpenses();
+              fetchStats();
+            }}
+            loading={loading || statsLoading}
           />
 
           {/* Expense Records Table */}
@@ -782,6 +803,7 @@ const ExpenseTracker = ({ userData, initialTab = "expenses", isEmbedded = false 
           applyCashflowPreset={applyCashflowPreset}
           resetCashflowFilters={resetCashflowFilters}
           onRefreshCashflow={fetchCashflow}
+          lastRefreshedAt={lastRefreshedAt}
         />
       )}
 

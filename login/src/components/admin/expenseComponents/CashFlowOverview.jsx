@@ -5,7 +5,8 @@ import { formatINR } from "./expenseUtils";
 import TransferModal from "../TransferModal";
 import CashFlowDetailModal from "./CashFlowDetailModal";
 import { useTheme } from "../../../context/ThemeContext";
-import { formatISTDate } from "../../../utils/dateUtils";
+import { formatISTDate, formatISTTime } from "../../../utils/dateUtils";
+import { dispatchFinancialSync } from "../../../utils/syncEvents";
 
 const CashFlowOverview = ({
   cashflowSummary,
@@ -33,6 +34,7 @@ const CashFlowOverview = ({
   applyCashflowPreset,
   resetCashflowFilters,
   onRefreshCashflow,
+  lastRefreshedAt,
 }) => {
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [selectedTxForDetail, setSelectedTxForDetail] = useState(null);
@@ -172,10 +174,10 @@ const CashFlowOverview = ({
                 </Button>
               </div>
               <h4 className="fw-bold text-info mb-1" style={{ fontSize: "1.35rem" }}>
-                {formatINR(cashflowSummary.transfers?.totalAmount || 0)}
+                {cashflowLoading ? <Spinner animation="border" size="sm" /> : formatINR(cashflowSummary.transfers?.totalAmount || 0)}
               </h4>
               <small className="text-light opacity-60 d-block" style={{ fontSize: "0.72rem" }}>
-                Cash ➔ Bank: <strong className="text-success">{formatINR(cashflowSummary.transfers?.cashToBank || 0)}</strong>
+                Cash ➔ Bank: <strong className="text-success">{cashflowLoading ? "..." : formatINR(cashflowSummary.transfers?.cashToBank || 0)}</strong>
               </small>
             </Card.Body>
           </Card>
@@ -198,14 +200,14 @@ const CashFlowOverview = ({
               <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                 <div className="d-flex align-items-center gap-2">
                   <Badge bg="success" className="p-1 px-2 fw-semibold" style={{ fontSize: "0.72rem" }}>
-                    TryCode: {formatINR(cashflowSummary.byCompany?.trycode?.net || 0)}
+                    TryCode: {cashflowLoading ? "..." : formatINR(cashflowSummary.byCompany?.trycode?.net || 0)}
                   </Badge>
                   <Badge
                     bg={(cashflowSummary.byCompany?.nexus?.net || 0) >= 0 ? "info" : "danger"}
                     className="p-1 px-2 fw-semibold"
                     style={{ fontSize: "0.72rem" }}
                   >
-                    Nexus: {formatINR(cashflowSummary.byCompany?.nexus?.net || 0)}
+                    Nexus: {cashflowLoading ? "..." : formatINR(cashflowSummary.byCompany?.nexus?.net || 0)}
                   </Badge>
                 </div>
                 <small className="text-light opacity-50" style={{ fontSize: "0.68rem" }}>
@@ -220,22 +222,30 @@ const CashFlowOverview = ({
                 <span className="text-light opacity-75 small fw-semibold text-nowrap d-flex align-items-center gap-1" style={{ fontSize: "0.75rem" }}>
                   <i className="bi bi-wallet2 text-warning"></i> Liquid Balances:
                 </span>
-                <div className="d-flex align-items-center gap-2 flex-wrap">
+                <div className="liquid-pills-container d-flex align-items-center gap-1.5 gap-sm-2 flex-wrap">
                   <div className="liquid-pill px-2 py-1 rounded bg-dark border border-secondary small d-flex align-items-center gap-1.5" style={{ fontSize: "0.75rem" }}>
                     <span className="text-success fw-medium">Cash:</span>
-                    <strong className={isLight ? "text-dark" : "text-white"}>{formatINR(cashflowSummary.accountBalances?.cash || 0)}</strong>
+                    <strong className={isLight ? "text-dark" : "text-white"}>
+                      {cashflowLoading ? "..." : formatINR(cashflowSummary.accountBalances?.cash || 0)}
+                    </strong>
                   </div>
                   <div className="liquid-pill px-2 py-1 rounded bg-dark border border-secondary small d-flex align-items-center gap-1.5" style={{ fontSize: "0.75rem" }}>
                     <span className="text-info fw-medium">NSIB:</span>
-                    <strong className={isLight ? "text-dark" : "text-white"}>{formatINR(cashflowSummary.accountBalances?.nsib || 0)}</strong>
+                    <strong className={isLight ? "text-dark" : "text-white"}>
+                      {cashflowLoading ? "..." : formatINR(cashflowSummary.accountBalances?.nsib || 0)}
+                    </strong>
                   </div>
                   <div className="liquid-pill px-2 py-1 rounded bg-dark border border-secondary small d-flex align-items-center gap-1.5" style={{ fontSize: "0.75rem" }}>
                     <span className="text-primary fw-medium">TSIB:</span>
-                    <strong className={isLight ? "text-dark" : "text-white"}>{formatINR(cashflowSummary.accountBalances?.tsib || 0)}</strong>
+                    <strong className={isLight ? "text-dark" : "text-white"}>
+                      {cashflowLoading ? "..." : formatINR(cashflowSummary.accountBalances?.tsib || 0)}
+                    </strong>
                   </div>
                   <div className="liquid-pill px-2 py-1 rounded bg-dark border border-secondary small d-flex align-items-center gap-1.5" style={{ fontSize: "0.75rem" }}>
                     <span className="text-warning fw-medium">Other:</span>
-                    <strong className={isLight ? "text-dark" : "text-white"}>{formatINR(cashflowSummary.accountBalances?.other || 0)}</strong>
+                    <strong className={isLight ? "text-dark" : "text-white"}>
+                      {cashflowLoading ? "..." : formatINR(cashflowSummary.accountBalances?.other || 0)}
+                    </strong>
                   </div>
                 </div>
               </div>
@@ -312,7 +322,7 @@ const CashFlowOverview = ({
           </Col>
 
           {/* Payment Account */}
-          <Col xs={6} sm={4} md={2}>
+          <Col xs={12} sm={4} md={2}>
             <Form.Select
               size="sm"
               value={cashflowPaymentFilter || "all"}
@@ -332,7 +342,7 @@ const CashFlowOverview = ({
           </Col>
 
           {/* Quick Date Chips + Clear Button */}
-          <Col xs={6} sm={8} md={3} className="d-flex align-items-center gap-1">
+          <Col xs={12} sm={8} md={3} className="d-flex align-items-center gap-1">
             <div className="d-flex gap-1 flex-grow-1">
               {[
                 { key: "all", label: "All" },
@@ -358,11 +368,31 @@ const CashFlowOverview = ({
               ))}
             </div>
 
+            {/* Dedicated Live Refresh Button */}
+            <Button
+              variant={isLight ? "outline-primary" : "outline-info"}
+              size="sm"
+              onClick={() => {
+                if (onRefreshCashflow) onRefreshCashflow();
+              }}
+              disabled={cashflowLoading}
+              title="Refresh live data immediately"
+              className="d-flex align-items-center gap-1 p-1 px-2 text-nowrap fw-semibold shadow-sm"
+              style={{ height: "30px", borderRadius: "6px", fontSize: "0.75rem" }}
+            >
+              <i className={`bi bi-arrow-repeat ${cashflowLoading ? "spin" : ""}`}></i>
+              <span className="d-none d-lg-inline">Refresh</span>
+            </Button>
+
+            {/* Clear / Reset Filters Button */}
             <Button
               variant="outline-secondary"
               size="sm"
-              onClick={resetCashflowFilters}
-              title="Reset Filters"
+              onClick={() => {
+                resetCashflowFilters();
+                if (onRefreshCashflow) onRefreshCashflow();
+              }}
+              title="Reset Filters & Reload"
               className="p-1 px-2 text-nowrap"
               style={{ height: "30px", borderRadius: "6px" }}
             >
@@ -412,14 +442,32 @@ const CashFlowOverview = ({
 
       {/* Unified Transactions Table */}
       <Card className="bg-dark text-white border-secondary shadow-sm mb-3">
-        <Card.Header className="border-secondary py-2 d-flex justify-content-between align-items-center">
+        <Card.Header className="border-secondary py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
           <div className="d-flex align-items-center gap-2">
             <h5 className="mb-0 fs-6 fw-bold">Financial Statement Ledger</h5>
             <Badge bg="secondary">{cashflowTotal} Transactions</Badge>
           </div>
-          <small className="text-muted">
-            Showing merged revenue receipts, expenditures, and account transfers
-          </small>
+          <div className="d-flex align-items-center gap-2">
+            <span
+              className="badge rounded-pill bg-success-subtle text-success border border-success-subtle d-inline-flex align-items-center gap-1.5 px-2 py-1"
+              style={{ fontSize: "0.7rem", letterSpacing: "0.3px" }}
+              title="Automatically updates when transactions, expenses or transfers are recorded"
+            >
+              <span
+                className="rounded-circle bg-success d-inline-block"
+                style={{ width: "6px", height: "6px", animation: "pulse 2s infinite" }}
+              ></span>
+              Live Sync Active
+            </span>
+            {lastRefreshedAt && (
+              <small className="text-light opacity-50 d-none d-sm-inline" style={{ fontSize: "0.7rem" }}>
+                Updated: {formatISTTime(lastRefreshedAt)}
+              </small>
+            )}
+            <small className="text-muted d-none d-md-inline ms-1">
+              • Merged receipts, expenditures & contra transfers
+            </small>
+          </div>
         </Card.Header>
         <Card.Body className="p-0">
           <div className="table-responsive">
@@ -438,7 +486,7 @@ const CashFlowOverview = ({
                 </tr>
               </thead>
               <tbody>
-                {cashflowLoading ? (
+                {cashflowLoading && cashflowTransactions.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="text-center py-5 text-muted">
                       <Spinner animation="border" size="sm" className="me-2" />
@@ -610,6 +658,7 @@ const CashFlowOverview = ({
         onHide={() => setShowTransferModal(false)}
         onSuccess={() => {
           setShowTransferModal(false);
+          dispatchFinancialSync("cashflow-updated");
           if (onRefreshCashflow) {
             onRefreshCashflow();
           }

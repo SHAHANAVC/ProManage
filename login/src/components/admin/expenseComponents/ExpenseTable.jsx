@@ -56,7 +56,7 @@ const ExpenseTable = ({
                 </tr>
               </thead>
               <tbody>
-                {loading ? (
+                {loading && expenses.length === 0 ? (
                   <tr>
                     <td colSpan={canModify ? 10 : 9} className="text-center py-5 text-muted">
                       <Spinner animation="border" size="sm" className="me-2" />

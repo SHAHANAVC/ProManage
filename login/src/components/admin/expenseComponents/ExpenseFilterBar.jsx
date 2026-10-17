@@ -19,6 +19,8 @@ const ExpenseFilterBar = ({
   setEndDate,
   resetFilters,
   setCurrentPage,
+  onRefresh,
+  loading = false,
 }) => {
   return (
     <div className="hub-filter-toolbar p-2.5 p-md-3 mb-3 shadow-sm">
@@ -92,7 +94,7 @@ const ExpenseFilterBar = ({
         </Col>
 
         {/* Category Filter */}
-        <Col xs={6} sm={4} md={2}>
+        <Col xs={12} sm={4} md={2}>
           <Form.Select
             size="sm"
             value={categoryFilter}
@@ -112,7 +114,7 @@ const ExpenseFilterBar = ({
         </Col>
 
         {/* Quick Date Chips + Reset Button */}
-        <Col xs={6} sm={8} md={3} className="d-flex align-items-center gap-1">
+        <Col xs={12} sm={8} md={3} className="d-flex align-items-center gap-1">
           <div className="d-flex gap-1 flex-grow-1">
             {[
               { key: "all", label: "All" },
@@ -138,11 +140,29 @@ const ExpenseFilterBar = ({
             ))}
           </div>
 
+          {onRefresh && (
+            <Button
+              variant="outline-primary"
+              size="sm"
+              onClick={onRefresh}
+              disabled={loading}
+              title="Refresh expenses immediately"
+              className="d-flex align-items-center gap-1 p-1 px-2 text-nowrap fw-semibold shadow-sm"
+              style={{ height: "30px", borderRadius: "6px", fontSize: "0.75rem" }}
+            >
+              <i className={`bi bi-arrow-repeat ${loading ? "spin" : ""}`}></i>
+              <span className="d-none d-lg-inline">Refresh</span>
+            </Button>
+          )}
+
           <Button
             variant="outline-secondary"
             size="sm"
-            onClick={resetFilters}
-            title="Reset Filters"
+            onClick={() => {
+              resetFilters();
+              if (onRefresh) onRefresh();
+            }}
+            title="Reset Filters & Reload"
             className="p-1 px-2 text-nowrap"
             style={{ height: "30px", borderRadius: "6px" }}
           >

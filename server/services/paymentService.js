@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Payment from "../models/Payment.js";
 import Student from "../models/Student.js";
 import Client from "../models/Client.js";
+import { normalizeISTDate } from "../utils/dateUtils.js";
 
 /**
  * Calculates the total expected fee for a client, accounting for monthly rate revisions over time.
@@ -56,38 +57,7 @@ export const calculateClientExpectedTotal = (clientRecord, asOfDate = new Date()
 
 // Normalizes paymentDate to preserve exact current time when today is selected,
 // or retains IST hours/minutes for backdated dates to ensure proper time-based sorting
-export const normalizePaymentDate = (rawDate) => {
-  if (!rawDate) return new Date();
-  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
-
-  if (typeof rawDate === "string") {
-    const trimmed = rawDate.trim();
-    // Pure YYYY-MM-DD from <input type="date">
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      const now = new Date();
-      const istToday = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      // If user selected today's date in picker (IST), use exact current timestamp!
-      if (trimmed === istToday) {
-        return now;
-      }
-      // If backdated or different date, attach current IST time with +05:30 offset
-      try {
-        const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
-        const isoWithIST = `${trimmed}T${istTime}+05:30`;
-        const parsedWithIST = new Date(isoWithIST);
-        if (!isNaN(parsedWithIST.getTime())) {
-          return parsedWithIST;
-        }
-      } catch {
-        // Fallback below
-      }
-      return new Date(trimmed);
-    }
-  }
-
-  const parsed = new Date(rawDate);
-  return isNaN(parsed.getTime()) ? new Date() : parsed;
-};
+export const normalizePaymentDate = normalizeISTDate;
 
 // Helper to prepare payment document(s) for creation (handles single & split modes atomically)
 const preparePaymentDocs = ({

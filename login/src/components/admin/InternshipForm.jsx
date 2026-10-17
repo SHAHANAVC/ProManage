@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Form, Button, Row, Col, Alert } from 'react-bootstrap';
 import api from '../../api';
+import { getTodayISTDateString, toISTDateInputString } from '../../utils/dateUtils';
 
 const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) => {
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -10,7 +11,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
   const [formData, setFormData] = useState({
     institution: student?.institution || '',
     name: student?.name || '',
-    dob: student?.dob ? student.dob.split("T")[0] : '',
+    dob: student?.dob ? toISTDateInputString(student.dob) : '',
     age: student?.age || '',
     email: student?.email || '',
     phone: student?.phone || '',
@@ -22,7 +23,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
     qualification: student?.qualification || '',
     course: student?.course || '',
     modeOfCourse: student?.modeOfCourse || 'offline',
-    dateOfJoining: student?.dateOfJoining ? student.dateOfJoining.split("T")[0] : new Date().toISOString().split("T")[0],
+    dateOfJoining: student?.dateOfJoining ? toISTDateInputString(student.dateOfJoining) : getTodayISTDateString(),
     fees: student?.fees || '',
     category: student?.category || category || 'internship',
     preferredDuration: student?.preferredDuration || '',
@@ -208,7 +209,7 @@ const InternshipForm = ({ student, category = 'internship', onSave, onCancel }) 
       qualification: '',
       course: '',
       modeOfCourse: 'offline',
-      dateOfJoining: new Date().toISOString().split("T")[0],
+      dateOfJoining: getTodayISTDateString(),
       fees: '',
       category: category || 'internship',
       name: '',

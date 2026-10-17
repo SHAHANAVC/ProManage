@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Form, Button, Row, Col, Alert, Badge } from 'react-bootstrap';
 import api from '../../api';
 import COLLEGE_LIST from '../../constants/colleges';
+import { getTodayISTDateString, toISTDateInputString } from '../../utils/dateUtils';
 
 const AcademicInternshipForm = ({ student, onSave, onCancel }) => {
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -20,7 +21,7 @@ const AcademicInternshipForm = ({ student, onSave, onCancel }) => {
     course: student?.course || '',
     modeOfCourse: student?.modeOfCourse || 'offline',
     preferredDuration: student?.preferredDuration || '',
-    dateOfJoining: student?.dateOfJoining ? student.dateOfJoining.split("T")[0] : new Date().toISOString().split("T")[0],
+    dateOfJoining: student?.dateOfJoining ? toISTDateInputString(student.dateOfJoining) : getTodayISTDateString(),
     studentCount: student?.studentCount || 1,
     feesPerHead: student?.feesPerHead || 0,
     fees: student?.fees || '0',
@@ -639,7 +640,7 @@ const AcademicInternshipForm = ({ student, onSave, onCancel }) => {
       course: '',
       modeOfCourse: 'offline',
       preferredDuration: '',
-      dateOfJoining: new Date().toISOString().split("T")[0],
+      dateOfJoining: getTodayISTDateString(),
       studentCount: 1,
       feesPerHead: 0,
       fees: '0',

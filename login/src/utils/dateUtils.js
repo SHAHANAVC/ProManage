@@ -183,3 +183,87 @@ export const getPaymentDisplayTime = (payment) => {
   }
   return '';
 };
+
+/**
+ * Returns the start and end dates of the current month in YYYY-MM-DD strictly evaluated in IST.
+ * Completely immune to client laptop system timezone.
+ * @param {Date|string} [refDate]
+ * @returns {{ startDate: string, endDate: string }}
+ */
+export const getISTMonthRange = (refDate = new Date()) => {
+  try {
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: IST_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    const istDate = formatter.format(new Date(refDate));
+    const [year, month] = istDate.split('-');
+    const y = parseInt(year, 10);
+    const m = parseInt(month, 10);
+    const lastDayNum = new Date(y, m, 0).getDate();
+    return {
+      startDate: `${year}-${month}-01`,
+      endDate: `${year}-${month}-${String(lastDayNum).padStart(2, '0')}`,
+    };
+  } catch {
+    const d = new Date(refDate);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const lastDayNum = new Date(y, d.getMonth() + 1, 0).getDate();
+    return {
+      startDate: `${y}-${m}-01`,
+      endDate: `${y}-${m}-${String(lastDayNum).padStart(2, '0')}`,
+    };
+  }
+};
+
+/**
+ * Returns the start (Monday) and end (Sunday) dates of the current week in YYYY-MM-DD strictly evaluated in IST.
+ * Completely immune to client laptop system timezone and prevents in-place Date object mutation.
+ * @param {Date|string} [refDate]
+ * @returns {{ startDate: string, endDate: string }}
+ */
+export const getISTWeekRange = (refDate = new Date()) => {
+  try {
+    const d = new Date(refDate);
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: IST_TIMEZONE,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      weekday: 'short'
+    }).formatToParts(d);
+    const partMap = {};
+    parts.forEach((p) => { partMap[p.type] = p.value; });
+    const weekdayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const dayOfWeek = weekdayMap[partMap.weekday] ?? 1;
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    
+    const istMidnight = new Date(parseInt(partMap.year, 10), parseInt(partMap.month, 10) - 1, parseInt(partMap.day, 10), 12, 0, 0);
+    const monDate = new Date(istMidnight);
+    monDate.setDate(istMidnight.getDate() + diffToMonday);
+    
+    const sunDate = new Date(monDate);
+    sunDate.setDate(monDate.getDate() + 6);
+    
+    return {
+      startDate: toISTDateInputString(monDate),
+      endDate: toISTDateInputString(sunDate)
+    };
+  } catch {
+    const now = new Date(refDate);
+    const day = now.getDay();
+    const diffToMonday = day === 0 ? -6 : 1 - day;
+    const mon = new Date(now);
+    mon.setDate(now.getDate() + diffToMonday);
+    const sun = new Date(mon);
+    sun.setDate(mon.getDate() + 6);
+    return {
+      startDate: toISTDateInputString(mon),
+      endDate: toISTDateInputString(sun)
+    };
+  }
+};
+

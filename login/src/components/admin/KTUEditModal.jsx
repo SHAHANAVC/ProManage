@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useKTU } from "../../context/KTUContext";
+import { toISTDateInputString } from "../../utils/dateUtils";
 
 const schema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -52,7 +53,7 @@ const KTUEditModal = ({ isOpen, onClose, studentId }) => {
         if (selectedStudent && isOpen) {
             // Formatting preferredDate for the date input (YYYY-MM-DD)
             const formattedDate = selectedStudent.preferredDate 
-                ? new Date(selectedStudent.preferredDate).toISOString().split('T')[0]
+                ? toISTDateInputString(selectedStudent.preferredDate)
                 : "";
 
             reset({

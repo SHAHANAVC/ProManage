@@ -34,9 +34,19 @@ import { jsPDF } from 'jspdf';
 
 // Import autoTable function separately
 import autoTable from 'jspdf-autotable';
-import { formatISTTime, formatISTDate, formatISTDateTime, getPaymentDisplayTime } from '../../utils/dateUtils';
+import {
+  formatISTTime,
+  formatISTDate,
+  formatISTDateTime,
+  getPaymentDisplayTime,
+  getTodayISTDateString,
+  toISTDateInputString,
+  getISTMonthRange,
+  getISTWeekRange,
+} from '../../utils/dateUtils';
+import { dispatchFinancialSync, subscribeFinancialSync } from '../../utils/syncEvents';
 
-const PaymentView = ({ staffData, isEmbedded = false }) => {
+const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
   // console.log(staffData,'staffdata in payment pageeeeeeeeeeeeeeeeeeeeeeeee');
 
   const { auth } = useAuth();
@@ -114,7 +124,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
       clientId: payment.clientId || '',
       category: payment.category || 'project',
       institution: payment.institution || 'nexus',
-      paymentDate: payment.paymentDate ? new Date(payment.paymentDate).toISOString().split('T')[0] : ''
+      paymentDate: payment.paymentDate ? toISTDateInputString(payment.paymentDate) : ''
     });
     setShowEditModal(true);
   };
@@ -179,6 +189,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
         setEditingPayment(null);
         setShowDetailModal(false);
         mutatePayments();
+        dispatchFinancialSync("cashflow-updated");
       }
     } catch (err) {
       console.error("Error updating payment:", err);
@@ -202,6 +213,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
         setTimeout(() => setActionSuccess(''), 4000);
         setShowDetailModal(false);
         mutatePayments();
+        dispatchFinancialSync("cashflow-updated");
       }
     } catch (err) {
       console.error("Error deleting payment:", err);
@@ -416,15 +428,16 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
 
   useEffect(() => {
     const handlePaymentUpdate = () => {
-      fetchPayments();
+      if (typeof mutatePayments === "function") {
+        mutatePayments();
+      }
     };
-    window.addEventListener("payment-updated", handlePaymentUpdate);
-    window.addEventListener("cashflow-updated", handlePaymentUpdate);
+    const unsubscribe = subscribeFinancialSync(handlePaymentUpdate);
     return () => {
-      window.removeEventListener("payment-updated", handlePaymentUpdate);
-      window.removeEventListener("cashflow-updated", handlePaymentUpdate);
+      unsubscribe();
     };
-  }, [filters]);
+  }, [mutatePayments]);
+
 
   const handleFilterChange = (key, value) => {
     const newFilters = { ...filters, [key]: value };
@@ -502,7 +515,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
 
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Payments');
-      XLSX.writeFile(workbook, `payments_${new Date().toISOString().split('T')[0]}.xlsx`);
+      XLSX.writeFile(workbook, `payments_${getTodayISTDateString()}.xlsx`);
     } catch (error) {
       console.error('Excel export error:', error);
       setError('Failed to export Excel file');
@@ -530,7 +543,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
-      link.setAttribute('download', `payments_${new Date().toISOString().split('T')[0]}.csv`);
+      link.setAttribute('download', `payments_${getTodayISTDateString()}.csv`);
       link.style.visibility = 'hidden';
       document.body.appendChild(link);
       link.click();
@@ -653,7 +666,7 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
       doc.text(`Generated on ${new Date().toLocaleString('en-IN')}`, 14, finalY);
 
       // Save PDF
-      doc.save(`payments_${new Date().toISOString().split('T')[0]}.pdf`);
+      doc.save(`payments_${getTodayISTDateString()}.pdf`);
 
     } catch (error) {
       console.error('PDF export error:', error);
@@ -1206,24 +1219,21 @@ const PaymentView = ({ staffData, isEmbedded = false }) => {
   })();
 
   const setQuickDate = (period) => {
-    const today = new Date();
-    const todayStr = today.toISOString().split('T')[0];
-
     if (period === 'all') {
       handleFilterChange('startDate', '');
       handleFilterChange('endDate', '');
     } else if (period === 'today') {
+      const todayStr = getTodayISTDateString();
       handleFilterChange('startDate', todayStr);
       handleFilterChange('endDate', todayStr);
     } else if (period === 'week') {
-      const weekAgo = new Date(today);
-      weekAgo.setDate(weekAgo.getDate() - 7);
-      handleFilterChange('startDate', weekAgo.toISOString().split('T')[0]);
-      handleFilterChange('endDate', todayStr);
+      const { startDate: s, endDate: e } = getISTWeekRange();
+      handleFilterChange('startDate', s);
+      handleFilterChange('endDate', e);
     } else if (period === 'month') {
-      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-      handleFilterChange('startDate', firstDay.toISOString().split('T')[0]);
-      handleFilterChange('endDate', todayStr);
+      const { startDate: s, endDate: e } = getISTMonthRange();
+      handleFilterChange('startDate', s);
+      handleFilterChange('endDate', e);
     }
   };
 

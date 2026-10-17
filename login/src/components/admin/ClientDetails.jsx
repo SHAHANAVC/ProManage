@@ -3,6 +3,8 @@ import { Container, Row, Col, Card, Button, Badge, Form, Modal, Table, Spinner }
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import { dispatchFinancialSync } from '../../utils/syncEvents';
+
 
 const ClientDetails = () => {
   const location = useLocation();
@@ -113,6 +115,7 @@ const ClientDetails = () => {
       };
 
       await api.post('/payment', payload);
+      dispatchFinancialSync('payment-updated');
       alert('Payment recorded successfully');
       setShowPaymentModal(false);
       setPaymentData({ paidAmount: '', paymentMethod: 'cash', gpayAccount: 'tsib', otherAccount: '', discount: '', discountReason: '', remarks: '' });

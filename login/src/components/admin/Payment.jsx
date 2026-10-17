@@ -125,7 +125,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setTotalAmount(0);
     setBalance(0);
     setPayingAmount("");
-    setStudentPaymentDate(new Date().toISOString().split('T')[0]);
+    setStudentPaymentDate(getTodayISTDateString());
     setPaymentMethod("cash");
     setGpayAccount("tsib");
     setOtherAccount("");
@@ -150,7 +150,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setTpSubCategory("Workshop / Seminar");
     setTpCustomSubCategory("");
     setTpInstitution("trycode");
-    setTpTransactionDate(new Date().toISOString().split('T')[0]);
+    setTpTransactionDate(getTodayISTDateString());
     setTpAmount("");
     setTpPaymentMethod("cash");
     setTpGpayAccount("tsib");
@@ -168,7 +168,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
     setTrToOther("");
     setTrAmount("");
     setTrRemarks("");
-    setTrDate(new Date().toISOString().split("T")[0]);
+    setTrDate(getTodayISTDateString());
   };
 
   // Function to create WhatsApp deep link
@@ -1140,7 +1140,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   <Form.Control
                     type="date"
                     value={tpTransactionDate}
-                    max={new Date().toISOString().split('T')[0]}
+                    max={getTodayISTDateString()}
                     onChange={(e) => setTpTransactionDate(e.target.value)}
                     disabled={loading}
                     required
@@ -2150,7 +2150,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                 <Form.Control
                   type="date"
                   value={studentPaymentDate}
-                  max={new Date().toISOString().split('T')[0]}
+                  max={getTodayISTDateString()}
                   onChange={(e) => setStudentPaymentDate(e.target.value)}
                   disabled={loading || balance === 0}
                   style={{

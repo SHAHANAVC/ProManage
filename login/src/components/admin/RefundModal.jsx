@@ -2,6 +2,9 @@ import React, { useState, useEffect } from "react";
 import { Modal, Form, Row, Col, InputGroup, Button, Alert, Spinner, Badge } from "react-bootstrap";
 import api from "../../api";
 import { useTheme } from "../../context/ThemeContext";
+import { getTodayISTDateString } from "../../utils/dateUtils";
+import { dispatchFinancialSync } from "../../utils/syncEvents";
+
 
 const REFUND_REASONS = [
   "Student discontinued course",
@@ -31,9 +34,7 @@ const RefundModal = ({ show, onHide, payment, onSuccess }) => {
   const [reason, setReason] = useState("");
   const [customReason, setCustomReason] = useState("");
   const [remarks, setRemarks] = useState("");
-  const [refundDate, setRefundDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [refundDate, setRefundDate] = useState(getTodayISTDateString());
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +53,7 @@ const RefundModal = ({ show, onHide, payment, onSuccess }) => {
       setReason(REFUND_REASONS[0]);
       setCustomReason("");
       setRemarks("");
-      setRefundDate(new Date().toISOString().split("T")[0]);
+      setRefundDate(getTodayISTDateString());
       setError("");
       setSuccessMsg("");
     }
@@ -111,6 +112,7 @@ const RefundModal = ({ show, onHide, payment, onSuccess }) => {
       const res = await api.post("/refunds", payload);
       if (res.data?.success) {
         setSuccessMsg("Refund processed successfully!");
+        dispatchFinancialSync("cashflow-updated", res.data);
         setTimeout(() => {
           if (onSuccess) {
             onSuccess(res.data);

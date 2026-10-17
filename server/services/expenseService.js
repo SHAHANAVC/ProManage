@@ -5,39 +5,13 @@ import Refund from "../models/Refund.js";
 import { escapeRegex } from "../utils/sanitize.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
 import { notifySuperAdmins } from "../controllers/notificationController.js";
-
-/**
- * Normalizes expense date safely in IST
- */
-const normalizeDate = (rawDate) => {
-  if (!rawDate) return new Date();
-  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
-
-  if (typeof rawDate === "string") {
-    const trimmed = rawDate.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      const now = new Date();
-      const istToday = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      if (trimmed === istToday) {
-        return now;
-      }
-      try {
-        const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
-        const isoWithIST = `${trimmed}T${istTime}+05:30`;
-        const parsedWithIST = new Date(isoWithIST);
-        if (!isNaN(parsedWithIST.getTime())) {
-          return parsedWithIST;
-        }
-      } catch {
-        // Fallback below
-      }
-      return new Date(trimmed);
-    }
-  }
-
-  const parsed = new Date(rawDate);
-  return isNaN(parsed.getTime()) ? new Date() : parsed;
-};
+import {
+  parseISTStartOfDay,
+  parseISTEndOfDay,
+  getStartOfISTMonth,
+  getStartOfISTDay,
+  normalizeISTDate,
+} from "../utils/dateUtils.js";
 
 /**
  * Create a new expense record
@@ -57,7 +31,7 @@ export const createExpenseRecord = async (expenseData, user) => {
   const isGpay = paymentMethod === "gpay";
 
   const newExpense = new Expense({
-    date: normalizeDate(date),
+    date: normalizeISTDate(date),
     category: category.trim(),
     company: company.trim().toLowerCase(),
     amount: Number(amount),
@@ -111,14 +85,10 @@ export const getExpenseRecords = async (query = {}) => {
   if (startDate || endDate) {
     filter.date = {};
     if (startDate) {
-      const s = new Date(startDate);
-      s.setHours(0, 0, 0, 0);
-      filter.date.$gte = s;
+      filter.date.$gte = parseISTStartOfDay(startDate);
     }
     if (endDate) {
-      const e = new Date(endDate);
-      e.setHours(23, 59, 59, 999);
-      filter.date.$lte = e;
+      filter.date.$lte = parseISTEndOfDay(endDate);
     }
   }
 
@@ -259,7 +229,7 @@ export const updateExpenseRecord = async (id, updateData, user) => {
 
   const oldData = expense.toObject();
 
-  if (updateData.date) expense.date = normalizeDate(updateData.date);
+  if (updateData.date) expense.date = normalizeISTDate(updateData.date);
   if (updateData.category) expense.category = updateData.category.trim();
   if (updateData.company) expense.company = updateData.company.trim().toLowerCase();
   if (updateData.amount !== undefined) expense.amount = Number(updateData.amount);
@@ -452,14 +422,12 @@ export const getFinancialOverviewData = async (query = {}) => {
     const pRange = {};
     const eRange = {};
     if (startDate) {
-      const s = new Date(startDate);
-      s.setHours(0, 0, 0, 0);
+      const s = parseISTStartOfDay(startDate);
       pRange.$gte = s;
       eRange.$gte = s;
     }
     if (endDate) {
-      const e = new Date(endDate);
-      e.setHours(23, 59, 59, 999);
+      const e = parseISTEndOfDay(endDate);
       pRange.$lte = e;
       eRange.$lte = e;
     }
@@ -487,21 +455,92 @@ export const getFinancialOverviewData = async (query = {}) => {
   if (startDate || endDate) {
     refundDateFilter.refundDate = {};
     if (startDate) {
-      const s = new Date(startDate);
-      s.setHours(0, 0, 0, 0);
-      refundDateFilter.refundDate.$gte = s;
+      refundDateFilter.refundDate.$gte = parseISTStartOfDay(startDate);
     }
     if (endDate) {
-      const e = new Date(endDate);
-      e.setHours(23, 59, 59, 999);
-      refundDateFilter.refundDate.$lte = e;
+      refundDateFilter.refundDate.$lte = parseISTEndOfDay(endDate);
     }
+  }
+
+  // 1c. Build Transfer Date Filter
+  const transferDateFilter = { isDeleted: { $ne: true } };
+  if (company && company !== "all") {
+    transferDateFilter.institution = company.toLowerCase().trim();
+  }
+  if (paymentMethod && paymentMethod !== "all") {
+    const pm = paymentMethod.toLowerCase().trim();
+    if (pm === "nsib" || pm === "tsib" || pm === "other" || pm === "cash") {
+      transferDateFilter.$or = [{ fromAccount: pm }, { toAccount: pm }];
+    } else if (pm === "gpay" || pm === "bank") {
+      transferDateFilter.$or = [
+        { fromAccount: { $in: ["nsib", "tsib", "bank", "other"] } },
+        { toAccount: { $in: ["nsib", "tsib", "bank", "other"] } },
+      ];
+    }
+  }
+  if (gpayAccount && gpayAccount !== "all") {
+    const ga = gpayAccount.toLowerCase().trim();
+    if (ga === "nsib" || ga === "tsib" || ga === "other") {
+      transferDateFilter.$or = [{ fromAccount: ga }, { toAccount: ga }];
+    }
+  }
+  if (startDate || endDate) {
+    transferDateFilter.transferDate = {};
+    if (startDate) {
+      transferDateFilter.transferDate.$gte = parseISTStartOfDay(startDate);
+    }
+    if (endDate) {
+      transferDateFilter.transferDate.$lte = parseISTEndOfDay(endDate);
+    }
+  }
+
+  // 1d. Attach Search Filter Safely
+  const attachOrCondition = (filterObj, orArray) => {
+    if (!orArray || orArray.length === 0) return;
+    if (filterObj.$or) {
+      const existingOr = filterObj.$or;
+      delete filterObj.$or;
+      if (!filterObj.$and) filterObj.$and = [];
+      filterObj.$and.push({ $or: existingOr }, { $or: orArray });
+    } else if (filterObj.$and) {
+      filterObj.$and.push({ $or: orArray });
+    } else {
+      filterObj.$or = orArray;
+    }
+  };
+
+  if (search && search.trim()) {
+    const sRegex = new RegExp(escapeRegex(search.trim()), "i");
+    attachOrCondition(paymentDateFilter, [
+      { memberName: sRegex },
+      { remarks: sRegex },
+      { category: sRegex },
+      { staffname: sRegex },
+    ]);
+    attachOrCondition(expenseDateFilter, [
+      { remark: sRegex },
+      { category: sRegex },
+      { createdByName: sRegex },
+    ]);
+    attachOrCondition(refundDateFilter, [
+      { memberName: sRegex },
+      { reason: sRegex },
+      { remarks: sRegex },
+      { refundedByName: sRegex },
+      { category: sRegex },
+    ]);
+    attachOrCondition(transferDateFilter, [
+      { remarks: sRegex },
+      { transferredBy: sRegex },
+      { fromAccount: sRegex },
+      { toAccount: sRegex },
+    ]);
   }
 
   // 2. Fetch Aggregated Statistics
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const startOfMonth = getStartOfISTMonth(now);
+  const startOfDay = getStartOfISTDay(now);
 
   const [
     incomeAllTime,
@@ -521,6 +560,7 @@ export const getFinancialOverviewData = async (query = {}) => {
     refundByCompany,
     refundsByAccount,
   ] = await Promise.all([
+    // Payments
     Payment.aggregate([
       { $match: paymentDateFilter },
       { $group: { _id: null, total: { $sum: "$paidAmount" }, count: { $sum: 1 } } },
@@ -534,10 +574,11 @@ export const getFinancialOverviewData = async (query = {}) => {
       { $group: { _id: null, total: { $sum: "$paidAmount" } } },
     ]),
     Payment.aggregate([
-      { $match: { institution: { $exists: true } } },
-      { $group: { _id: "$institution", total: { $sum: "$paidAmount" } } },
+      { $match: paymentDateFilter },
+      { $group: { _id: { $toLower: { $ifNull: ["$institution", "trycode"] } }, total: { $sum: "$paidAmount" } } },
     ]),
 
+    // Expenses
     Expense.aggregate([
       { $match: expenseDateFilter },
       { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
@@ -551,48 +592,51 @@ export const getFinancialOverviewData = async (query = {}) => {
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]),
     Expense.aggregate([
-      { $match: { isDeleted: { $ne: true } } },
-      { $group: { _id: "$company", total: { $sum: "$amount" } } },
+      { $match: expenseDateFilter },
+      { $group: { _id: { $toLower: { $ifNull: ["$company", "trycode"] } }, total: { $sum: "$amount" } } },
     ]),
 
-    // Account Balance aggregations (Payments, Expenses, Transfers)
+    // Account Balance aggregations (Payments, Expenses, Transfers) - Filtered
     Payment.aggregate([
-      { $match: company && company !== "all" ? { institution: company.toLowerCase().trim() } : {} },
+      { $match: paymentDateFilter },
       {
         $group: {
           _id: {
-            method: "$paymentMethod",
-            gpay: "$gpayAccount",
-            inst: "$institution",
+            method: { $toLower: { $ifNull: ["$paymentMethod", "cash"] } },
+            gpay: { $toLower: { $ifNull: ["$gpayAccount", ""] } },
+            inst: { $toLower: { $ifNull: ["$institution", "trycode"] } },
           },
           total: { $sum: "$paidAmount" },
         },
       },
     ]),
     Expense.aggregate([
-      { $match: { isDeleted: { $ne: true }, ...(company && company !== "all" ? { company: company.toLowerCase().trim() } : {}) } },
+      { $match: expenseDateFilter },
       {
         $group: {
           _id: {
-            method: "$paymentMethod",
-            gpay: "$gpayAccount",
-            comp: "$company",
+            method: { $toLower: { $ifNull: ["$paymentMethod", "cash"] } },
+            gpay: { $toLower: { $ifNull: ["$gpayAccount", ""] } },
+            comp: { $toLower: { $ifNull: ["$company", "trycode"] } },
           },
           total: { $sum: "$amount" },
         },
       },
     ]),
     Transfer.aggregate([
-      { $match: { isDeleted: { $ne: true }, ...(company && company !== "all" ? { institution: company.toLowerCase().trim() } : {}) } },
+      { $match: transferDateFilter },
       {
         $group: {
-          _id: { from: "$fromAccount", to: "$toAccount" },
+          _id: {
+            from: { $toLower: { $ifNull: ["$fromAccount", ""] } },
+            to: { $toLower: { $ifNull: ["$toAccount", ""] } },
+          },
           total: { $sum: "$amount" },
         },
       },
     ]),
 
-    // Refunds aggregations
+    // Refunds aggregations - Filtered
     Refund.aggregate([
       { $match: refundDateFilter },
       { $group: { _id: null, total: { $sum: "$refundAmount" }, count: { $sum: 1 } } },
@@ -606,17 +650,17 @@ export const getFinancialOverviewData = async (query = {}) => {
       { $group: { _id: null, total: { $sum: "$refundAmount" } } },
     ]),
     Refund.aggregate([
-      { $match: { isDeleted: { $ne: true } } },
-      { $group: { _id: "$institution", total: { $sum: "$refundAmount" } } },
+      { $match: refundDateFilter },
+      { $group: { _id: { $toLower: { $ifNull: ["$institution", "trycode"] } }, total: { $sum: "$refundAmount" } } },
     ]),
     Refund.aggregate([
-      { $match: { isDeleted: { $ne: true }, ...(company && company !== "all" ? { institution: company.toLowerCase().trim() } : {}) } },
+      { $match: refundDateFilter },
       {
         $group: {
           _id: {
-            method: "$paymentMethod",
-            gpay: "$gpayAccount",
-            inst: "$institution",
+            method: { $toLower: { $ifNull: ["$paymentMethod", "cash"] } },
+            gpay: { $toLower: { $ifNull: ["$gpayAccount", ""] } },
+            inst: { $toLower: { $ifNull: ["$institution", "trycode"] } },
           },
           total: { $sum: "$refundAmount" },
         },
@@ -629,15 +673,15 @@ export const getFinancialOverviewData = async (query = {}) => {
   const totalRefund = refundAllTime[0]?.total || 0;
   const netBalance = totalIncome - totalExpense - totalRefund;
 
-  const trycodeIncome = incomeByCompany.find((c) => c._id?.toLowerCase() === "trycode")?.total || 0;
-  const trycodeExpense = expenseByCompany.find((c) => c._id?.toLowerCase() === "trycode")?.total || 0;
-  const trycodeRefund = refundByCompany.find((c) => c._id?.toLowerCase() === "trycode")?.total || 0;
+  const trycodeIncome = incomeByCompany.find((c) => (c._id || "").toLowerCase() === "trycode")?.total || 0;
+  const trycodeExpense = expenseByCompany.find((c) => (c._id || "").toLowerCase() === "trycode")?.total || 0;
+  const trycodeRefund = refundByCompany.find((c) => (c._id || "").toLowerCase() === "trycode")?.total || 0;
 
-  const nexusIncome = incomeByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
-  const nexusExpense = expenseByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
-  const nexusRefund = refundByCompany.find((c) => c._id?.toLowerCase() === "nexus")?.total || 0;
+  const nexusIncome = incomeByCompany.find((c) => (c._id || "").toLowerCase() === "nexus")?.total || 0;
+  const nexusExpense = expenseByCompany.find((c) => (c._id || "").toLowerCase() === "nexus")?.total || 0;
+  const nexusRefund = refundByCompany.find((c) => (c._id || "").toLowerCase() === "nexus")?.total || 0;
 
-  // Real-time Account Balance Math (Income - Expense +/- Transfers)
+  // Real-time Account Balance Math (Income - Expense +/- Transfers - Refunds)
   let cashBalance = 0;
   let nsibBalance = 0;
   let tsibBalance = 0;
@@ -672,7 +716,7 @@ export const getFinancialOverviewData = async (query = {}) => {
 
     if (m === "cash") {
       cashBalance -= amt;
-    } else if (m === "gpay") {
+    } else if (m === "gpay" || m === "bank") {
       if (g === "nsib" || (!g && comp === "nexus")) {
         nsibBalance -= amt;
       } else if (g === "tsib" || (!g && comp !== "nexus")) {
@@ -681,7 +725,7 @@ export const getFinancialOverviewData = async (query = {}) => {
         otherBalance -= amt;
       }
     } else {
-      otherBalance += amt;
+      otherBalance -= amt;
     }
   });
 
@@ -783,15 +827,6 @@ export const getFinancialOverviewData = async (query = {}) => {
   // Fetch Income Payments if type !== 'expense' && type !== 'transfer'
   if (type !== "expense" && type !== "transfer") {
     const pFilter = { ...paymentDateFilter };
-    if (search && search.trim()) {
-      const sRegex = new RegExp(escapeRegex(search.trim()), "i");
-      pFilter.$or = [
-        { memberName: sRegex },
-        { remarks: sRegex },
-        { category: sRegex },
-        { staffname: sRegex },
-      ];
-    }
     const payments = await Payment.find(pFilter)
       .sort({ paymentDate: -1 })
       .limit(1000)
@@ -819,14 +854,6 @@ export const getFinancialOverviewData = async (query = {}) => {
   // Fetch Expenses if type !== 'income' && type !== 'transfer'
   if (type !== "income" && type !== "transfer") {
     const eFilter = { ...expenseDateFilter };
-    if (search && search.trim()) {
-      const sRegex = new RegExp(escapeRegex(search.trim()), "i");
-      eFilter.$or = [
-        { remark: sRegex },
-        { category: sRegex },
-        { createdByName: sRegex },
-      ];
-    }
     const expenses = await Expense.find(eFilter)
       .sort({ date: -1 })
       .limit(1000)
@@ -853,37 +880,7 @@ export const getFinancialOverviewData = async (query = {}) => {
 
   // Fetch Internal Transfers if type !== 'income' && type !== 'expense'
   if (type !== "income" && type !== "expense") {
-    const tFilter = { isDeleted: { $ne: true } };
-    if (company && company !== "all") {
-      tFilter.institution = company.toLowerCase().trim();
-    }
-    if (paymentMethod && paymentMethod !== "all") {
-      const pm = paymentMethod.toLowerCase().trim();
-      tFilter.$or = [{ fromAccount: pm }, { toAccount: pm }];
-    }
-    if (startDate || endDate) {
-      tFilter.transferDate = {};
-      if (startDate) {
-        const s = new Date(startDate);
-        s.setHours(0, 0, 0, 0);
-        tFilter.transferDate.$gte = s;
-      }
-      if (endDate) {
-        const e = new Date(endDate);
-        e.setHours(23, 59, 59, 999);
-        tFilter.transferDate.$lte = e;
-      }
-    }
-    if (search && search.trim()) {
-      const sRegex = new RegExp(escapeRegex(search.trim()), "i");
-      tFilter.$or = [
-        { remarks: sRegex },
-        { transferredBy: sRegex },
-        { fromAccount: sRegex },
-        { toAccount: sRegex },
-      ];
-    }
-
+    const tFilter = { ...transferDateFilter };
     const transfers = await Transfer.find(tFilter)
       .sort({ transferDate: -1 })
       .limit(1000)
@@ -916,16 +913,6 @@ export const getFinancialOverviewData = async (query = {}) => {
   // Fetch Refunds if type !== 'income' && type !== 'expense' && type !== 'transfer'
   if (type !== "income" && type !== "expense" && type !== "transfer") {
     const rFilter = { ...refundDateFilter };
-    if (search && search.trim()) {
-      const sRegex = new RegExp(escapeRegex(search.trim()), "i");
-      rFilter.$or = [
-        { memberName: sRegex },
-        { reason: sRegex },
-        { remarks: sRegex },
-        { refundedByName: sRegex },
-        { category: sRegex },
-      ];
-    }
     const refunds = await Refund.find(rFilter)
       .sort({ refundDate: -1 })
       .limit(1000)

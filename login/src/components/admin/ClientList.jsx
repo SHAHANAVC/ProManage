@@ -5,6 +5,9 @@ import api, { fetcher } from '../../api';
 import useSWR from 'swr';
 import { useAuth } from '../../context/AuthContext';
 import PaginationBar from '../common/PaginationBar';
+import { getTodayISTDateString, toISTDateInputString } from '../../utils/dateUtils';
+import { dispatchFinancialSync } from '../../utils/syncEvents';
+
 
 const ClientList = () => {
   const navigate = useNavigate();
@@ -152,8 +155,8 @@ const ClientList = () => {
         projectName: client.projectName,
         type: isStandardType ? client.type : 'Other',
         customType: isStandardType ? '' : client.type,
-        joiningDate: new Date(client.joiningDate).toISOString().split('T')[0],
-        expectedCompletionDate: client.expectedCompletionDate ? new Date(client.expectedCompletionDate).toISOString().split('T')[0] : '',
+        joiningDate: client.joiningDate ? toISTDateInputString(client.joiningDate) : getTodayISTDateString(),
+        expectedCompletionDate: client.expectedCompletionDate ? toISTDateInputString(client.expectedCompletionDate) : '',
         phoneNumber: client.phoneNumber,
         email: client.email || '',
         gstNumber: client.gstNumber || '',
@@ -173,7 +176,7 @@ const ClientList = () => {
         projectName: '',
         type: 'Digital Marketing Service',
         customType: '',
-        joiningDate: new Date().toISOString().split('T')[0],
+        joiningDate: getTodayISTDateString(),
         expectedCompletionDate: '',
         phoneNumber: '',
         email: '',
@@ -376,6 +379,7 @@ const ClientList = () => {
       };
 
       await api.post('/payment', payload);
+      dispatchFinancialSync('payment-updated');
       alert('Payment recorded successfully');
       setShowPaymentModal(false);
       fetchClients();

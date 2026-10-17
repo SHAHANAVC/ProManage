@@ -22,6 +22,8 @@ import * as XLSX from "xlsx";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { formatISTTime, formatISTDate } from "../../utils/dateUtils";
+import { dispatchFinancialSync, subscribeFinancialSync } from "../../utils/syncEvents";
+
 
 const ACCOUNT_CONFIG = {
   cash: { label: "Cash in Hand", bg: "success", icon: "bi-cash-stack" },
@@ -119,17 +121,20 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
     }
   }, [activeTab, fetchTransfersData]);
 
+  // Reactive synchronization across all tabs and components
   useEffect(() => {
     const handleGlobalUpdate = () => {
-      fetchTransfersData(transfersPage);
+      if (activeTab === "transfers") {
+        fetchTransfersData(transfersPage);
+      }
     };
-    window.addEventListener("payment-updated", handleGlobalUpdate);
-    window.addEventListener("cashflow-updated", handleGlobalUpdate);
+    const unsubscribe = subscribeFinancialSync(handleGlobalUpdate);
     return () => {
-      window.removeEventListener("payment-updated", handleGlobalUpdate);
-      window.removeEventListener("cashflow-updated", handleGlobalUpdate);
+      unsubscribe();
     };
-  }, [fetchTransfersData, transfersPage]);
+  }, [fetchTransfersData, transfersPage, activeTab]);
+
+
 
   const resetTransferFilters = () => {
     setTrSearch("");
@@ -150,6 +155,7 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
       if (res.data?.success) {
         setTransferMessage("Transfer record deleted successfully.");
         fetchTransfersData(transfersPage);
+        dispatchFinancialSync("cashflow-updated");
         setTimeout(() => setTransferMessage(""), 3000);
       }
     } catch (err) {
@@ -204,6 +210,8 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
               style={{
                 width: "36px",
                 height: "36px",
+                minWidth: "36px",
+                flexShrink: 0,
                 borderRadius: "10px",
                 background: "linear-gradient(135deg, #10b981 0%, #06b6d4 100%)",
                 display: "inline-flex",
@@ -229,9 +237,9 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
             <Button
               variant={isLight ? "outline-primary" : "outline-info"}
               size="sm"
-              className="d-flex align-items-center gap-1.5 fw-semibold shadow-sm py-1 px-2.5"
+              className="d-flex align-items-center gap-1.5 fw-semibold shadow-sm py-1.5 px-3 text-nowrap"
               onClick={() => setShowTransferModal(true)}
-              style={{ borderRadius: "8px", fontSize: "0.82rem" }}
+              style={{ borderRadius: "8px", fontSize: "0.82rem", width: "auto" }}
             >
               <i className="bi bi-arrow-left-right"></i>
               <span>Transfer Funds (⇄)</span>
@@ -243,9 +251,6 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
         <Nav
           variant="pills"
           className="hub-nav-pills p-1 rounded-3 gap-1 gap-sm-2 flex-wrap"
-          style={{
-            width: "fit-content",
-          }}
         >
           <Nav.Item>
             <Nav.Link
@@ -301,17 +306,17 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
       <Container fluid className="px-2 px-md-3">
         {/* TAB 1: Fee Collection & Student/Client Payments */}
         <div style={{ display: activeTab === "income" ? "block" : "none" }}>
-          <PaymentView staffData={currentUser} isEmbedded={true} />
+          <PaymentView staffData={currentUser} isEmbedded={true} isActive={activeTab === "income"} />
         </div>
 
         {/* TAB 2: Operational Expenses */}
         <div style={{ display: activeTab === "expenses" ? "block" : "none" }}>
-          <ExpenseTracker userData={currentUser} initialTab="expenses" isEmbedded={true} />
+          <ExpenseTracker userData={currentUser} initialTab="expenses" isEmbedded={true} isActive={activeTab === "expenses"} />
         </div>
 
         {/* TAB 3: Complete Cash Flow Ledger (Income vs Expense) */}
         <div style={{ display: activeTab === "cashflow" ? "block" : "none" }}>
-          <ExpenseTracker userData={currentUser} initialTab="cashflow" isEmbedded={true} />
+          <ExpenseTracker userData={currentUser} initialTab="cashflow" isEmbedded={true} isActive={activeTab === "cashflow"} />
         </div>
 
         {/* TAB 4: Dedicated Account Transfers History & Controls */}
@@ -488,7 +493,7 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
                   <Button
                     variant="outline-secondary"
                     size="sm"
-                    className="fw-semibold px-2.5"
+                    className="fw-semibold px-2.5 flex-fill flex-sm-grow-0 justify-content-center d-flex align-items-center"
                     onClick={resetTransferFilters}
                     disabled={transfersLoading}
                     style={{ borderRadius: "8px", fontSize: "0.82rem" }}
@@ -499,7 +504,7 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
                   <Button
                     variant="outline-success"
                     size="sm"
-                    className="fw-semibold text-nowrap px-2.5"
+                    className="fw-semibold text-nowrap px-2.5 flex-fill flex-sm-grow-0 justify-content-center d-flex align-items-center"
                     onClick={exportTransfersToExcel}
                     disabled={transfers.length === 0}
                     style={{ borderRadius: "8px", fontSize: "0.82rem" }}
@@ -698,9 +703,8 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
         onSuccess={() => {
           setShowTransferModal(false);
           setTransferMessage("Account transfer recorded successfully!");
-          if (activeTab === "transfers") {
-            fetchTransfersData(1);
-          }
+          dispatchFinancialSync("cashflow-updated");
+          fetchTransfersData(1);
           setTimeout(() => setTransferMessage(""), 4000);
         }}
       />

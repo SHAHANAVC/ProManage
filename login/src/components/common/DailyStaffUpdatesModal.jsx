@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Modal, Button, Row, Col, Form, Badge, Card, Spinner, ButtonGroup } from 'react-bootstrap';
 import api from '../../api';
+import { getTodayISTDateString, toISTDateInputString } from '../../utils/dateUtils';
 
 const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
   const [selectedStaff, setSelectedStaff] = useState('');
   const [dateOption, setDateOption] = useState('today'); // Default to 'today'
-  const [customDate, setCustomDate] = useState(new Date().toISOString().split('T')[0]);
+  const [customDate, setCustomDate] = useState(getTodayISTDateString());
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [viewMode, setViewMode] = useState('grouped'); // 'grouped' (Grouped by Staff) or 'timeline'
 
@@ -18,14 +19,13 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
     if (dateOption === 'all') {
       return 'all';
     } else if (dateOption === 'today') {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      return getTodayISTDateString();
     } else if (dateOption === 'yesterday') {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
-      return `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+      return toISTDateInputString(yesterday);
     } else {
-      return customDate || 'today';
+      return customDate || getTodayISTDateString();
     }
   };
 

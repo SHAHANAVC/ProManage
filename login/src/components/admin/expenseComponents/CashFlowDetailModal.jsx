@@ -38,15 +38,15 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
       <Modal.Header
         closeButton
         closeVariant={isLight ? undefined : "white"}
-        className={isLight ? "border-bottom py-2.5 px-3" : "border-secondary py-2.5 px-3"}
+        className={isLight ? "border-bottom py-3 px-4" : "border-secondary py-3 px-4"}
       >
         <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
           <i className={`bi ${flowIcon} text-${flowColor} fs-5`}></i>
           <span>Financial Transaction Details</span>
-          <Badge bg={flowColor} className="text-uppercase ms-1 px-2 py-1" style={{ fontSize: "0.7rem" }}>
+          <Badge bg={flowColor} className="text-uppercase ms-1 px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
             {transaction.type}
           </Badge>
-          <Badge bg={isTrycode ? "success" : "info"} className="text-uppercase px-2 py-1" style={{ fontSize: "0.7rem" }}>
+          <Badge bg={isTrycode ? "success" : "info"} className="text-uppercase px-2.5 py-1" style={{ fontSize: "0.72rem" }}>
             {transaction.company}
           </Badge>
         </Modal.Title>
@@ -101,20 +101,19 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
         </Card>
 
         {/* Structured Details Grid */}
-        <Row className="g-2.5 mb-3">
+        <Row className="g-3 mb-3">
           <Col xs={12} sm={6}>
             <div
-              className="p-2.5 rounded h-100"
+              className="p-3 rounded-3 h-100"
               style={{
-                background: isLight ? "#f8fafc" : "rgba(30, 41, 59, 0.5)",
-                border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "10px",
+                background: isLight ? "#f8fafc" : "rgba(30, 41, 59, 0.7)",
+                border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.12)",
               }}
             >
-              <small className={isLight ? "text-secondary d-block mb-1" : "text-light opacity-75 d-block mb-1"} style={{ fontSize: "0.72rem" }}>
-                <i className="bi bi-calendar3 me-1 text-primary"></i> Date
+              <small className="d-block mb-1 fw-semibold" style={{ fontSize: "0.75rem", color: isLight ? "#64748b" : "#94a3b8" }}>
+                <i className="bi bi-calendar3 me-1.5 text-primary"></i> Date
               </small>
-              <div className="fw-semibold" style={{ fontSize: "0.9rem" }}>
+              <div className="fw-bold" style={{ fontSize: "0.95rem" }}>
                 {formatISTDate(transaction.date, {
                   day: "2-digit",
                   month: "short",
@@ -122,38 +121,55 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
                 })}
               </div>
               {transaction.createdAt && (
-                <small className={isLight ? "text-muted d-block mt-1" : "text-light opacity-50 d-block mt-1"} style={{ fontSize: "0.72rem" }}>
-                  Timestamp: {formatISTDateTime(transaction.createdAt, transaction.id || transaction._id)}
-                </small>
+                <div
+                  className="mt-2 pt-2 border-top"
+                  style={{
+                    borderColor: isLight ? "rgba(0, 0, 0, 0.08)" : "rgba(255, 255, 255, 0.1)",
+                  }}
+                >
+                  <small
+                    className="d-flex align-items-center gap-1.5"
+                    style={{
+                      fontSize: "0.78rem",
+                      color: isLight ? "#475569" : "#cbd5e1",
+                      fontWeight: 500,
+                    }}
+                  >
+                    <i className="bi bi-clock-history text-info"></i>
+                    <span>Timestamp: {formatISTDateTime(transaction.createdAt, transaction.id || transaction._id)}</span>
+                  </small>
+                </div>
               )}
             </div>
           </Col>
 
           <Col xs={12} sm={6}>
             <div
-              className="p-2.5 rounded h-100"
+              className="p-3 rounded-3 h-100"
               style={{
-                background: isLight ? "#f8fafc" : "rgba(30, 41, 59, 0.5)",
-                border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "10px",
+                background: isLight ? "#f8fafc" : "rgba(30, 41, 59, 0.7)",
+                border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.12)",
               }}
             >
-              <small className={isLight ? "text-secondary d-block mb-1" : "text-light opacity-75 d-block mb-1"} style={{ fontSize: "0.72rem" }}>
-                <i className="bi bi-credit-card me-1 text-success"></i> Payment Mode / Pathway
+              <small className="d-block mb-1 fw-semibold" style={{ fontSize: "0.75rem", color: isLight ? "#64748b" : "#94a3b8" }}>
+                <i className="bi bi-credit-card me-1.5 text-success"></i> Payment Mode / Pathway
               </small>
               {isTransfer ? (
-                <div className="d-flex align-items-center gap-1.5 flex-wrap mt-0.5">
-                  <Badge bg="success" className="text-uppercase px-2 py-1" style={{ fontSize: "0.75rem" }}>
+                <div className="d-flex align-items-center gap-2 flex-wrap mt-1">
+                  <Badge bg="success" className="text-uppercase px-2.5 py-1" style={{ fontSize: "0.78rem" }}>
                     {transaction.fromAccount || "CASH"}
                   </Badge>
                   <i className="bi bi-arrow-right text-info"></i>
-                  <Badge bg="info" className="text-uppercase px-2 py-1" style={{ fontSize: "0.75rem" }}>
+                  <Badge bg="info" className="text-uppercase px-2.5 py-1" style={{ fontSize: "0.78rem" }}>
                     {transaction.toAccount || "BANK"}
                   </Badge>
                 </div>
               ) : (
-                <div className="d-flex align-items-center gap-1.5 flex-wrap mt-0.5">
-                  <Badge bg="dark" className="border border-secondary text-uppercase px-2 py-1">
+                <div className="d-flex align-items-center gap-2 flex-wrap mt-1">
+                  <Badge
+                    bg={isLight ? "light" : "dark"}
+                    className={isLight ? "border text-dark text-uppercase px-2.5 py-1" : "border border-secondary text-white text-uppercase px-2.5 py-1"}
+                  >
                     {transaction.paymentMethod}
                   </Badge>
                   {transaction.paymentMethod === "gpay" && transaction.gpayAccount && (
@@ -167,8 +183,8 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
                       }
                       className={
                         transaction.gpayAccount === "nsib" || transaction.gpayAccount === "tsib"
-                          ? "text-dark fw-semibold"
-                          : "text-white fw-semibold"
+                          ? "text-dark fw-semibold px-2.5 py-1"
+                          : "text-white fw-semibold px-2.5 py-1"
                       }
                       style={{ fontSize: "0.75rem" }}
                     >
@@ -186,17 +202,16 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
 
           <Col xs={12} sm={6}>
             <div
-              className="p-2.5 rounded h-100"
+              className="p-3 rounded-3 h-100"
               style={{
-                background: isLight ? "#f8fafc" : "rgba(30, 41, 59, 0.5)",
-                border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "10px",
+                background: isLight ? "#f8fafc" : "rgba(30, 41, 59, 0.7)",
+                border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.12)",
               }}
             >
-              <small className={isLight ? "text-secondary d-block mb-1" : "text-light opacity-75 d-block mb-1"} style={{ fontSize: "0.72rem" }}>
-                <i className="bi bi-person me-1 text-info"></i> Party / Member Name
+              <small className="d-block mb-1 fw-semibold" style={{ fontSize: "0.75rem", color: isLight ? "#64748b" : "#94a3b8" }}>
+                <i className="bi bi-person me-1.5 text-info"></i> Party / Member Name
               </small>
-              <div className="fw-semibold" style={{ fontSize: "0.9rem" }}>
+              <div className="fw-bold" style={{ fontSize: "0.95rem" }}>
                 {transaction.partyName || "N/A (General / Operational)"}
               </div>
             </div>
@@ -204,17 +219,16 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
 
           <Col xs={12} sm={6}>
             <div
-              className="p-2.5 rounded h-100"
+              className="p-3 rounded-3 h-100"
               style={{
-                background: isLight ? "#f8fafc" : "rgba(30, 41, 59, 0.5)",
-                border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "10px",
+                background: isLight ? "#f8fafc" : "rgba(30, 41, 59, 0.7)",
+                border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.12)",
               }}
             >
-              <small className={isLight ? "text-secondary d-block mb-1" : "text-light opacity-75 d-block mb-1"} style={{ fontSize: "0.72rem" }}>
-                <i className="bi bi-person-check me-1 text-primary"></i> Recorded By
+              <small className="d-block mb-1 fw-semibold" style={{ fontSize: "0.75rem", color: isLight ? "#64748b" : "#94a3b8" }}>
+                <i className="bi bi-person-check me-1.5 text-primary"></i> Recorded By
               </small>
-              <div className="fw-semibold" style={{ fontSize: "0.9rem" }}>
+              <div className="fw-bold" style={{ fontSize: "0.95rem" }}>
                 {transaction.recordedBy || "Staff"}
               </div>
             </div>
@@ -223,22 +237,22 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
 
         {/* Payment / Transaction Explanation Box */}
         <div
-          className="p-3 rounded mb-2"
+          className="p-3 p-md-3 rounded-3 mb-2"
           style={{
-            background: isLight ? "rgba(13, 202, 240, 0.06)" : "rgba(13, 202, 240, 0.08)",
-            border: "1px solid rgba(13, 202, 240, 0.25)",
-            borderRadius: "10px",
+            background: isLight ? "rgba(13, 202, 240, 0.08)" : "rgba(13, 202, 240, 0.12)",
+            border: "1px solid rgba(13, 202, 240, 0.3)",
+            borderRadius: "12px",
           }}
         >
-          <div className="d-flex align-items-center gap-1.5 text-info fw-bold mb-2" style={{ fontSize: "0.85rem" }}>
-            <i className="bi bi-chat-left-text-fill"></i>
+          <div className="d-flex align-items-center gap-2 text-info fw-bold mb-2" style={{ fontSize: "0.88rem" }}>
+            <i className="bi bi-chat-left-text-fill fs-6"></i>
             <span>Payment Explanation & Remarks</span>
           </div>
           <p
             className="mb-0"
             style={{
-              fontSize: "0.88rem",
-              lineHeight: "1.5",
+              fontSize: "0.9rem",
+              lineHeight: "1.6",
               whiteSpace: "pre-wrap",
               color: isLight ? "#1e293b" : "#f1f5f9",
             }}
@@ -250,12 +264,13 @@ const CashFlowDetailModal = ({ show, onHide, transaction }) => {
         </div>
       </Modal.Body>
 
-      <Modal.Footer className={isLight ? "border-top py-2 px-3" : "border-secondary py-2 px-3"}>
+      <Modal.Footer className={isLight ? "border-top py-3 px-4" : "border-secondary py-3 px-4"}>
         <Button
           variant={isLight ? "secondary" : "outline-light"}
           size="sm"
           onClick={onHide}
-          style={{ fontSize: "0.82rem", borderRadius: "6px" }}
+          className="px-3 py-1.5 ms-auto"
+          style={{ fontSize: "0.82rem", borderRadius: "8px" }}
         >
           Close
         </Button>

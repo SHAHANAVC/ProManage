@@ -1,39 +1,13 @@
 import mongoose from "mongoose";
 import Transfer from "../models/Transfer.js";
 import { escapeRegex } from "../utils/sanitize.js";
-
-/**
- * Normalizes transfer date safely in IST
- */
-const normalizeDate = (rawDate) => {
-  if (!rawDate) return new Date();
-  if (rawDate instanceof Date && !isNaN(rawDate.getTime())) return rawDate;
-
-  if (typeof rawDate === "string") {
-    const trimmed = rawDate.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      const now = new Date();
-      const istToday = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      if (trimmed === istToday) {
-        return now;
-      }
-      try {
-        const istTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
-        const isoWithIST = `${trimmed}T${istTime}+05:30`;
-        const parsedWithIST = new Date(isoWithIST);
-        if (!isNaN(parsedWithIST.getTime())) {
-          return parsedWithIST;
-        }
-      } catch {
-        // Fallback below
-      }
-      return new Date(trimmed);
-    }
-  }
-
-  const parsed = new Date(rawDate);
-  return isNaN(parsed.getTime()) ? new Date() : parsed;
-};
+import {
+  parseISTStartOfDay,
+  parseISTEndOfDay,
+  getStartOfISTMonth,
+  getStartOfISTDay,
+  normalizeISTDate,
+} from "../utils/dateUtils.js";
 
 /**
  * Creates an internal account transfer record atomically
@@ -81,7 +55,7 @@ export const createTransferRecord = async (data, user) => {
       toOtherDetails: toOtherDetails.trim(),
       amount: numAmount,
       institution: institution.toLowerCase().trim(),
-      transferDate: normalizeDate(transferDate),
+      transferDate: normalizeISTDate(transferDate),
       remarks: remarks.trim(),
       transferredBy: staffName,
       transferredByEmail: staffEmail,
@@ -156,14 +130,10 @@ export const getTransferRecords = async (query = {}) => {
   if (startDate || endDate) {
     filter.transferDate = {};
     if (startDate) {
-      const s = new Date(startDate);
-      s.setHours(0, 0, 0, 0);
-      filter.transferDate.$gte = s;
+      filter.transferDate.$gte = parseISTStartOfDay(startDate);
     }
     if (endDate) {
-      const e = new Date(endDate);
-      e.setHours(23, 59, 59, 999);
-      filter.transferDate.$lte = e;
+      filter.transferDate.$lte = parseISTEndOfDay(endDate);
     }
   }
 
@@ -215,20 +185,16 @@ export const getTransferStatistics = async (query = {}) => {
   if (startDate || endDate) {
     filter.transferDate = {};
     if (startDate) {
-      const s = new Date(startDate);
-      s.setHours(0, 0, 0, 0);
-      filter.transferDate.$gte = s;
+      filter.transferDate.$gte = parseISTStartOfDay(startDate);
     }
     if (endDate) {
-      const e = new Date(endDate);
-      e.setHours(23, 59, 59, 999);
-      filter.transferDate.$lte = e;
+      filter.transferDate.$lte = parseISTEndOfDay(endDate);
     }
   }
 
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const startOfMonth = getStartOfISTMonth(now);
+  const startOfDay = getStartOfISTDay(now);
 
   const [allTime, thisMonth, today, cashToBank] = await Promise.all([
     Transfer.aggregate([

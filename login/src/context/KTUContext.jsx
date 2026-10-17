@@ -1,5 +1,7 @@
 import React, { createContext, useState, useContext, useCallback } from 'react';
 import * as ktuApi from '../api/ktuApi.js';
+import { dispatchFinancialSync } from '../utils/syncEvents.js';
+
 
 const KTUContext = createContext();
 
@@ -78,6 +80,7 @@ export const KTUProvider = ({ children }) => {
             if (data.success) {
                 // Payment updates paymentInfo. We can fetchStudentById again or just update local state.
                 setSelectedStudent((prev) => prev ? { ...prev, paymentInfo: data.paymentInfo } : prev);
+                dispatchFinancialSync("payment-updated", data);
                 return data;
             }
         } catch (err) {

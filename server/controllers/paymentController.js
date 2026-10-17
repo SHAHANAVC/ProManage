@@ -3,6 +3,7 @@ import Student from "../models/Student.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
 import { recordPaymentTransaction, calculateClientExpectedTotal } from "../services/paymentService.js";
 import { notifySuperAdmins } from "./notificationController.js";
+import { parseISTStartOfDay, parseISTEndOfDay, normalizeISTDate } from "../utils/dateUtils.js";
 
 // In-memory cache to prevent duplicate multi-click submissions (within 3 seconds)
 const recentPaymentSubmissions = new Map();
@@ -123,15 +124,11 @@ export const getAllPayments = async (req, res) => {
       filter.paymentDate = {};
       
       if (startDate) {
-        const start = new Date(startDate);
-        start.setHours(0, 0, 0, 0);
-        filter.paymentDate.$gte = start;
+        filter.paymentDate.$gte = parseISTStartOfDay(startDate);
       }
 
       if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        filter.paymentDate.$lte = end;
+        filter.paymentDate.$lte = parseISTEndOfDay(endDate);
       }
     }
 
@@ -445,7 +442,7 @@ export const updatePayment = async (req, res) => {
     if (memberEmail) payment.memberEmail = memberEmail;
     if (institution) payment.institution = institution;
     if (category) payment.category = category;
-    if (paymentDate) payment.paymentDate = new Date(paymentDate);
+    if (paymentDate) payment.paymentDate = normalizeISTDate(paymentDate);
 
     if (clientId !== undefined) payment.clientId = clientId || null;
     if (formId !== undefined) payment.formId = formId || "";
