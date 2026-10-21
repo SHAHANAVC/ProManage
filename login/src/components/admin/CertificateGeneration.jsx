@@ -18,6 +18,7 @@ import api from "../../api";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { QRCodeCanvas } from "qrcode.react";
+import BulkCertificateTab from "./BulkCertificateTab";
 
 function CertificateGeneration() {
   // Helper to format date as DD/MM/YYYY
@@ -77,6 +78,7 @@ function CertificateGeneration() {
   const [signatoryName, setSignatoryName] = useState("NIKHIL P");
   const [signatoryRole, setSignatoryRole] = useState("Technical Head");
   const [theme, setTheme] = useState("trycode");
+  const [signatoryMarginTop, setSignatoryMarginTop] = useState(145);
   const [generatedCertId, setGeneratedCertId] = useState("");
 
   // History state
@@ -109,6 +111,7 @@ function CertificateGeneration() {
     setManualGender("male");
     setSignatoryName("NIKHIL P");
     setSignatoryRole("Technical Head");
+    setSignatoryMarginTop(145);
     setGeneratedCertId("");
   };
 
@@ -215,8 +218,10 @@ function CertificateGeneration() {
       // Auto-set theme based on institution
       if (form.institution === "nexus") {
         setTheme("nexus");
+        setSignatoryMarginTop(65);
       } else {
         setTheme("trycode");
+        setSignatoryMarginTop(140);
       }
 
       setManualCollege(form.college || "");
@@ -450,6 +455,16 @@ function CertificateGeneration() {
               style={{ fontSize: "0.85rem", cursor: "pointer" }}
             >
               <i className="bi bi-file-earmark-plus me-1"></i> Generate Certificate
+            </Nav.Link>
+          </Nav.Item>
+          <Nav.Item>
+            <Nav.Link
+              active={activeTab === "bulk"}
+              onClick={() => setActiveTab("bulk")}
+              className={`py-1 px-3 ${activeTab === "bulk" ? "bg-primary text-white" : "text-light"}`}
+              style={{ fontSize: "0.85rem", cursor: "pointer" }}
+            >
+              <i className="bi bi-file-earmark-spreadsheet me-1"></i> Bulk Excel Generator
             </Nav.Link>
           </Nav.Item>
           <Nav.Item>
@@ -867,7 +882,7 @@ function CertificateGeneration() {
                       </Col>
 
                       {/* Signatory Name */}
-                      <Col md={6}>
+                      <Col md={4}>
                         <Form.Group>
                           <Form.Label className="labels">Signatory Name</Form.Label>
                           <Form.Control
@@ -881,7 +896,7 @@ function CertificateGeneration() {
                       </Col>
 
                       {/* Signatory Role */}
-                      <Col md={6}>
+                      <Col md={4}>
                         <Form.Group>
                           <Form.Label className="labels">Signatory Role</Form.Label>
                           <Form.Control
@@ -894,17 +909,38 @@ function CertificateGeneration() {
                         </Form.Group>
                       </Col>
 
+                      {/* Signatory Position */}
+                      <Col md={4}>
+                        <Form.Group>
+                          <Form.Label className="labels">Signatory Position (px)</Form.Label>
+                          <Form.Control
+                            type="number"
+                            min="60"
+                            max="260"
+                            step="5"
+                            value={signatoryMarginTop}
+                            onChange={(e) => setSignatoryMarginTop(Number(e.target.value))}
+                            className="custom-input bg-dark text-white border-secondary"
+                            title="Adjust vertical distance below paragraph"
+                          />
+                        </Form.Group>
+                      </Col>
+
                       {/* Theme */}
                       <Col md={12}>
                         <Form.Group>
                           <Form.Label className="labels">Certificate Theme / Template</Form.Label>
                           <Form.Select
                             value={theme}
-                            onChange={(e) => setTheme(e.target.value)}
+                            onChange={(e) => {
+                              const newTheme = e.target.value;
+                              setTheme(newTheme);
+                              setSignatoryMarginTop(newTheme === "nexus" ? 65 : 140);
+                            }}
                             className="custom-input bg-dark text-white border-secondary"
                           >
-                            <option value="trycode">TryCode Theme</option>
-                            <option value="nexus">Nexus Theme</option>
+                            <option value="trycode">TryCode Theme (Margin: 140px)</option>
+                            <option value="nexus">Nexus Theme (Margin: 65px)</option>
                           </Form.Select>
                         </Form.Group>
                       </Col>
@@ -932,6 +968,9 @@ function CertificateGeneration() {
           </Card.Body>
         </Card>
       )}
+
+      {/* BULK EXCEL GENERATOR TAB */}
+      {activeTab === "bulk" && <BulkCertificateTab />}
 
       {/* HISTORY TAB */}
       {activeTab === "history" && (
@@ -1355,7 +1394,7 @@ function CertificateGeneration() {
               <div
                 style={{
                   textAlign: "left",
-                  marginTop: theme === "trycode" ? "90px" : "80px",
+                  marginTop: `${signatoryMarginTop ?? (theme === "nexus" ? 65 : 140)}px`,
                   color: "#000000",
                   fontFamily: "'Times New Roman', Times, serif"
                 }}

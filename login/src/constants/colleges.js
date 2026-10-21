@@ -248,5 +248,6 @@ export const COLLEGE_LIST = [
 ];
 
 export const RAW_COLLEGE_LIST = COLLEGE_LIST;
+export const colleges = COLLEGE_LIST;
 
 export default COLLEGE_LIST;

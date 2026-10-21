@@ -21,7 +21,7 @@ describe('PaginationBar Component', () => {
     );
 
     expect(screen.getByText(/Showing/i)).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
+    expect(screen.getAllByText('1')[0]).toBeInTheDocument();
     expect(screen.getByText('10')).toBeInTheDocument();
     expect(screen.getByText('50')).toBeInTheDocument();
   });

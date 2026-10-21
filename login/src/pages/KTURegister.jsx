@@ -30,8 +30,9 @@ const schema = z.object({
     "Digital Marketing"
   ], { required_error: "Please select a technology" }),
   preferredDate: z.string().min(1, "Preferred Date is required"),
-  laptopAvailable: z.enum(["Yes", "No"], { required_error: "Please select an option" }),
+  gender: z.enum(["Male", "Female", "Other"], { required_error: "Please select your gender" }),
   examRegistrationNumber: z.string().min(1, "Exam Registration Number is required"),
+  academicYear: z.string().optional(),
 });
 
 const departmentList = [
@@ -109,11 +110,11 @@ const KTURegister = () => {
   const onSubmit = async (data) => {
     try {
       setServerError("");
-      // Convert "Yes"/"No" to boolean
       const payload = {
         ...data,
-        laptopAvailable: data.laptopAvailable === "Yes",
         internshipOption,
+        academicYear: data.academicYear || "",
+        batchYear: data.academicYear || "",
       };
 
       const res = await registerStudent(payload);
@@ -171,7 +172,9 @@ const KTURegister = () => {
         <Col xs={12} md={10} lg={8}>
           <Card className="shadow-lg border-0 rounded-4 overflow-hidden glass-card-premium">
             <div className="premium-header px-4 py-3 d-flex justify-content-between align-items-center">
-              <h4 className="mb-0 text-white fw-bold premium-text-white"> Internship Registration</h4>
+              <h4 className="mb-0 text-white fw-bold premium-text-white">
+                {internshipOption ? (internshipOption === 'IV' ? 'Industrial Visit (IV) Registration' : `${internshipOption} Internship Registration`) : 'Internship & Industrial Visit Registration'}
+              </h4>
               {internshipOption && (
                 <Button
                   variant="link"
@@ -185,34 +188,58 @@ const KTURegister = () => {
 
             <Card.Body className="p-4 p-md-5">
               {!internshipOption ? (
-                <div className="text-center py-5">
-                  <h5 className="fw-semibold mb-4">Select your internship option:</h5>
-                  <Row className="justify-content-center g-4">
-                    <Col xs={12} sm={4}>
+                <div className="text-center py-4 py-md-5">
+                  <h5 className="fw-semibold mb-4 text-white">Select your registration option:</h5>
+                  <Row className="justify-content-center g-3 g-md-4">
+                    <Col xs={6} sm={4} md={4} lg className="d-flex">
                       <button 
-                        className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
-                        onClick={() => setInternshipOption("Diploma")}
-                      >
-                        <i className="bi bi-award fs-1"></i>
-                        Diploma
-                      </button>
-                    </Col>
-                    <Col xs={12} sm={4}>
-                      <button 
+                        type="button"
                         className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
                         onClick={() => setInternshipOption("FYUG")}
                       >
                         <i className="bi bi-book fs-1"></i>
-                        FYUG
+                        <span>FYUG</span>
                       </button>
                     </Col>
-                    <Col xs={12} sm={4}>
+                    <Col xs={6} sm={4} md={4} lg className="d-flex">
                       <button 
+                        type="button"
                         className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
                         onClick={() => setInternshipOption("B.Tech")}
                       >
                         <i className="bi bi-laptop fs-1"></i>
-                        B.Tech
+                        <span>B.Tech</span>
+                      </button>
+                    </Col>
+                    <Col xs={6} sm={4} md={4} lg className="d-flex">
+                      <button 
+                        type="button"
+                        className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
+                        onClick={() => setInternshipOption("KTU")}
+                      >
+                        <i className="bi bi-mortarboard fs-1"></i>
+                        <span>KTU</span>
+                      </button>
+                    </Col>
+                    <Col xs={6} sm={4} md={4} lg className="d-flex">
+                      <button 
+                        type="button"
+                        className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
+                        onClick={() => setInternshipOption("IV")}
+                      >
+                        <i className="bi bi-building fs-1"></i>
+                        <span>IV</span>
+                        <small className="fw-normal opacity-75 d-block" style={{ fontSize: '0.75rem' }}>Industrial Visit</small>
+                      </button>
+                    </Col>
+                    <Col xs={12} sm={4} md={4} lg className="d-flex">
+                      <button 
+                        type="button"
+                        className="premium-option-btn w-100 py-4 fw-bold fs-5 shadow-sm"
+                        onClick={() => setInternshipOption("Diploma")}
+                      >
+                        <i className="bi bi-award fs-1"></i>
+                        <span>Diploma</span>
                       </button>
                     </Col>
                   </Row>
@@ -439,7 +466,7 @@ const KTURegister = () => {
                       {/* Semester */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-muted">Semester</Form.Label>
+                          <Form.Label className="small fw-semibold text-muted">Semester *</Form.Label>
                           <Form.Control
                             type="text"
                             {...register("semester")}
@@ -449,6 +476,35 @@ const KTURegister = () => {
                           />
                           <Form.Control.Feedback type="invalid">
                             {errors.semester?.message}
+                          </Form.Control.Feedback>
+                        </Form.Group>
+                      </Col>
+
+                      {/* Academic Year / Batch */}
+                      <Col xs={12} md={6}>
+                        <Form.Group>
+                          <Form.Label className="small fw-semibold text-muted">Academic Year / Batch</Form.Label>
+                          <Form.Control
+                            type="text"
+                            list="batchSuggestions"
+                            {...register("academicYear")}
+                            isInvalid={!!errors.academicYear}
+                            placeholder="e.g. 2026-2029"
+                            className="premium-input"
+                          />
+                          <datalist id="batchSuggestions">
+                            <option value="2026-2029" />
+                            <option value="2026-2030" />
+                            <option value="2025-2029" />
+                            <option value="2025-2028" />
+                            <option value="2024-2028" />
+                            <option value="2024-2027" />
+                            <option value="2023-2027" />
+                            <option value="2023-2026" />
+                            <option value="2022-2026" />
+                          </datalist>
+                          <Form.Control.Feedback type="invalid">
+                            {errors.academicYear?.message}
                           </Form.Control.Feedback>
                         </Form.Group>
                       </Col>
@@ -515,35 +571,27 @@ const KTURegister = () => {
                         </Form.Group>
                       </Col>
 
-                      {/* Laptop Available */}
+                      {/* Gender */}
                       <Col xs={12} md={6}>
                         <Form.Group>
-                          <Form.Label className="small fw-semibold text-muted d-block">Do you have a Laptop?</Form.Label>
-                          <div className="d-flex gap-4 mt-2">
-                            <Form.Check
-                              type="radio"
-                              id="laptop-yes"
-                              label="Yes"
-                              value="Yes"
-                              {...register("laptopAvailable")}
-                              isInvalid={!!errors.laptopAvailable}
-                            />
-                            <Form.Check
-                              type="radio"
-                              id="laptop-no"
-                              label="No"
-                              value="No"
-                              {...register("laptopAvailable")}
-                              isInvalid={!!errors.laptopAvailable}
-                            />
-                          </div>
-                          {errors.laptopAvailable && (
-                            <div className="small text-danger mt-1">
-                              {errors.laptopAvailable.message}
-                            </div>
-                          )}
+                          <Form.Label className="small fw-semibold text-muted">Gender *</Form.Label>
+                          <Form.Select
+                            {...register("gender")}
+                            isInvalid={!!errors.gender}
+                            className="premium-input"
+                          >
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                          </Form.Select>
+                          <Form.Control.Feedback type="invalid">
+                            {errors.gender?.message}
+                          </Form.Control.Feedback>
                         </Form.Group>
                       </Col>
+
+
 
                     </Row>
 

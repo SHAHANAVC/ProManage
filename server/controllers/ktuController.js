@@ -6,13 +6,13 @@ import { escapeRegex } from "../utils/sanitize.js";
 export const registerStudent = async (req, res) => {
     try {
         const {
-            name, email, department, semester, college, phone,
+            name, email, department, semester, college, phone, gender,
             technologyPreferred, preferredDate, laptopAvailable,
-            examRegistrationNumber, internshipOption
+            examRegistrationNumber, internshipOption, academicYear, batchYear
         } = req.body;
 
         // Basic validation
-        if (!name || !department || !semester || !college || !phone || !technologyPreferred || !preferredDate || laptopAvailable === undefined || !examRegistrationNumber || !internshipOption) {
+        if (!name || !department || !semester || !college || !phone || !technologyPreferred || !preferredDate || !examRegistrationNumber || !internshipOption) {
             return res.status(400).json({ success: false, message: "All fields are required." });
         }
 
@@ -55,6 +55,8 @@ export const registerStudent = async (req, res) => {
             }
         }
 
+        const finalBatch = (academicYear || batchYear || "").trim();
+
         const newStudent = new Student({
             formId,
             institution: "nexus",
@@ -69,11 +71,14 @@ export const registerStudent = async (req, res) => {
             semester,
             college,
             phone: cleanPhone,
+            gender: gender ? String(gender).toLowerCase() : "male",
             technologyPreferred,
             preferredDate,
-            laptopAvailable,
+            laptopAvailable: laptopAvailable !== undefined ? Boolean(laptopAvailable) : false,
             examRegistrationNumber,
             internshipOption,
+            academicYear: finalBatch,
+            batchYear: finalBatch,
             paymentInfo: {
                 totalPaid: 0,
                 balance: 0 // Will be set equal to fees upon approval
@@ -93,7 +98,10 @@ export const registerStudent = async (req, res) => {
 // GET /api/ktu/registrations
 export const getRegistrations = async (req, res) => {
     try {
-        const { status, search, page = 1, limit = 10 } = req.query;
+        const {
+            status, search, page, limit,
+            college, department, semester, academicYear, batchYear, internshipOption
+        } = req.query;
 
         const query = {
             institution: "nexus",
@@ -101,27 +109,64 @@ export const getRegistrations = async (req, res) => {
             formId: /^KTU/
         };
 
-        if (status && status !== 'All') {
+        if (status && status !== 'All' && status !== 'all') {
             query.registrationStatus = status.toLowerCase();
+        }
+
+        if (internshipOption && internshipOption !== 'All' && internshipOption !== 'all') {
+            query.internshipOption = internshipOption;
+        }
+
+        if (college && college !== 'All' && college !== 'all') {
+            query.college = { $regex: new RegExp(escapeRegex(college.trim()), 'i') };
+        }
+
+        if (department && department !== 'All' && department !== 'all') {
+            query.department = { $regex: new RegExp(escapeRegex(department.trim()), 'i') };
+        }
+
+        if (semester && semester !== 'All' && semester !== 'all') {
+            query.semester = semester;
+        }
+
+        const targetBatch = academicYear || batchYear;
+        if (targetBatch && targetBatch !== 'All' && targetBatch !== 'all') {
+            query.$and = query.$and || [];
+            query.$and.push({
+                $or: [
+                    { academicYear: targetBatch },
+                    { batchYear: targetBatch }
+                ]
+            });
         }
 
         if (search && search.trim()) {
             const safeSearch = escapeRegex(search.trim());
-            query.$or = [
+            const searchConditions = [
                 { name: { $regex: safeSearch, $options: 'i' } },
                 { college: { $regex: safeSearch, $options: 'i' } },
                 { phone: { $regex: safeSearch, $options: 'i' } },
-                { examRegistrationNumber: { $regex: safeSearch, $options: 'i' } }
+                { examRegistrationNumber: { $regex: safeSearch, $options: 'i' } },
+                { formId: { $regex: safeSearch, $options: 'i' } },
+                { department: { $regex: safeSearch, $options: 'i' } }
             ];
+            if (query.$and) {
+                query.$and.push({ $or: searchConditions });
+            } else {
+                query.$or = searchConditions;
+            }
         }
 
-        const skip = (parseInt(page) - 1) * parseInt(limit);
+        let queryExec = Student.find(query).sort({ createdAt: -1 });
 
-        const registrations = await Student.find(query)
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(parseInt(limit));
+        if (limit && limit !== 'all' && limit !== '0') {
+            const pageNum = parseInt(page) || 1;
+            const limitNum = parseInt(limit);
+            const skip = (pageNum - 1) * limitNum;
+            queryExec = queryExec.skip(skip).limit(limitNum);
+        }
 
+        const registrations = await queryExec;
         const totalCount = await Student.countDocuments(query);
 
         res.status(200).json({ success: true, registrations, totalCount });
@@ -154,9 +199,9 @@ export const getStudentById = async (req, res) => {
 export const updateStudentDetails = async (req, res) => {
     try {
         const allowedFields = [
-            "name", "department", "semester", "college", "phone",
+            "name", "email", "gender", "department", "semester", "college", "phone",
             "technologyPreferred", "preferredDate", "laptopAvailable",
-            "examRegistrationNumber", "internshipOption"
+            "examRegistrationNumber", "internshipOption", "academicYear", "batchYear"
         ];
 
         const incomingData = req.body;

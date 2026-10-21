@@ -1,14 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badge, ProgressBar, Accordion } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
+import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badge, ProgressBar, Dropdown } from 'react-bootstrap';
+import * as XLSX from 'xlsx';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
 
 const KTUInternshipList = () => {
-  const { data, mutate } = useSWR('/ktu/registrations', fetcher);
+  // Fetch up to 1000 registrations for comprehensive client-side filtering & export
+  const { data, mutate, isLoading } = useSWR('/ktu/registrations?limit=1000', fetcher);
   const students = data?.registrations || [];
+
+  // Filter states
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCollege, setSelectedCollege] = useState('all');
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
+  const [selectedSemester, setSelectedSemester] = useState('all');
+  const [selectedBatch, setSelectedBatch] = useState('all');
+  const [selectedOption, setSelectedOption] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // Modal states
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedStudentForDetails, setSelectedStudentForDetails] = useState(null);
@@ -17,22 +27,251 @@ const KTUInternshipList = () => {
     registrationStatus: 'pending',
     fees: 0,
     course: '',
-    modeOfCourse: ''
+    modeOfCourse: '',
+    academicYear: '',
+    internshipOption: '',
+    semester: '',
+    department: '',
+    college: ''
   });
-  const navigate = useNavigate();
 
   const fetchKTUStudents = () => mutate();
 
-  const filteredStudents = students.filter(student => {
-    const searchMatch = student.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.college?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.examRegistrationNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.technologyPreferred?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.internshipOption?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.formId?.toLowerCase().includes(searchTerm.toLowerCase());
-      
-    return searchMatch;
-  });
+  // Dynamic filter dropdown options
+  const uniqueColleges = useMemo(() => {
+    const set = new Set(students.map(s => s.college).filter(Boolean));
+    return Array.from(set).sort();
+  }, [students]);
+
+  const uniqueDepartments = useMemo(() => {
+    const set = new Set(students.map(s => s.department).filter(Boolean));
+    return Array.from(set).sort();
+  }, [students]);
+
+  const uniqueSemesters = useMemo(() => {
+    const set = new Set(students.map(s => s.semester).filter(Boolean));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+  }, [students]);
+
+  const uniqueBatches = useMemo(() => {
+    const set = new Set();
+    students.forEach(s => {
+      // 1. Explicit batch / academicYear if entered
+      const b = (s.academicYear || s.batchYear || '').trim();
+      if (b) {
+        set.add(b);
+      } else if (s.preferredDate) {
+        // 2. Fallback to year from preferredDate in the table
+        const d = new Date(s.preferredDate);
+        if (!isNaN(d.getTime())) {
+          set.add(String(d.getFullYear()));
+        }
+      } else if (s.dateOfJoining) {
+        const d = new Date(s.dateOfJoining);
+        if (!isNaN(d.getTime())) {
+          set.add(String(d.getFullYear()));
+        }
+      } else if (s.createdAt) {
+        const d = new Date(s.createdAt);
+        if (!isNaN(d.getTime())) {
+          set.add(String(d.getFullYear()));
+        }
+      }
+    });
+    return Array.from(set).sort().reverse();
+  }, [students]);
+
+  const uniqueOptions = useMemo(() => {
+    const set = new Set(['FYUG', 'B.Tech', 'KTU', 'IV', 'Diploma']);
+    students.forEach(s => {
+      if (s.internshipOption) set.add(s.internshipOption);
+    });
+    return Array.from(set);
+  }, [students]);
+
+  // Comprehensive filtered list
+  const filteredStudents = useMemo(() => {
+    return students.filter(student => {
+      // 1. Search term match
+      if (searchTerm.trim()) {
+        const term = searchTerm.trim().toLowerCase();
+        const batch = (student.academicYear || student.batchYear || '').toLowerCase();
+        const matches =
+          student.name?.toLowerCase().includes(term) ||
+          student.college?.toLowerCase().includes(term) ||
+          student.department?.toLowerCase().includes(term) ||
+          student.semester?.toLowerCase().includes(term) ||
+          batch.includes(term) ||
+          student.gender?.toLowerCase().includes(term) ||
+          student.examRegistrationNumber?.toLowerCase().includes(term) ||
+          student.technologyPreferred?.toLowerCase().includes(term) ||
+          student.course?.toLowerCase().includes(term) ||
+          student.internshipOption?.toLowerCase().includes(term) ||
+          student.formId?.toLowerCase().includes(term) ||
+          student.phone?.toLowerCase().includes(term) ||
+          student.email?.toLowerCase().includes(term);
+        if (!matches) return false;
+      }
+
+      // 2. College filter
+      if (selectedCollege !== 'all') {
+        if ((student.college || '').toLowerCase() !== selectedCollege.toLowerCase()) {
+          return false;
+        }
+      }
+
+      // 3. Department filter
+      if (selectedDepartment !== 'all') {
+        if ((student.department || '').toLowerCase() !== selectedDepartment.toLowerCase()) {
+          return false;
+        }
+      }
+
+      // 4. Semester filter
+      if (selectedSemester !== 'all') {
+        if ((student.semester || '').toLowerCase() !== selectedSemester.toLowerCase()) {
+          return false;
+        }
+      }
+
+      // 5. Batch / Academic Year / Date filter (supports manual typing e.g. 2025-2030 or selection)
+      if (selectedBatch && selectedBatch !== 'all' && selectedBatch.trim() !== '') {
+        const query = selectedBatch.trim().toLowerCase();
+        const studentBatch = (student.academicYear || student.batchYear || '').trim().toLowerCase();
+        
+        const dateValues = [];
+        if (student.preferredDate) {
+          const d = new Date(student.preferredDate);
+          if (!isNaN(d.getTime())) {
+            dateValues.push(String(d.getFullYear()));
+            dateValues.push(d.toLocaleDateString('en-GB'));
+            dateValues.push(d.toISOString().split('T')[0]);
+          }
+        }
+        if (student.dateOfJoining) {
+          const d = new Date(student.dateOfJoining);
+          if (!isNaN(d.getTime())) {
+            dateValues.push(String(d.getFullYear()));
+          }
+        }
+        if (student.createdAt) {
+          const d = new Date(student.createdAt);
+          if (!isNaN(d.getTime())) {
+            dateValues.push(String(d.getFullYear()));
+          }
+        }
+
+        const matchesBatch =
+          studentBatch.includes(query) ||
+          dateValues.some(val => val.toLowerCase().includes(query)) ||
+          (student.formId || '').toLowerCase().includes(query);
+
+        if (!matchesBatch) {
+          return false;
+        }
+      }
+
+      // 6. Internship Option filter
+      if (selectedOption !== 'all') {
+        if ((student.internshipOption || '').toLowerCase() !== selectedOption.toLowerCase()) {
+          return false;
+        }
+      }
+
+      // 7. Status filter
+      if (statusFilter !== 'all') {
+        if ((student.registrationStatus || 'pending').toLowerCase() !== statusFilter.toLowerCase()) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [students, searchTerm, selectedCollege, selectedDepartment, selectedSemester, selectedBatch, selectedOption, statusFilter]);
+
+  const hasActiveFilters =
+    searchTerm.trim() !== '' ||
+    selectedCollege !== 'all' ||
+    selectedDepartment !== 'all' ||
+    selectedSemester !== 'all' ||
+    (selectedBatch !== 'all' && selectedBatch.trim() !== '') ||
+    selectedOption !== 'all' ||
+    statusFilter !== 'all';
+
+  const handleResetFilters = () => {
+    setSearchTerm('');
+    setSelectedCollege('all');
+    setSelectedDepartment('all');
+    setSelectedSemester('all');
+    setSelectedBatch('all');
+    setSelectedOption('all');
+    setStatusFilter('all');
+  };
+
+  // Excel Export Handler
+  const handleExportExcel = () => {
+    if (!filteredStudents.length) {
+      alert('No student records found to export with the current filters.');
+      return;
+    }
+
+    const excelRows = filteredStudents.map((s, index) => ({
+      'Sl No': index + 1,
+      'Form ID': s.formId || 'N/A',
+      'Student Name': s.name || 'N/A',
+      'Exam Reg No': s.examRegistrationNumber || 'N/A',
+      'College': s.college || 'N/A',
+      'Department': s.department || 'N/A',
+      'Semester': s.semester || 'N/A',
+      'Academic / Batch Year': s.academicYear || s.batchYear || (s.preferredDate ? new Date(s.preferredDate).getFullYear().toString() : 'N/A'),
+      'Option': s.internshipOption || 'N/A',
+      'Preferred Technology': s.technologyPreferred || s.course || 'N/A',
+      'Mobile No': s.phone || s.phoneNumber || 'N/A',
+      'Email Address': s.email || 'N/A',
+      'Gender': s.gender ? (s.gender.charAt(0).toUpperCase() + s.gender.slice(1)) : 'N/A',
+      'Preferred Date': s.preferredDate ? new Date(s.preferredDate).toLocaleDateString('en-GB') : 'N/A',
+      'Status': (s.registrationStatus || 'pending').toUpperCase(),
+      'Fees (₹)': s.fees || 0,
+      'Registration Date': s.createdAt ? new Date(s.createdAt).toLocaleDateString('en-GB') : 'N/A',
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(excelRows);
+
+    // Auto-fit column widths
+    worksheet['!cols'] = [
+      { wch: 7 },   // Sl No
+      { wch: 16 },  // Form ID
+      { wch: 22 },  // Student Name
+      { wch: 16 },  // Exam Reg No
+      { wch: 28 },  // College
+      { wch: 26 },  // Department
+      { wch: 10 },  // Semester
+      { wch: 22 },  // Academic / Batch Year
+      { wch: 14 },  // Option
+      { wch: 30 },  // Technology
+      { wch: 15 },  // Mobile
+      { wch: 26 },  // Email
+      { wch: 12 },  // Gender
+      { wch: 15 },  // Preferred Date
+      { wch: 12 },  // Status
+      { wch: 10 },  // Fees
+      { wch: 16 },  // Registration Date
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
+
+    // Dynamic filename based on applied filters
+    const dateStr = new Date().toISOString().split('T')[0];
+    const nameParts = ['Students'];
+    if (selectedOption !== 'all') nameParts.push(selectedOption.replace(/[^a-zA-Z0-9]/g, '_'));
+    if (selectedBatch !== 'all') nameParts.push(selectedBatch.replace(/[^a-zA-Z0-9]/g, '_'));
+    if (selectedSemester !== 'all') nameParts.push(selectedSemester.replace(/[^a-zA-Z0-9]/g, '_'));
+    if (selectedCollege !== 'all') nameParts.push(selectedCollege.slice(0, 15).replace(/[^a-zA-Z0-9]/g, '_'));
+    nameParts.push(dateStr);
+
+    XLSX.writeFile(workbook, `${nameParts.join('_')}.xlsx`);
+  };
 
   const handleViewDetails = (student) => {
     setSelectedStudentForDetails(student);
@@ -45,7 +284,12 @@ const KTUInternshipList = () => {
       registrationStatus: student.registrationStatus || 'pending',
       fees: student.fees || 0,
       course: student.course || student.technologyPreferred || '',
-      modeOfCourse: student.modeOfCourse || ''
+      modeOfCourse: student.modeOfCourse || '',
+      academicYear: student.academicYear || student.batchYear || '',
+      internshipOption: student.internshipOption || 'FYUG',
+      semester: student.semester || '',
+      department: student.department || '',
+      college: student.college || ''
     });
     setShowEditModal(true);
   };
@@ -57,7 +301,13 @@ const KTUInternshipList = () => {
         registrationStatus: editData.registrationStatus,
         fees: Number(editData.fees),
         course: editData.course,
-        modeOfCourse: editData.modeOfCourse
+        modeOfCourse: editData.modeOfCourse,
+        academicYear: editData.academicYear,
+        batchYear: editData.academicYear,
+        internshipOption: editData.internshipOption,
+        semester: editData.semester,
+        department: editData.department,
+        college: editData.college
       };
       await api.put(`/registrations/${selectedStudent._id}`, payload);
       alert('Details updated successfully!');
@@ -67,6 +317,23 @@ const KTUInternshipList = () => {
     } catch (error) {
       console.error('Error updating KTU student details:', error);
       alert('Failed to update details');
+    }
+  };
+
+  const getOptionBadge = (option) => {
+    switch ((option || '').toUpperCase()) {
+      case 'FYUG':
+        return <Badge bg="primary">{option}</Badge>;
+      case 'B.TECH':
+        return <Badge bg="info" text="dark">{option}</Badge>;
+      case 'KTU':
+        return <Badge bg="success">{option}</Badge>;
+      case 'IV':
+        return <Badge bg="warning" text="dark">IV</Badge>;
+      case 'DIPLOMA':
+        return <Badge bg="secondary">{option}</Badge>;
+      default:
+        return <Badge bg="info">{option || 'N/A'}</Badge>;
     }
   };
 
@@ -92,13 +359,13 @@ const KTUInternshipList = () => {
               </small>
             </div>
           </div>
-          <span className="badge bg-info flex-shrink-0" style={{fontSize: '0.65rem'}}>
-            {student.internshipOption || 'N/A'}
-          </span>
+          <div className="flex-shrink-0">
+            {getOptionBadge(student.internshipOption)}
+          </div>
         </div>
 
         <div className="mb-2">
-          <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Technology:</small>
+          <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Technology / Domain:</small>
           <div className="fw-bold text-truncate" style={{fontSize: '0.8rem'}}>{student.technologyPreferred || student.course || 'N/A'}</div>
         </div>
 
@@ -106,6 +373,19 @@ const KTUInternshipList = () => {
           <Col xs={6}>
             <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>College</small>
             <div className="text-truncate capitalize" style={{fontSize: '0.75rem'}}>{student.college || 'N/A'}</div>
+          </Col>
+          <Col xs={6}>
+            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Batch / Sem</small>
+            <div className="text-truncate" style={{fontSize: '0.75rem'}}>
+              {student.academicYear || student.batchYear || (student.preferredDate ? new Date(student.preferredDate).getFullYear().toString() : 'N/A')} {student.semester ? `(${student.semester})` : ''}
+            </div>
+          </Col>
+        </div>
+
+        <div className="row g-1 mx-0 pt-1 border-top border-secondary border-opacity-25">
+          <Col xs={6}>
+            <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Department</small>
+            <div className="text-truncate capitalize" style={{fontSize: '0.75rem'}}>{student.department || 'N/A'}</div>
           </Col>
           <Col xs={6}>
             <small className="text-light opacity-75 d-block" style={{fontSize: '0.7rem'}}>Contact</small>
@@ -121,12 +401,12 @@ const KTUInternshipList = () => {
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
         <code className="small">{student.formId}</code>
       </td>
-      <td style={{borderColor: 'rgba(255,255,255,0.1)', maxWidth: '220px'}}>
+      <td style={{borderColor: 'rgba(255,255,255,0.1)', maxWidth: '200px'}}>
         <div className="d-flex align-items-center">
           <div className="rounded-circle d-flex align-items-center justify-content-center me-2 me-md-3 flex-shrink-0" style={{ width: '36px', height: '36px', background: 'rgba(255,255,255,0.1)', fontSize: '0.875rem' }}>
-            <i className="bi bi-person-fill"></i>
+            <i className={`bi ${student.gender === 'female' ? 'bi-gender-female text-danger' : student.gender === 'male' ? 'bi-gender-male text-primary' : 'bi-person-fill'}`}></i>
           </div>
-          <div className="min-w-0" style={{maxWidth: '180px'}}>
+          <div className="min-w-0" style={{maxWidth: '160px'}}>
             <div className="fw-bold text-truncate small capitalize" title={student.name || ""}>{student.name}</div>
             <small className="text-light opacity-75 d-none d-md-block text-truncate" style={{fontSize: '0.7rem'}} title={student.examRegistrationNumber || student.regNumber || 'N/A'}>
               {student.examRegistrationNumber || student.regNumber || 'N/A'}
@@ -138,32 +418,55 @@ const KTUInternshipList = () => {
         <div className="text-truncate capitalize" style={{maxWidth: '140px'}} title={student.college || 'N/A'}>{student.college || 'N/A'}</div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-sm-table-cell">
-        <span className="badge bg-info small">{student.internshipOption || 'N/A'}</span>
+        {getOptionBadge(student.internshipOption)}
+      </td>
+      <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-md-table-cell">
+        <div className="fw-semibold small">
+          {student.academicYear || student.batchYear || (student.preferredDate ? new Date(student.preferredDate).getFullYear().toString() : 'N/A')}
+        </div>
+        {student.semester && <small className="badge bg-secondary opacity-75" style={{fontSize: '0.65rem'}}>{student.semester}</small>}
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
         <div className="text-truncate small" style={{maxWidth: '140px'}}>{student.technologyPreferred || student.course || 'N/A'}</div>
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-md-table-cell">
-        <div className="small text-truncate" style={{maxWidth: '140px'}}>{student.phone || student.phoneNumber || 'N/A'}</div>
-        {student.email && <small className="text-light opacity-75 d-block text-truncate" style={{fontSize: '0.7rem', maxWidth: '140px'}}>{student.email}</small>}
+        <div className="small text-truncate" style={{maxWidth: '130px'}}>{student.phone || student.phoneNumber || 'N/A'}</div>
+        {student.email && <small className="text-light opacity-75 d-block text-truncate" style={{fontSize: '0.7rem', maxWidth: '130px'}}>{student.email}</small>}
       </td>
       <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="d-none d-xl-table-cell">
-        <div className="text-truncate small capitalize" style={{maxWidth: '120px'}}>{student.department || 'N/A'}</div>
+        <div className="text-truncate small capitalize" style={{maxWidth: '120px'}} title={student.department || 'N/A'}>{student.department || 'N/A'}</div>
       </td>
     </tr>
   );
 
   return (
     <Container fluid className="py-2">
+      {/* Top Header */}
       <Row className="mb-2 mb-md-3">
         <Col>
           <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
             <div className="text-center text-sm-start">
               <h2 className="text-white mb-1 fs-5 fs-sm-4 fs-md-3">Internship Registrations</h2>
-              <p className="text-light mb-0 d-none d-md-block small">Manage internship registrations from website</p>
+              <p className="text-light mb-0 d-none d-md-block small">Manage and filter internship registrations from website</p>
             </div>
-            <div className='d-flex gap-1 w-100 w-sm-auto justify-content-sm-end'>
-              <Button variant="outline-light" className="bg-transparent border-white text-white d-flex align-items-center" onClick={fetchKTUStudents} size="sm">
+            <div className='d-flex gap-2 w-100 w-sm-auto justify-content-sm-end flex-wrap'>
+              <Button 
+                variant="success" 
+                size="sm" 
+                className="d-flex align-items-center shadow-sm fw-semibold" 
+                onClick={handleExportExcel}
+                disabled={filteredStudents.length === 0}
+                title="Download filtered students as Excel (.xlsx)"
+              >
+                <i className="bi bi-file-earmark-excel-fill pe-1 pe-sm-2"></i>
+                <span>Export to Excel ({filteredStudents.length})</span>
+              </Button>
+              <Button 
+                variant="outline-light" 
+                className="bg-transparent border-white text-white d-flex align-items-center" 
+                onClick={fetchKTUStudents} 
+                size="sm"
+              >
                 <i className="bi bi-arrow-clockwise pe-1 pe-sm-2"></i>
                 <span className="d-none d-sm-inline">Refresh</span>
               </Button>
@@ -172,14 +475,15 @@ const KTUInternshipList = () => {
         </Col>
       </Row>
 
-      <Row className="mb-2 mb-md-3 g-1 g-sm-2 g-md-3">
+      {/* Stats Cards */}
+      <Row className="mb-3 g-2 g-md-3">
         <Col xs={6} sm={4}>
-          <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(255,255,255,0.1)'}}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">{students.length}</h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Total Registrations</small>
+                  <small className="text-light opacity-75" style={{fontSize: '0.75rem'}}>Total Registrations</small>
                 </div>
                 <i className="bi bi-people text-primary fs-6 fs-sm-5 fs-md-4"></i>
               </div>
@@ -187,29 +491,29 @@ const KTUInternshipList = () => {
           </Card>
         </Col>
         <Col xs={6} sm={4}>
-          <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(255,255,255,0.1)'}}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
-                    {new Set(students.map(s => s.college).filter(Boolean)).size}
+                    {uniqueColleges.length}
                   </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Unique Colleges</small>
+                  <small className="text-light opacity-75" style={{fontSize: '0.75rem'}}>Unique Colleges</small>
                 </div>
                 <i className="bi bi-building text-success fs-6 fs-sm-5 fs-md-4"></i>
               </div>
             </Card.Body>
           </Card>
         </Col>
-        <Col xs={6} sm={4}>
-          <Card className="bg-dark text-white h-100" style={{border: 'none'}}>
+        <Col xs={12} sm={4}>
+          <Card className="bg-dark text-white h-100" style={{border: '1px solid rgba(255,255,255,0.1)'}}>
             <Card.Body className="p-2 p-sm-3">
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <h4 className="mb-0 fs-6 fs-sm-5 fs-md-4">
                     {new Set(students.map(s => s.technologyPreferred).filter(Boolean)).size}
                   </h4>
-                  <small className="text-light" style={{fontSize: '0.75rem'}}>Technologies</small>
+                  <small className="text-light opacity-75" style={{fontSize: '0.75rem'}}>Technologies</small>
                 </div>
                 <i className="bi bi-cpu text-info fs-6 fs-sm-5 fs-md-4"></i>
               </div>
@@ -218,36 +522,266 @@ const KTUInternshipList = () => {
         </Col>
       </Row>
 
-      <Row className="mb-2 mb-md-3 g-2">
-        <Col xs={12} md={6} lg={5}>
-          <InputGroup size="sm">
-            <Form.Control
-              type="text"
-              placeholder="Search registrations..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-dark text-white border-secondary"
-              style={{fontSize: '0.875rem'}}
-            />
-            {searchTerm && (
-              <Button variant="outline-secondary" size="sm" className="border-secondary" onClick={() => setSearchTerm('')}>
-                <i className="bi bi-x"></i>
-              </Button>
-            )}
-            <Button variant="outline-secondary" className="border-secondary" size="sm">
-              <i className="bi bi-search"></i>
-            </Button>
-          </InputGroup>
-        </Col>
-      </Row>
+      {/* Filter Section */}
+      <Card className="bg-dark text-white mb-3 border-secondary border-opacity-50 shadow-sm">
+        <Card.Body className="p-3">
+          {/* Row 1: Search & Quick Reset */}
+          <Row className="g-2 mb-2 align-items-center">
+            <Col xs={12} md={6}>
+              <InputGroup size="sm">
+                <InputGroup.Text className="bg-dark text-light border-secondary">
+                  <i className="bi bi-search"></i>
+                </InputGroup.Text>
+                <Form.Control
+                  type="text"
+                  placeholder="Search name, college, dept, phone, reg no, form id..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="bg-dark text-white border-secondary"
+                  style={{fontSize: '0.85rem'}}
+                />
+                {searchTerm && (
+                  <Button variant="outline-secondary" size="sm" className="border-secondary text-light" onClick={() => setSearchTerm('')}>
+                    <i className="bi bi-x"></i>
+                  </Button>
+                )}
+              </InputGroup>
+            </Col>
+            <Col xs={12} md={6} className="d-flex justify-content-md-end align-items-center gap-2">
+              <span className="small text-light opacity-75">
+                Showing <strong className="text-white">{filteredStudents.length}</strong> of {students.length} students
+              </span>
+              {hasActiveFilters && (
+                <Button 
+                  variant="outline-danger" 
+                  size="sm" 
+                  onClick={handleResetFilters}
+                  className="py-0 px-2 d-flex align-items-center gap-1"
+                  style={{ fontSize: '0.75rem' }}
+                >
+                  <i className="bi bi-arrow-counterclockwise"></i> Reset Filters
+                </Button>
+              )}
+            </Col>
+          </Row>
 
+          {/* Row 2: Comprehensive Dropdown Filters */}
+          <Row className="g-2">
+            {/* Option (FYUG / B.Tech / KTU / IV / Diploma) */}
+            <Col xs={6} sm={4} md={2}>
+              <Form.Group>
+                <Form.Label className="small text-light opacity-75 mb-1" style={{ fontSize: '0.72rem' }}>
+                  <i className="bi bi-tag me-1 text-primary"></i>Option
+                </Form.Label>
+                <Form.Select
+                  size="sm"
+                  className="bg-dark text-white border-secondary"
+                  value={selectedOption}
+                  onChange={(e) => setSelectedOption(e.target.value)}
+                  style={{ fontSize: '0.8rem' }}
+                >
+                  <option value="all">All Options</option>
+                  {uniqueOptions.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+
+            {/* Academic Year / Batch (Editable Input with table datalist + Dropdown) */}
+            <Col xs={6} sm={4} md={2}>
+              <Form.Group>
+                <Form.Label className="small text-light opacity-75 mb-1 d-flex justify-content-between align-items-center" style={{ fontSize: '0.72rem' }}>
+                  <span><i className="bi bi-calendar3 me-1 text-warning"></i>Batch / Year</span>
+                  {selectedBatch && selectedBatch !== 'all' && (
+                    <span 
+                      role="button" 
+                      onClick={() => setSelectedBatch('all')} 
+                      className="text-danger cursor-pointer"
+                      style={{ fontSize: '0.68rem', cursor: 'pointer' }}
+                      title="Clear batch filter"
+                    >
+                      Clear
+                    </span>
+                  )}
+                </Form.Label>
+                <InputGroup size="sm">
+                  <Form.Control
+                    type="text"
+                    size="sm"
+                    className="bg-dark text-white border-secondary"
+                    placeholder={uniqueBatches.length > 0 ? "Type or select..." : "e.g. 2025-2030"}
+                    value={selectedBatch === 'all' ? '' : selectedBatch}
+                    onChange={(e) => setSelectedBatch(e.target.value)}
+                    style={{ fontSize: '0.8rem' }}
+                    list="batch-filter-datalist"
+                  />
+                  <datalist id="batch-filter-datalist">
+                    {uniqueBatches.map((b) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </datalist>
+
+                  <Dropdown align="end">
+                    <Dropdown.Toggle
+                      variant="outline-secondary"
+                      size="sm"
+                      className="border-secondary text-white px-2"
+                      id="batch-dropdown-toggle"
+                      title="Select batch from table records"
+                    />
+                    <Dropdown.Menu className="bg-dark border-secondary shadow dropdown-menu-dark" style={{ maxHeight: '240px', overflowY: 'auto' }}>
+                      <Dropdown.Item
+                        active={selectedBatch === 'all' || !selectedBatch}
+                        onClick={() => setSelectedBatch('all')}
+                        className="text-white small"
+                      >
+                        All Batches
+                      </Dropdown.Item>
+                      {uniqueBatches.length > 0 && <Dropdown.Divider className="border-secondary" />}
+                      {uniqueBatches.length === 0 ? (
+                        <Dropdown.Item disabled className="text-muted small fst-italic">
+                          No batches found in table
+                        </Dropdown.Item>
+                      ) : (
+                        uniqueBatches.map((b) => (
+                          <Dropdown.Item
+                            key={b}
+                            active={selectedBatch === b}
+                            onClick={() => setSelectedBatch(b)}
+                            className="text-white small"
+                          >
+                            {b}
+                          </Dropdown.Item>
+                        ))
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
+                </InputGroup>
+              </Form.Group>
+            </Col>
+
+            {/* Semester */}
+            <Col xs={6} sm={4} md={2}>
+              <Form.Group>
+                <Form.Label className="small text-light opacity-75 mb-1" style={{ fontSize: '0.72rem' }}>
+                  <i className="bi bi-mortarboard me-1 text-info"></i>Semester
+                </Form.Label>
+                <Form.Select
+                  size="sm"
+                  className="bg-dark text-white border-secondary"
+                  value={selectedSemester}
+                  onChange={(e) => setSelectedSemester(e.target.value)}
+                  style={{ fontSize: '0.8rem' }}
+                >
+                  <option value="all">All Semesters</option>
+                  {uniqueSemesters.map((sem) => (
+                    <option key={sem} value={sem}>{sem}</option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+
+            {/* College */}
+            <Col xs={6} sm={6} md={3}>
+              <Form.Group>
+                <Form.Label className="small text-light opacity-75 mb-1" style={{ fontSize: '0.72rem' }}>
+                  <i className="bi bi-building me-1 text-success"></i>College
+                </Form.Label>
+                <Form.Select
+                  size="sm"
+                  className="bg-dark text-white border-secondary"
+                  value={selectedCollege}
+                  onChange={(e) => setSelectedCollege(e.target.value)}
+                  style={{ fontSize: '0.8rem' }}
+                >
+                  <option value="all">All Colleges ({uniqueColleges.length})</option>
+                  {uniqueColleges.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+
+            {/* Department */}
+            <Col xs={12} sm={6} md={3}>
+              <Form.Group>
+                <Form.Label className="small text-light opacity-75 mb-1" style={{ fontSize: '0.72rem' }}>
+                  <i className="bi bi-diagram-3 me-1 text-danger"></i>Department
+                </Form.Label>
+                <Form.Select
+                  size="sm"
+                  className="bg-dark text-white border-secondary"
+                  value={selectedDepartment}
+                  onChange={(e) => setSelectedDepartment(e.target.value)}
+                  style={{ fontSize: '0.8rem' }}
+                >
+                  <option value="all">All Departments ({uniqueDepartments.length})</option>
+                  {uniqueDepartments.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+          </Row>
+
+          {/* Active Filter Badges */}
+          {hasActiveFilters && (
+            <div className="d-flex flex-wrap align-items-center gap-1 mt-2 pt-2 border-top border-secondary border-opacity-25">
+              <span className="small text-light opacity-60 me-1" style={{ fontSize: '0.72rem' }}>Active filters:</span>
+              {selectedOption !== 'all' && (
+                <Badge bg="primary" className="cursor-pointer" onClick={() => setSelectedOption('all')}>
+                  Option: {selectedOption} <i className="bi bi-x"></i>
+                </Badge>
+              )}
+              {selectedBatch !== 'all' && selectedBatch.trim() !== '' && (
+                <Badge bg="warning" text="dark" className="cursor-pointer" onClick={() => setSelectedBatch('all')}>
+                  Batch / Year: {selectedBatch} <i className="bi bi-x"></i>
+                </Badge>
+              )}
+              {selectedSemester !== 'all' && (
+                <Badge bg="info" text="dark" className="cursor-pointer" onClick={() => setSelectedSemester('all')}>
+                  Sem: {selectedSemester} <i className="bi bi-x"></i>
+                </Badge>
+              )}
+              {selectedCollege !== 'all' && (
+                <Badge bg="success" className="cursor-pointer" onClick={() => setSelectedCollege('all')}>
+                  College: {selectedCollege.slice(0, 15)}... <i className="bi bi-x"></i>
+                </Badge>
+              )}
+              {selectedDepartment !== 'all' && (
+                <Badge bg="secondary" className="cursor-pointer" onClick={() => setSelectedDepartment('all')}>
+                  Dept: {selectedDepartment.slice(0, 15)}... <i className="bi bi-x"></i>
+                </Badge>
+              )}
+              {statusFilter !== 'all' && (
+                <Badge bg="light" text="dark" className="cursor-pointer" onClick={() => setStatusFilter('all')}>
+                  Status: {statusFilter} <i className="bi bi-x"></i>
+                </Badge>
+              )}
+              {searchTerm && (
+                <Badge bg="dark" className="border border-secondary cursor-pointer" onClick={() => setSearchTerm('')}>
+                  Search: "{searchTerm}" <i className="bi bi-x"></i>
+                </Badge>
+              )}
+            </div>
+          )}
+        </Card.Body>
+      </Card>
+
+      {/* Mobile Card View */}
       <div className="d-block d-md-none">
         <Row>
           <Col>
             {filteredStudents.length === 0 ? (
               <div className="text-center py-4">
                 <i className="bi bi-people fs-1 text-light opacity-50"></i>
-                <h5 className="text-light mt-2 fs-6">No registrations found</h5>
+                <h5 className="text-light mt-2 fs-6">No registrations match your filter</h5>
+                {hasActiveFilters && (
+                  <Button variant="outline-primary" size="sm" onClick={handleResetFilters} className="mt-2">
+                    Clear Filters
+                  </Button>
+                )}
               </div>
             ) : (
               <div>
@@ -260,15 +794,22 @@ const KTUInternshipList = () => {
         </Row>
       </div>
 
+      {/* Desktop Table View */}
       <div className="d-none d-md-block">
         <Row>
           <Col>
-            <Card className="bg-dark text-white" style={{border: 'none'}}>
+            <Card className="bg-dark text-white border-0 shadow-sm">
               <Card.Body className="p-0">
                 {filteredStudents.length === 0 ? (
-                  <div className="text-center py-4">
-                    <i className="bi bi-people display-1 text-light opacity-50"></i>
+                  <div className="text-center py-5">
+                    <i className="bi bi-people display-4 text-light opacity-50"></i>
                     <h5 className="text-light mt-2">No registrations found</h5>
+                    <p className="text-light opacity-75 small">No records match the applied filters.</p>
+                    {hasActiveFilters && (
+                      <Button variant="outline-primary" size="sm" onClick={handleResetFilters}>
+                        Clear All Filters
+                      </Button>
+                    )}
                   </div>
                 ) : (
                   <div className="table-responsive">
@@ -279,6 +820,7 @@ const KTUInternshipList = () => {
                           <th className="border-secondary py-2 small">Name / Reg No</th>
                           <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
                           <th className="border-secondary py-2 small d-none d-sm-table-cell">Option</th>
+                          <th className="border-secondary py-2 small d-none d-md-table-cell">Batch / Sem</th>
                           <th className="border-secondary py-2 small">Technology</th>
                           <th className="border-secondary py-2 small d-none d-md-table-cell">Contact</th>
                           <th className="border-secondary py-2 small d-none d-xl-table-cell">Department</th>
@@ -314,7 +856,7 @@ const KTUInternshipList = () => {
           <div className="d-flex flex-wrap align-items-center gap-2">
             <Modal.Title className="fs-5 fw-bold text-white mb-0 d-flex align-items-center gap-2">
               <i className="bi bi-person-badge text-primary"></i>
-              KTU / Internship Student Details
+              Student Registration Details
             </Modal.Title>
             {selectedStudentForDetails?.formId && (
               <Badge bg="secondary" className="px-2 py-1 font-monospace" style={{ fontSize: '0.75rem' }}>
@@ -325,7 +867,7 @@ const KTUInternshipList = () => {
               {selectedStudentForDetails?.institution}
             </Badge>
             <Badge bg="info" text="dark" className="text-capitalize" style={{ fontSize: '0.7rem' }}>
-              {selectedStudentForDetails?.internshipOption || selectedStudentForDetails?.category || 'Internship'}
+              {selectedStudentForDetails?.internshipOption || 'Internship'}
             </Badge>
             <Badge bg={selectedStudentForDetails?.registrationStatus === 'approved' ? 'success' : selectedStudentForDetails?.registrationStatus === 'rejected' ? 'danger' : 'warning'} text={selectedStudentForDetails?.registrationStatus === 'pending' ? 'dark' : 'white'} className="text-capitalize" style={{ fontSize: '0.7rem' }}>
               {selectedStudentForDetails?.registrationStatus || 'pending'}
@@ -368,6 +910,11 @@ const KTUInternshipList = () => {
                           Sem: {selectedStudentForDetails.semester}
                         </span>
                       )}
+                      {(selectedStudentForDetails.academicYear || selectedStudentForDetails.batchYear) && (
+                        <span className="badge bg-warning text-dark">
+                          Batch: {selectedStudentForDetails.academicYear || selectedStudentForDetails.batchYear}
+                        </span>
+                      )}
                     </div>
                   </Col>
                   <Col md={4} className="text-md-end">
@@ -403,6 +950,15 @@ const KTUInternshipList = () => {
                     <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
                       <i className="bi bi-mortarboard text-info me-1"></i>
                       {selectedStudentForDetails.course || selectedStudentForDetails.technologyPreferred || 'N/A'}
+                    </span>
+                  </div>
+                </Col>
+                <Col sm={6} md={3}>
+                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Batch / Academic Year</small>
+                    <span className="fw-bold text-warning d-block font-monospace" style={{ fontSize: '0.85rem' }}>
+                      <i className="bi bi-calendar3 me-1"></i>
+                      {selectedStudentForDetails.academicYear || selectedStudentForDetails.batchYear || (selectedStudentForDetails.preferredDate ? new Date(selectedStudentForDetails.preferredDate).getFullYear().toString() : 'N/A')}
                     </span>
                   </div>
                 </Col>
@@ -460,9 +1016,10 @@ const KTUInternshipList = () => {
                 </Col>
                 <Col sm={6} md={3}>
                   <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
-                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Laptop Available</small>
-                    <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
-                      {selectedStudentForDetails.laptopAvailable ? 'Yes' : 'No'}
+                    <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Gender</small>
+                    <span className="fw-bold text-white d-block text-capitalize" style={{ fontSize: '0.85rem' }}>
+                      <i className={`bi ${selectedStudentForDetails.gender === 'female' ? 'bi-gender-female text-danger' : selectedStudentForDetails.gender === 'male' ? 'bi-gender-male text-primary' : 'bi-gender-ambiguous text-info'} me-1`}></i>
+                      {selectedStudentForDetails.gender ? (selectedStudentForDetails.gender.charAt(0).toUpperCase() + selectedStudentForDetails.gender.slice(1)) : 'N/A'}
                     </span>
                   </div>
                 </Col>
@@ -492,75 +1049,161 @@ const KTUInternshipList = () => {
             }}
           >
             <i className="bi bi-pencil me-1"></i>
-            Edit Status
+            Edit Details
           </Button>
         </Modal.Footer>
       </Modal>
 
+      {/* Edit Modal */}
       <Modal 
         show={showEditModal} 
         onHide={() => setShowEditModal(false)}
         centered
-        contentClassName="bg-dark text-white"
+        size="lg"
+        contentClassName="bg-dark text-white border-secondary"
       >
         <Modal.Header closeButton closeVariant="white" className="border-secondary py-2">
           <Modal.Title className="fs-6">
             <i className="bi bi-gear me-2"></i>
-            Update Internship Details
+            Update Registration Details
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-dark text-white">
           <Form>
-            <Form.Group className="mb-3">
-              <Form.Label>Status</Form.Label>
-              <Form.Select
-                className="bg-dark text-white border-secondary"
-                value={editData.registrationStatus}
-                onChange={(e) => setEditData({...editData, registrationStatus: e.target.value})}
-              >
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </Form.Select>
-            </Form.Group>
+            <Row className="g-3">
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">Status</Form.Label>
+                  <Form.Select
+                    className="bg-dark text-white border-secondary"
+                    value={editData.registrationStatus}
+                    onChange={(e) => setEditData({...editData, registrationStatus: e.target.value})}
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
 
-            <Form.Group className="mb-3">
-              <Form.Label>Fees</Form.Label>
-              <Form.Control
-                type="number"
-                className="bg-dark text-white border-secondary"
-                value={editData.fees}
-                onChange={(e) => setEditData({...editData, fees: e.target.value})}
-              />
-            </Form.Group>
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">Option</Form.Label>
+                  <Form.Select
+                    className="bg-dark text-white border-secondary"
+                    value={editData.internshipOption}
+                    onChange={(e) => setEditData({...editData, internshipOption: e.target.value})}
+                  >
+                    <option value="FYUG">FYUG</option>
+                    <option value="B.Tech">B.Tech</option>
+                    <option value="KTU">KTU</option>
+                    <option value="IV">IV (Industrial Visit)</option>
+                    <option value="Diploma">Diploma</option>
+                    <option value="MCA">MCA</option>
+                    <option value="M.Tech">M.Tech</option>
+                    <option value="Others">Others</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
 
-            <Form.Group className="mb-3">
-              <Form.Label>Course / Technology</Form.Label>
-              <Form.Control
-                type="text"
-                className="bg-dark text-white border-secondary"
-                value={editData.course}
-                onChange={(e) => setEditData({...editData, course: e.target.value})}
-              />
-            </Form.Group>
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">Academic Year / Batch</Form.Label>
+                  <Form.Control
+                    type="text"
+                    list="modalBatchList"
+                    className="bg-dark text-white border-secondary"
+                    placeholder="e.g. 2026-2029"
+                    value={editData.academicYear}
+                    onChange={(e) => setEditData({...editData, academicYear: e.target.value})}
+                  />
+                  <datalist id="modalBatchList">
+                    {uniqueBatches.map(b => <option key={b} value={b} />)}
+                  </datalist>
+                </Form.Group>
+              </Col>
 
-            <Form.Group className="mb-3">
-              <Form.Label>Mode of Course</Form.Label>
-              <Form.Select
-                className="bg-dark text-white border-secondary"
-                value={editData.modeOfCourse}
-                onChange={(e) => setEditData({...editData, modeOfCourse: e.target.value})}
-              >
-                <option value="">Select Mode</option>
-                <option value="Detailed">Detailed</option>
-                <option value="Fastrack">Fastrack</option>
-                <option value="Online">Online</option>
-                <option value="Offline">Offline</option>
-              </Form.Select>
-            </Form.Group>
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">Semester</Form.Label>
+                  <Form.Control
+                    type="text"
+                    className="bg-dark text-white border-secondary"
+                    placeholder="e.g. S6"
+                    value={editData.semester}
+                    onChange={(e) => setEditData({...editData, semester: e.target.value})}
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">College</Form.Label>
+                  <Form.Control
+                    type="text"
+                    className="bg-dark text-white border-secondary"
+                    value={editData.college}
+                    onChange={(e) => setEditData({...editData, college: e.target.value})}
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">Department</Form.Label>
+                  <Form.Control
+                    type="text"
+                    className="bg-dark text-white border-secondary"
+                    value={editData.department}
+                    onChange={(e) => setEditData({...editData, department: e.target.value})}
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">Fees (₹)</Form.Label>
+                  <Form.Control
+                    type="number"
+                    className="bg-dark text-white border-secondary"
+                    value={editData.fees}
+                    onChange={(e) => setEditData({...editData, fees: e.target.value})}
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">Course / Technology</Form.Label>
+                  <Form.Control
+                    type="text"
+                    className="bg-dark text-white border-secondary"
+                    value={editData.course}
+                    onChange={(e) => setEditData({...editData, course: e.target.value})}
+                  />
+                </Form.Group>
+              </Col>
+
+              <Col xs={12} sm={6}>
+                <Form.Group>
+                  <Form.Label className="small text-light">Mode of Course</Form.Label>
+                  <Form.Select
+                    className="bg-dark text-white border-secondary"
+                    value={editData.modeOfCourse}
+                    onChange={(e) => setEditData({...editData, modeOfCourse: e.target.value})}
+                  >
+                    <option value="">Select Mode</option>
+                    <option value="Detailed">Detailed</option>
+                    <option value="Fastrack">Fastrack</option>
+                    <option value="Online">Online</option>
+                    <option value="Offline">Offline</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            </Row>
           </Form>
 
-          <div className="d-flex justify-content-end gap-2 mt-4">
+          <div className="d-flex justify-content-end gap-2 mt-4 pt-2 border-top border-secondary border-opacity-50">
             <Button variant="secondary" size="sm" onClick={() => setShowEditModal(false)}>
               Cancel
             </Button>
@@ -570,7 +1213,6 @@ const KTUInternshipList = () => {
           </div>
         </Modal.Body>
       </Modal>
-
     </Container>
   );
 };

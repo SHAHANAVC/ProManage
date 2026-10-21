@@ -129,6 +129,7 @@ const KTUStudentModal = ({ isOpen, onClose, studentId }) => {
                                             <div><p className="text-xs text-gray-500">College</p><p className="font-medium">{student.college}</p></div>
                                             <div><p className="text-xs text-gray-500">Department</p><p className="font-medium">{student.department}</p></div>
                                             <div><p className="text-xs text-gray-500">Semester</p><p className="font-medium">{student.semester}</p></div>
+                                            <div><p className="text-xs text-gray-500">Batch / Academic Year</p><p className="font-medium">{student.academicYear || student.batchYear || 'N/A'}</p></div>
                                             <div><p className="text-xs text-gray-500">Exam Reg No</p><p className="font-medium">{student.examRegistrationNumber}</p></div>
                                             <div><p className="text-xs text-gray-500">Technology</p><p className="font-medium">{student.technologyPreferred}</p></div>
                                             <div><p className="text-xs text-gray-500">Preferred Date</p><p className="font-medium">{new Date(student.preferredDate).toLocaleDateString()}</p></div>

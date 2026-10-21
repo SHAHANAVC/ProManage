@@ -26,8 +26,9 @@ const schema = z.object({
     "Digital Marketing"
   ], { required_error: "Please select a technology" }),
   preferredDate: z.string().min(1, "Preferred Date is required"),
-  laptopAvailable: z.enum(["Yes", "No"], { required_error: "Please select an option" }),
+  gender: z.enum(["Male", "Female", "Other"]).optional(),
   examRegistrationNumber: z.string().min(10, "Exam Registration Number must be at least 10 characters long"),
+  academicYear: z.string().optional(),
 });
 
 const KTUEditModal = ({ isOpen, onClose, studentId }) => {
@@ -64,8 +65,9 @@ const KTUEditModal = ({ isOpen, onClose, studentId }) => {
                 phone: selectedStudent.phone || "",
                 technologyPreferred: selectedStudent.technologyPreferred || "",
                 preferredDate: formattedDate,
-                laptopAvailable: selectedStudent.laptopAvailable ? "Yes" : "No",
+                gender: selectedStudent.gender ? (selectedStudent.gender.charAt(0).toUpperCase() + selectedStudent.gender.slice(1).toLowerCase()) : "Male",
                 examRegistrationNumber: selectedStudent.examRegistrationNumber || "",
+                academicYear: selectedStudent.academicYear || selectedStudent.batchYear || "",
             });
         }
     }, [selectedStudent, reset, isOpen]);
@@ -77,7 +79,9 @@ const KTUEditModal = ({ isOpen, onClose, studentId }) => {
             setServerError("");
             const payload = {
                 ...data,
-                laptopAvailable: data.laptopAvailable === "Yes",
+                gender: data.gender ? data.gender.toLowerCase() : "male",
+                academicYear: data.academicYear || "",
+                batchYear: data.academicYear || "",
             };
             
             await updateStudentDetails(studentId, payload);
@@ -166,6 +170,12 @@ const KTUEditModal = ({ isOpen, onClose, studentId }) => {
                                     </div>
 
                                     <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Academic Year / Batch</label>
+                                        <input type="text" placeholder="e.g. 2026-2029" {...register("academicYear")} className={`w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500 ${errors.academicYear ? 'border-red-500' : 'border-gray-300'}`} />
+                                        {errors.academicYear && <p className="mt-1 text-sm text-red-600">{errors.academicYear.message}</p>}
+                                    </div>
+
+                                    <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">KTU Exam Reg No</label>
                                         <input type="text" {...register("examRegistrationNumber")} className={`w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500 ${errors.examRegistrationNumber ? 'border-red-500' : 'border-gray-300'}`} />
                                         {errors.examRegistrationNumber && <p className="mt-1 text-sm text-red-600">{errors.examRegistrationNumber.message}</p>}
@@ -198,18 +208,13 @@ const KTUEditModal = ({ isOpen, onClose, studentId }) => {
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Laptop Available?</label>
-                                        <div className="flex items-center space-x-4 mt-2">
-                                            <label className="inline-flex items-center">
-                                                <input type="radio" value="Yes" {...register("laptopAvailable")} className="form-radio text-blue-600" />
-                                                <span className="ml-2">Yes</span>
-                                            </label>
-                                            <label className="inline-flex items-center">
-                                                <input type="radio" value="No" {...register("laptopAvailable")} className="form-radio text-blue-600" />
-                                                <span className="ml-2">No</span>
-                                            </label>
-                                        </div>
-                                        {errors.laptopAvailable && <p className="mt-1 text-sm text-red-600">{errors.laptopAvailable.message}</p>}
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+                                        <select {...register("gender")} className={`w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500 ${errors.gender ? 'border-red-500' : 'border-gray-300'}`}>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                        {errors.gender && <p className="mt-1 text-sm text-red-600">{errors.gender.message}</p>}
                                     </div>
 
                                 </div>

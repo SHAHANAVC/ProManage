@@ -91,9 +91,17 @@ const studentSchema = new Schema({
  
     // 🔹 KTU specific / general options
     semester: { type: String },
+    gender: {
+        type: String,
+        enum: ["Male", "Female", "Other", "male", "female", "other"],
+        default: "male",
+        set: v => v ? v.toLowerCase() : v
+    },
+    academicYear: { type: String, trim: true },
+    batchYear: { type: String, trim: true },
     internshipOption: {
         type: String,
-        enum: ["Diploma", "FYUG", "B.Tech", "KTU", "MCA", "M.Tech", "Others"]
+        enum: ["Diploma", "FYUG", "B.Tech", "KTU", "MCA", "M.Tech", "IV", "Others"]
     },
     technologyPreferred: {
         type: String,
