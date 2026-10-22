@@ -103,6 +103,12 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.ok(res.body.message.includes("Not authorized"));
     });
 
+    it("POST /api/certificates/bulk-record blocks unauthenticated bulk certificate generation with 401", async () => {
+      const res = await request(app).post("/api/certificates/bulk-record").send({ certificates: [] });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
     it("GET /api/certificates/history blocks unauthenticated history access with 401", async () => {
       const res = await request(app).get("/api/certificates/history");
       assert.equal(res.statusCode, 401);

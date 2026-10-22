@@ -12,19 +12,19 @@ const certificateSchema = new Schema({
     studentId: {
         type: Schema.Types.ObjectId,
         ref: "Student",
-        required: true,
+        required: false,
         index: true,
     },
     formId: {
         type: String,
-        required: true,
+        required: false,
         trim: true,
+        default: "",
         index: true,
     },
     category: {
         type: String,
-        enum: ["internship", "project", "academic internship"],
-        required: true,
+        default: "internship",
     },
     certificateType: {
         type: String,
@@ -41,15 +41,35 @@ const certificateSchema = new Schema({
         trim: true,
         default: "",
     },
-    gender: {
+    college: {
         type: String,
-        enum: ["male", "female"],
-        default: "male",
+        trim: true,
+        default: "",
     },
     department: {
         type: String,
         trim: true,
         default: "",
+    },
+    course: {
+        type: String,
+        trim: true,
+        default: "",
+    },
+    period: {
+        type: String,
+        trim: true,
+        default: "",
+    },
+    projectTitle: {
+        type: String,
+        trim: true,
+        default: "",
+    },
+    gender: {
+        type: String,
+        enum: ["male", "female"],
+        default: "male",
     },
     duration: {
         type: String,

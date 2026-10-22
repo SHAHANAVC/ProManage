@@ -27,6 +27,7 @@ const KTURegistrations = lazy(() => import("./pages/admin/KTURegistrations"));
 const Administrative = lazy(() => import("./components/administrative/Administrative"));
 const ClientDetails = lazy(() => import("./components/admin/ClientDetails"));
 const ExpenseTracker = lazy(() => import("./components/admin/ExpenseTracker"));
+const VerifyCertificate = lazy(() => import("./pages/VerifyCertificate"));
 
 // Sleek loading fallback for page transitions
 const PageLoader = () => (
@@ -64,6 +65,7 @@ function App() {
             <Routes>
               <Route path={"/"} element={<Login />} />
               <Route path={"/internship-register"} element={<KTURegister />} />
+              <Route path={"/verify-certificate/:certificateId"} element={<VerifyCertificate />} />
               <Route
                 path="/superadmin"
                 element={

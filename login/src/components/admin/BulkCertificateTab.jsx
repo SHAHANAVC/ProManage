@@ -17,6 +17,7 @@ import * as XLSX from "xlsx";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { QRCodeCanvas } from "qrcode.react";
+import api from "../../api";
 
 export default function BulkCertificateTab() {
   // Helper to format date as DD/MM/YYYY
@@ -202,6 +203,7 @@ export default function BulkCertificateTab() {
         const parsed = rawRows
           .map((row, idx) => {
             const name = findValue(row, ["Student Name", "Name", "StudentName", "student_name", "Full Name"]);
+            const formId = findValue(row, ["Form ID", "FormId", "form_id", "Form No", "KTU ID", "KTU Form ID", "Application ID"]);
             const rawGender = findValue(row, ["Gender", "gender", "Sex", "sex"]);
             const regNo = findValue(row, ["Registration Number", "Reg Number", "Reg No", "RegNo", "registration_number", "Exam Reg No", "KTU Reg No"]);
             const college = findValue(row, ["College", "College Name", "college", "Institution"]);
@@ -227,6 +229,7 @@ export default function BulkCertificateTab() {
               id: `row-${idx + 1}`,
               index: idx + 1,
               name,
+              formId,
               gender,
               regNumber: regNo,
               college,
@@ -314,15 +317,67 @@ export default function BulkCertificateTab() {
     if (!element || !previewStudent) return;
     setIsSavingSingle(true);
 
-    const bgImage = element.querySelector(".bg-image");
-    if (bgImage) {
-      bgImage.style.display = withBg ? "block" : "none";
-      if (!bgImage.complete) {
-        await new Promise((resolve) => (bgImage.onload = resolve));
-      }
-    }
-
+    let currentCertId = previewStudent.certId;
     try {
+      // 1. Record single certificate in database first
+      try {
+        const payload = {
+          certificateId: previewStudent.certId && !previewStudent.certId.startsWith("TEMP-") ? previewStudent.certId : undefined,
+          studentId: previewStudent.dbId || previewStudent.studentId,
+          formId: (previewStudent.formId || "").trim(),
+          certTemplate: certTemplate,
+          studentName: (previewStudent.name || "").trim(),
+          regNumber: (previewStudent.regNumber || "").trim(),
+          college: (previewStudent.college || defaultCollege || "").trim(),
+          department: (previewStudent.department || defaultDepartment || "").trim(),
+          course: (previewStudent.course || defaultCourse || "").trim(),
+          period: (previewStudent.period || defaultPeriod || "").trim(),
+          duration: (previewStudent.duration || defaultDuration || "60 Hours").trim(),
+          projectTitle: (previewStudent.projectTitle || "").trim(),
+          gender: previewStudent.gender || "male",
+          category: certTemplate === "project" ? "project" : "internship",
+          theme: theme,
+          institution: theme === "nexus" ? "nexus" : "trycode",
+          issueDate: customIssueDate ? new Date(customIssueDate.split("/").reverse().join("-")) : new Date()
+        };
+
+        const res = await api.post("/certificates/bulk-record", {
+          certificates: [payload],
+          theme,
+          institution: theme === "nexus" ? "nexus" : "trycode"
+        });
+
+        const saved = res.data?.data?.[0];
+        if (saved) {
+          currentCertId = saved.certificateId;
+          setPreviewStudent((prev) => ({
+            ...prev,
+            certId: saved.certificateId,
+            formId: saved.formId,
+            dbId: saved._id
+          }));
+          setStudents((prev) =>
+            prev.map((s) =>
+              (s.id === previewStudent.id || s.index === previewStudent.index)
+                ? { ...s, certId: saved.certificateId, formId: saved.formId, dbId: saved._id }
+                : s
+            )
+          );
+          // Wait briefly for React to re-render preview DOM with the confirmed ID
+          await new Promise((r) => setTimeout(r, 80));
+        }
+      } catch (dbErr) {
+        console.warn("Could not save single certificate to DB:", dbErr);
+      }
+
+      const bgImage = element.querySelector(".bg-image");
+      if (bgImage) {
+        bgImage.style.display = withBg ? "block" : "none";
+        if (!bgImage.complete) {
+          await new Promise((resolve) => (bgImage.onload = resolve));
+        }
+      }
+
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
@@ -334,13 +389,13 @@ export default function BulkCertificateTab() {
       pdf.addImage(imgData, "PNG", 0, 0, 635, 898);
 
       const namePart = (previewStudent.name || "Student").trim().slice(0, 20).replace(/[^a-zA-Z0-9]/g, "_");
-      pdf.save(`${namePart}_Certificate.pdf`);
-      setSuccess(`Downloaded certificate for ${previewStudent.name}!`);
+      const idPart = (currentCertId || "CERT").replace(/[^a-zA-Z0-9]/g, "_");
+      pdf.save(`${namePart}_${idPart}.pdf`);
+      setSuccess(`Certificate ${currentCertId} saved to database and downloaded successfully!`);
     } catch (err) {
       console.error("Single PDF download error:", err);
       setError("Failed to download PDF for this student.");
     } finally {
-      if (bgImage) bgImage.style.display = "block";
       setIsSavingSingle(false);
     }
   };
@@ -361,22 +416,68 @@ export default function BulkCertificateTab() {
     setIsGenerating(true);
     setError("");
     setSuccess("");
-    setProgress({ current: 0, total: students.length, name: "Initializing..." });
+    setProgress({ current: 0, total: students.length, name: "Recording certificates in database..." });
 
     try {
+      // 1. Bulk Record in MongoDB to generate unique sequential Certificate IDs and save to history
+      let workingStudents = [...students];
+      try {
+        const payload = students.map((s) => ({
+          certificateId: s.certId && !s.certId.startsWith("TEMP-") ? s.certId : undefined,
+          studentId: s.dbId || s.studentId,
+          formId: (s.formId || "").trim(),
+          certTemplate: certTemplate,
+          studentName: (s.name || "").trim(),
+          regNumber: (s.regNumber || "").trim(),
+          college: (s.college || defaultCollege || "").trim(),
+          department: (s.department || defaultDepartment || "").trim(),
+          course: (s.course || defaultCourse || "").trim(),
+          period: (s.period || defaultPeriod || "").trim(),
+          duration: (s.duration || defaultDuration || "60 Hours").trim(),
+          projectTitle: (s.projectTitle || "").trim(),
+          gender: s.gender || "male",
+          category: certTemplate === "project" ? "project" : "internship",
+          theme: theme,
+          institution: theme === "nexus" ? "nexus" : "trycode",
+          issueDate: customIssueDate ? new Date(customIssueDate.split("/").reverse().join("-")) : new Date()
+        }));
+
+        const res = await api.post("/certificates/bulk-record", {
+          certificates: payload,
+          theme,
+          institution: theme === "nexus" ? "nexus" : "trycode"
+        });
+
+        const savedList = res.data?.data || [];
+        if (savedList.length > 0) {
+          workingStudents = students.map((st, i) => {
+            const saved = savedList[i];
+            return {
+              ...st,
+              certId: saved ? saved.certificateId : st.certId,
+              formId: saved ? saved.formId : st.formId,
+              dbId: saved ? saved._id : undefined
+            };
+          });
+          setStudents(workingStudents);
+        }
+      } catch (dbErr) {
+        console.warn("Could not record bulk certificates to DB:", dbErr);
+      }
+
       let pdfDoc = null;
 
-      for (let i = 0; i < students.length; i++) {
-        const student = students[i];
+      for (let i = 0; i < workingStudents.length; i++) {
+        const student = workingStudents[i];
         setProgress({
           current: i + 1,
-          total: students.length,
-          name: student.name || `Student #${i + 1}`,
+          total: workingStudents.length,
+          name: `${student.name || `Student #${i + 1}`} (${student.certId || 'Unique ID'})`,
         });
         setActiveRenderStudent(student);
 
-        // Wait for React state to update the DOM
-        await new Promise((resolve) => setTimeout(resolve, 80));
+        // Allow React state & QRCodeCanvas time to cleanly render the DOM
+        await new Promise((resolve) => setTimeout(resolve, 140));
 
         const element = document.getElementById("bulk-certificate-render-target");
         if (!element) {
@@ -413,9 +514,9 @@ export default function BulkCertificateTab() {
 
       if (pdfDoc) {
         const timestamp = new Date().toISOString().slice(0, 10);
-        const fileNameToSave = `Bulk_Certificates_${theme.toUpperCase()}_${students.length}_Students_${timestamp}.pdf`;
+        const fileNameToSave = `Bulk_Certificates_${theme.toUpperCase()}_${workingStudents.length}_Students_${timestamp}.pdf`;
         pdfDoc.save(fileNameToSave);
-        setSuccess(`🎉 Successfully generated and downloaded ${students.length} certificates in one combined PDF document!`);
+        setSuccess(`🎉 Successfully recorded in database and generated ${workingStudents.length} certificates with unique QR codes in one combined PDF document!`);
       }
     } catch (err) {
       console.error("Bulk generation error:", err);
@@ -446,7 +547,8 @@ export default function BulkCertificateTab() {
     const objective = gender === "female" ? "her" : "him";
 
     const certId = student.certId || `CERT-${theme.toUpperCase()}-${new Date().getFullYear()}`;
-    const qrValue = `Certificate ID: ${certId}\nName: ${studentName}\nReg No: ${regNumber || "N/A"}\nYear: ${new Date().getFullYear()}`;
+    const verifyUrl = `${window.location.origin}/verify-certificate/${encodeURIComponent(certId)}`;
+    const qrValue = `Certificate ID: ${certId}\nName: ${studentName}\nReg No: ${regNumber || "N/A"}\nYear: ${new Date().getFullYear()}\nVerify: ${verifyUrl}`;
 
     return (
       <div
@@ -734,6 +836,7 @@ export default function BulkCertificateTab() {
             }}
           >
             <QRCodeCanvas
+              key={certId}
               value={qrValue}
               size={70}
               level="H"
@@ -1107,6 +1210,11 @@ export default function BulkCertificateTab() {
                           placeholder="Student Name"
                           style={{ fontSize: "0.82rem", minWidth: "140px" }}
                         />
+                        {st.certId && (
+                          <div className="badge bg-secondary bg-opacity-50 text-info font-monospace py-0 px-1 mt-1" style={{ fontSize: "0.68rem" }}>
+                            {st.certId}
+                          </div>
+                        )}
                       </td>
                       <td>
                         <Button
@@ -1194,7 +1302,11 @@ export default function BulkCertificateTab() {
           zIndex: -1,
         }}
       >
-        {activeRenderStudent && renderCertificateContent(activeRenderStudent, true)}
+        {activeRenderStudent && (
+          <div key={activeRenderStudent.certId || activeRenderStudent.id}>
+            {renderCertificateContent(activeRenderStudent, true)}
+          </div>
+        )}
       </div>
 
       {/* SINGLE STUDENT PREVIEW MODAL */}

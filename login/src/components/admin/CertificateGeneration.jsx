@@ -1061,9 +1061,9 @@ function CertificateGeneration() {
                           </Badge>
                         </td>
                         <td>
-                          <div>{cert.studentId?.college || "N/A"}</div>
+                          <div>{cert.studentId?.college || cert.college || "N/A"}</div>
                           <small className="text-light opacity-75">
-                            {cert.studentId?.projectName || cert.studentId?.technology || cert.studentId?.course || "N/A"}
+                            {cert.studentId?.projectName || cert.studentId?.technology || cert.studentId?.course || cert.course || cert.department || "N/A"}
                           </small>
                         </td>
                         <td>
@@ -1083,20 +1083,20 @@ function CertificateGeneration() {
                             onClick={() => {
                               // Load into preview
                               setFormData(cert.studentId || {
-                                _id: cert.studentId?._id || cert.studentId,
-                                formId: cert.formId,
-                                category: cert.category,
-                                college: cert.studentId?.college || "",
+                                _id: cert.studentId?._id || cert.studentId || "bulk",
+                                formId: cert.formId || cert.regNumber,
+                                category: cert.category || "internship",
+                                college: cert.studentId?.college || cert.college || "",
                                 department: cert.department,
-                                projectName: cert.studentId?.projectName,
-                                technology: cert.studentId?.technology,
-                                course: cert.studentId?.course,
-                                institution: cert.institution
+                                projectName: cert.studentId?.projectName || cert.projectTitle,
+                                technology: cert.studentId?.technology || cert.course,
+                                course: cert.studentId?.course || cert.course,
+                                institution: cert.institution || "trycode"
                               });
                               setCertMode(cert.certificateType || "individual");
                               setManualStudentName(cert.studentName);
                               setManualRegNumber(cert.regNumber || "");
-                              setManualCollege(cert.studentId?.college || "");
+                              setManualCollege(cert.studentId?.college || cert.college || "");
                               setManualDepartment(cert.department || "");
                               setManualDuration(cert.duration || "60 Hours");
                               setManualGender(cert.gender || "male");
