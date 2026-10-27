@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm --prefix frontend install && npm --prefix frontend run build && npm --prefix server install",
+    "build": "npm --prefix frontend install --include=dev && npm --prefix frontend run build && npm --prefix server install",
     "start": "node server/index.js",
     "test": "node scripts/verify.js",
     "check": "node scripts/verify.js",
