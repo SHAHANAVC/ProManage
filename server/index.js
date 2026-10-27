@@ -12,7 +12,13 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
 import connectDB from "./config/db.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Routes
 import registrationRoutes from "./routes/registrationRoutes.js";
@@ -89,10 +95,7 @@ const authLimiter = rateLimit({
   skip: () => process.env.NODE_ENV === "test",
 });
 
-// Base Route
-app.get("/", (req, res) => {
-  res.send("API is running...");
-});
+
 
 // API Routes
 app.use("/api/auth", authLimiter, authRoutes);
@@ -108,6 +111,23 @@ app.use("/api/certificates", certificateRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/transfers", transferRoutes);
 app.use("/api/refunds", refundRoutes);
+
+// Serve Frontend in Production (Single Web App Deployment)
+const frontendDistPath = path.join(__dirname, "../frontend/dist");
+if (fs.existsSync(frontendDistPath) && process.env.NODE_ENV !== "test") {
+  app.use(express.static(frontendDistPath));
+  app.use((req, res, next) => {
+    if (req.method === "GET" && !req.originalUrl.startsWith("/api")) {
+      return res.sendFile(path.join(frontendDistPath, "index.html"));
+    }
+    next();
+  });
+} else {
+  // Base Route for API-only or test environments
+  app.get("/", (req, res) => {
+    res.send("API is running...");
+  });
+}
 
 // Error Handling Middleware
 app.use(notFound);

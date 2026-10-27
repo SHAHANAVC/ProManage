@@ -1,9 +1,11 @@
 {
-  "name": "promanage-root",
+  "name": "trynexhub-root",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "npm --prefix frontend install && npm --prefix frontend run build && npm --prefix server install",
+    "start": "node server/index.js",
     "test": "node scripts/verify.js",
     "check": "node scripts/verify.js",
     "verify": "node scripts/verify.js"
