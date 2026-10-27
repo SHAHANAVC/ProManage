@@ -18,7 +18,7 @@ Welcome to the **ProManage** enterprise ERP & management repository for **TryCod
 
 ```
 ProManage/
-├── login/                      # Frontend Single Page Application (React + Vite)
+├── frontend/                   # Frontend Single Page Application (React + Vite)
 │   ├── src/
 │   │   ├── api.jsx             # Central Axios instance with token refresh interceptors
 │   │   ├── components/
@@ -86,6 +86,6 @@ cd server
 npm test
 
 # 3. Run frontend unit tests
-cd login
+cd frontend
 npm test
 ```

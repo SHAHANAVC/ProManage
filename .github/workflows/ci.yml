@@ -1,0 +1,48 @@
+name: TryNex-Hub CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    name: Build & Test Verification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install Root Dependencies
+        run: npm ci || npm install
+
+      - name: Install Server Dependencies
+        run: npm ci || npm install
+        working-directory: server
+
+      - name: Install Frontend Dependencies
+        run: npm ci || npm install
+        working-directory: frontend
+
+      - name: Run Project Verification (Build & Backend Tests)
+        run: node scripts/verify.js
+        env:
+          NODE_ENV: test
+          JWT_SECRET: test_jwt_secret_ci_key
+          REFRESH_SECRET: test_refresh_secret_ci_key
+
+      - name: Run Frontend Unit Tests
+        run: npm test
+        working-directory: frontend
