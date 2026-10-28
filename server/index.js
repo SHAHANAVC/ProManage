@@ -39,7 +39,7 @@ import refundRoutes from "./routes/refundRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 const isTest = process.env.NODE_ENV === "test";
-dotenv.config();
+dotenv.config({ path: path.join(__dirname, ".env") });
 if (isTest) {
   process.env.NODE_ENV = "test";
 }
