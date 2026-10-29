@@ -44,9 +44,6 @@ if (isTest) {
   process.env.NODE_ENV = "test";
 }
 
-if (process.env.NODE_ENV !== "test") {
-  connectDB();
-}
 
 const app = express();
 
@@ -146,6 +143,7 @@ app.use(errorHandler);
 // Server Init
 const PORT = process.env.PORT || 5000;
 if (process.env.NODE_ENV !== "test") {
+  await connectDB();
   app.listen(PORT, "0.0.0.0", () =>
     console.log(`🚀 Server running on http://0.0.0.0:${PORT}`)
   );

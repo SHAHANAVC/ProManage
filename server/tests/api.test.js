@@ -7,6 +7,8 @@ import { escapeRegex } from "../utils/sanitize.js";
 import { calculateClientExpectedTotal } from "../services/paymentService.js";
 import { createTransferSchema } from "../validators/transferValidator.js";
 import { createRefundSchema } from "../validators/refundValidator.js";
+import Task from "../models/Task.js";
+import { editTaskProgressUpdate } from "../controllers/taskController.js";
 
 describe("ProManage API System & Security Integration Tests", () => {
   after(async () => {
@@ -197,6 +199,20 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.equal(res.statusCode, 401);
       assert.ok(res.body.message.includes("Not authorized"));
     });
+
+    it("PUT /api/tasks/:id/update blocks unauthenticated task update with 401", async () => {
+      const res = await request(app)
+        .put("/api/tasks/66d56f000000000000000000/update")
+        .send({ message: "Task update" });
+      assert.equal(res.statusCode, 401);
+    });
+
+    it("PUT /api/tasks/:id/update/:updateId blocks unauthenticated task update edit with 401", async () => {
+      const res = await request(app)
+        .put("/api/tasks/66d56f000000000000000000/update/66d56f000000000000000001")
+        .send({ message: "Edited message" });
+      assert.equal(res.statusCode, 401);
+    });
   });
 
   describe("4. Utility & Regex Sanitization Engine", () => {
@@ -344,6 +360,180 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.equal(result.success, true);
       assert.equal(result.data.refundAmount, 2500);
       assert.equal(result.data.paymentMethod, "cash");
+    });
+  });
+
+  describe("8. Task Progress Updates & 24-Hour Edit Window Engine", () => {
+    it("rejects edit when message is empty or whitespace", async () => {
+      const req = {
+        params: { id: "task1", updateId: "up1" },
+        body: { message: "   " },
+        user: { _id: "user1", role: "staff" },
+      };
+      let status = 0;
+      let jsonResponse = {};
+      const res = {
+        status: (code) => {
+          status = code;
+          return {
+            json: (data) => {
+              jsonResponse = data;
+              return data;
+            },
+          };
+        },
+      };
+
+      await editTaskProgressUpdate(req, res);
+      assert.equal(status, 400);
+      assert.ok(jsonResponse.message.includes("cannot be empty"));
+    });
+
+    it("rejects edit when user is not the author and not superAdmin", async () => {
+      const originalFindById = Task.findById;
+      try {
+        const mockTask = {
+          _id: "task1",
+          assignedTo: "author123",
+          progressUpdates: [
+            {
+              _id: { toString: () => "up1" },
+              updatedBy: "author123",
+              message: "Original message",
+              date: new Date(),
+              status: "Ongoing",
+            },
+          ],
+        };
+        Task.findById = async () => mockTask;
+
+        const req = {
+          params: { id: "task1", updateId: "up1" },
+          body: { message: "Unauthorized edit" },
+          user: { _id: "otherUser999", role: "staff" },
+        };
+        let status = 0;
+        let jsonResponse = {};
+        const res = {
+          status: (code) => {
+            status = code;
+            return {
+              json: (data) => {
+                jsonResponse = data;
+                return data;
+              },
+            };
+          },
+        };
+
+        await editTaskProgressUpdate(req, res);
+        assert.equal(status, 403);
+        assert.ok(jsonResponse.message.includes("only edit updates that you submitted"));
+      } finally {
+        Task.findById = originalFindById;
+      }
+    });
+
+    it("rejects edit when update is older than 24 hours", async () => {
+      const originalFindById = Task.findById;
+      try {
+        const oldDate = new Date(Date.now() - 25 * 60 * 60 * 1000); // 25 hours ago
+        const mockTask = {
+          _id: "task1",
+          assignedTo: "author123",
+          progressUpdates: [
+            {
+              _id: { toString: () => "up1" },
+              updatedBy: "author123",
+              message: "Old update",
+              date: oldDate,
+              status: "Ongoing",
+            },
+          ],
+        };
+        Task.findById = async () => mockTask;
+
+        const req = {
+          params: { id: "task1", updateId: "up1" },
+          body: { message: "Late edit" },
+          user: { _id: "author123", role: "staff" },
+        };
+        let status = 0;
+        let jsonResponse = {};
+        const res = {
+          status: (code) => {
+            status = code;
+            return {
+              json: (data) => {
+                jsonResponse = data;
+                return data;
+              },
+            };
+          },
+        };
+
+        await editTaskProgressUpdate(req, res);
+        assert.equal(status, 403);
+        assert.ok(jsonResponse.message.includes("within 24 hours"));
+      } finally {
+        Task.findById = originalFindById;
+      }
+    });
+
+    it("successfully allows author to edit update within 24 hours and updates status", async () => {
+      const originalFindById = Task.findById;
+      try {
+        const recentDate = new Date(Date.now() - 2 * 60 * 60 * 1000); // 2 hours ago
+        let saved = false;
+        const mockUpdate = {
+          _id: { toString: () => "up1" },
+          updatedBy: "author123",
+          message: "Original progress",
+          date: recentDate,
+          status: "Ongoing",
+        };
+        const mockTask = {
+          _id: "task1",
+          assignedTo: "author123",
+          status: "Ongoing",
+          progressUpdates: [mockUpdate],
+          save: async () => {
+            saved = true;
+          },
+          populate: async () => mockTask,
+        };
+        Task.findById = async () => mockTask;
+
+        const req = {
+          params: { id: "task1", updateId: "up1" },
+          body: { message: "Updated progress details", status: "Completed" },
+          user: { _id: "author123", role: "staff" },
+        };
+        let status = 0;
+        let jsonResponse = {};
+        const res = {
+          status: (code) => {
+            status = code;
+            return {
+              json: (data) => {
+                jsonResponse = data;
+                return data;
+              },
+            };
+          },
+        };
+
+        await editTaskProgressUpdate(req, res);
+        assert.equal(status, 200);
+        assert.equal(saved, true);
+        assert.equal(mockUpdate.message, "Updated progress details");
+        assert.equal(mockUpdate.status, "Completed");
+        assert.equal(mockUpdate.isEdited, true);
+        assert.ok(mockUpdate.editedAt instanceof Date);
+        assert.equal(mockTask.status, "Completed");
+      } finally {
+        Task.findById = originalFindById;
+      }
     });
   });
 });

@@ -117,16 +117,17 @@ export default function StaffProjects({ categoryFilter = "project" }) {
       <style>{`
         .projects-table th {
           font-weight: 600;
-          font-size: 0.8rem;
+          font-size: 0.75rem;
           text-transform: uppercase;
           letter-spacing: 0.5px;
           color: var(--text-secondary, #64748b) !important;
-          padding: 1rem 1.25rem !important;
+          padding: 0.75rem 0.55rem !important;
           border-bottom: 2px solid var(--nav-border, rgba(255, 255, 255, 0.08)) !important;
+          white-space: nowrap;
         }
         .projects-table td {
-          padding: 1rem 1.25rem !important;
-          font-size: 0.875rem;
+          padding: 0.65rem 0.55rem !important;
+          font-size: 0.82rem;
           color: var(--text-primary, #ffffff) !important;
           border-bottom: 1px solid var(--nav-border, rgba(255, 255, 255, 0.06)) !important;
         }
@@ -272,16 +273,16 @@ export default function StaffProjects({ categoryFilter = "project" }) {
 
                     return (
                       <tr key={item._id}>
-                        <td className="fw-semibold">
+                        <td className="fw-semibold text-truncate" style={{ maxWidth: '130px' }} title={item.category === "internship" || item.category === "academic internship" ? item.name : (item.groupMembers?.[0]?.name || "Group")}>
                           {item.category === "internship" || item.category === "academic internship" ? item.name : (item.groupMembers?.[0]?.name || "Group")}
                         </td>
-                        <td>
+                        <td className="text-truncate" style={{ maxWidth: '130px' }} title={item.category === "internship" || item.category === "academic internship" ? (item.course || "N/A") : (item.projectName || "N/A")}>
                           {item.category === "internship" || item.category === "academic internship" ? (item.course || "N/A") : (item.projectName || "N/A")}
                         </td>
                         <td>
                           <div className="d-flex align-items-center gap-1.5 text-info" style={{ fontSize: '0.8rem', fontWeight: '500' }}>
                             <i className="bi bi-building flex-shrink-0 text-primary"></i>
-                            <span className="text-truncate" style={{ maxWidth: '170px' }} title={item.college || "N/A"}>
+                            <span className="text-truncate" style={{ maxWidth: '120px' }} title={item.college || "N/A"}>
                               {item.college || "N/A"}
                             </span>
                           </div>
@@ -293,20 +294,20 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                             border: isProject ? '1px solid rgba(245, 158, 11, 0.2)' : '1px solid rgba(37, 99, 235, 0.2)',
                             fontSize: '0.65rem',
                             fontWeight: '600',
-                            padding: '0.35em 0.65em',
+                            padding: '0.3em 0.55em',
                             borderRadius: '4px'
                           }}>
                             {item.category}
                           </span>
                         </td>
                         {/* Contact Number Column (Leader Phone for Projects, Student Phone for Internships) */}
-                        <td>
+                        <td className="text-nowrap">
                           {(() => {
                             const contactPhone = isProject 
                               ? (item.groupMembers?.[0]?.phone || item.phone || "")
                               : (item.phone || "");
                             return contactPhone ? (
-                              <a href={`tel:${contactPhone}`} className="text-warning text-decoration-none small d-inline-flex align-items-center gap-1" style={{ fontSize: '0.8rem', fontWeight: '500' }}>
+                              <a href={`tel:${contactPhone}`} className="text-warning text-decoration-none small d-inline-flex align-items-center gap-1" style={{ fontSize: '0.78rem', fontWeight: '500' }}>
                                 <i className="bi bi-telephone-fill"></i>
                                 {contactPhone}
                               </a>
@@ -315,10 +316,10 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                             );
                           })()}
                         </td>
-                        <td style={{ minWidth: "150px" }}>
-                          <div className="d-flex align-items-center gap-2">
-                            <span className="fw-bold" style={{ fontSize: '0.8rem', minWidth: '35px' }}>{percent}%</span>
-                            <div className="flex-grow-1" style={{ maxWidth: '100px' }}>
+                        <td style={{ width: "105px" }}>
+                          <div className="d-flex align-items-center gap-1.5">
+                            <span className="fw-bold" style={{ fontSize: '0.78rem', minWidth: '32px' }}>{percent}%</span>
+                            <div className="flex-grow-1" style={{ maxWidth: '55px' }}>
                               <ProgressBar 
                                 now={percent} 
                                 variant={percent === 100 ? "success" : "primary"}
@@ -332,38 +333,38 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                             backgroundColor: `${statusColor}1A`,
                             color: statusColor,
                             border: `1px solid ${statusColor}33`,
-                            fontSize: '0.7rem',
+                            fontSize: '0.68rem',
                             fontWeight: '600',
-                            padding: '0.35em 0.65em',
+                            padding: '0.3em 0.6em',
                             borderRadius: '20px'
                           }}>
                             {item.projectStatus || "Pending"}
                           </span>
                         </td>
-                        <td style={{ maxWidth: "240px" }}>
+                        <td style={{ maxWidth: "160px" }}>
                           {item.progressHistory && item.progressHistory.length > 0 && (
-                            <small className="text-warning opacity-90 d-block text-truncate mb-0.5" style={{ fontSize: '0.75rem', maxWidth: '220px' }} title={item.progressHistory[item.progressHistory.length - 1].message}>
+                            <small className="text-warning opacity-90 d-block text-truncate mb-0.5" style={{ fontSize: '0.72rem', maxWidth: '150px' }} title={item.progressHistory[item.progressHistory.length - 1].message}>
                               <i className="bi bi-mortarboard me-1"></i>
                               {item.progressHistory[item.progressHistory.length - 1].message}
                             </small>
                           )}
                           {item.staffProgressHistory && item.staffProgressHistory.length > 0 && (
-                            <small className="text-info opacity-90 d-block text-truncate" style={{ fontSize: '0.72rem', maxWidth: '220px' }} title={item.staffProgressHistory[item.staffProgressHistory.length - 1].message}>
+                            <small className="text-info opacity-90 d-block text-truncate" style={{ fontSize: '0.7rem', maxWidth: '150px' }} title={item.staffProgressHistory[item.staffProgressHistory.length - 1].message}>
                               <i className="bi bi-person-workspace me-1"></i>
                               {item.staffProgressHistory[item.staffProgressHistory.length - 1].message}
                             </small>
                           )}
                           {(!item.progressHistory || item.progressHistory.length === 0) && (!item.staffProgressHistory || item.staffProgressHistory.length === 0) && (
-                            <span className="text-muted fst-italic small">No updates yet</span>
+                            <span className="text-muted fst-italic small" style={{ fontSize: '0.72rem' }}>No updates yet</span>
                           )}
                         </td>
-                        <td className="text-end">
-                          <div className="d-flex justify-content-end align-items-center gap-1.5">
+                        <td className="text-end text-nowrap">
+                          <div className="d-flex justify-content-end align-items-center gap-1">
                             <Button 
                               variant="outline-info" 
                               size="sm" 
-                              className="rounded-pill px-2.5 py-1"
-                              style={{ fontSize: '0.75rem', fontWeight: '500' }}
+                              className="rounded-pill px-2 py-0.5"
+                              style={{ fontSize: '0.72rem', fontWeight: '500' }}
                               onClick={() => handleViewDetails(item)}
                               title="View complete project details"
                             >
@@ -373,8 +374,8 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                             <Button 
                               variant="outline-primary" 
                               size="sm" 
-                              className="rounded-pill px-2.5 py-1"
-                              style={{ fontSize: '0.75rem', fontWeight: '500' }}
+                              className="rounded-pill px-2 py-0.5"
+                              style={{ fontSize: '0.72rem', fontWeight: '500' }}
                               onClick={() => handleUpdateProgress(item)}
                               title="Update progress"
                             >

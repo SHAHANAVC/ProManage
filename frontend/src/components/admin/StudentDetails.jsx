@@ -615,30 +615,30 @@ const StudentDetails = () => {
                       </div>
                     ) : (
                       <div className="table-responsive">
-                        <Table hover variant="dark" className="mb-0">
+                        <Table hover variant="dark" className="mb-0" style={{ tableLayout: 'fixed', width: '100%' }}>
                           <thead>
                             <tr>
-                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Date & Time</th>
-                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Progress</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)', width: '150px'}}>Date & Time</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)', width: '85px', textAlign: 'center'}}>Progress</th>
                               <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Update Message</th>
-                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Updated By</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)', width: '120px'}}>Updated By</th>
                             </tr>
                           </thead>
                           <tbody>
                             {student.progressHistory.slice().reverse().map((history, index) => (
                               <tr key={index}>
-                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-nowrap">
                                   {new Date(history.updatedAt || history.date).toLocaleString()}
                                 </td>
-                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)', textAlign: 'center'}}>
                                   <Badge bg={history.percentage === 100 ? "success" : "warning"}>
                                     {history.percentage}%
                                   </Badge>
                                 </td>
-                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-wrap">
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)', wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', lineHeight: '1.4'}}>
                                   {history.message}
                                 </td>
-                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-nowrap">
                                   <span className="text-info">{history.updatedBy || "Student"}</span>
                                 </td>
                               </tr>
@@ -675,30 +675,30 @@ const StudentDetails = () => {
                       </div>
                     ) : (
                       <div className="table-responsive">
-                        <Table hover variant="dark" className="mb-0">
+                        <Table hover variant="dark" className="mb-0" style={{ tableLayout: 'fixed', width: '100%' }}>
                           <thead>
                             <tr>
-                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Date & Time</th>
-                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Progress</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)', width: '150px'}}>Date & Time</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)', width: '85px', textAlign: 'center'}}>Progress</th>
                               <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Update Message</th>
-                              <th style={{borderColor: 'rgba(255,255,255,0.1)'}}>Updated By</th>
+                              <th style={{borderColor: 'rgba(255,255,255,0.1)', width: '120px'}}>Updated By</th>
                             </tr>
                           </thead>
                           <tbody>
                             {student.staffProgressHistory.slice().reverse().map((history, index) => (
                               <tr key={index}>
-                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-nowrap">
                                   {new Date(history.updatedAt || history.date).toLocaleString()}
                                 </td>
-                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)', textAlign: 'center'}}>
                                   <Badge bg={history.percentage === 100 ? "success" : "info"}>
                                     {history.percentage}%
                                   </Badge>
                                 </td>
-                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-wrap">
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)', wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', lineHeight: '1.4'}}>
                                   {history.message}
                                 </td>
-                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}}>
+                                <td style={{borderColor: 'rgba(255,255,255,0.1)'}} className="text-nowrap">
                                   <span className="text-warning">{history.updatedBy || "Staff"}</span>
                                 </td>
                               </tr>

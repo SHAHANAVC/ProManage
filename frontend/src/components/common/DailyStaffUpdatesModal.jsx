@@ -357,12 +357,17 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
                                           {formatDateTime(task.timestamp)}
                                         </small>
                                       </div>
-                                      <p className="mb-1 text-light small ps-2" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>
+                                      <p className="mb-1 text-light small ps-2" style={{ whiteSpace: 'pre-wrap', lineHeight: '1.4', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                                         {task.message}
                                       </p>
                                       {task.status && (
                                         <Badge bg={task.status === 'Completed' ? 'success' : task.status === 'Ongoing' ? 'primary' : 'secondary'} className="ms-2" style={{ fontSize: '0.68rem' }}>
                                           {task.status}
+                                        </Badge>
+                                      )}
+                                      {task.isEdited && (
+                                        <Badge bg="secondary" className="ms-1" style={{ fontSize: '0.62rem' }}>
+                                          Edited
                                         </Badge>
                                       )}
                                     </div>
@@ -447,6 +452,11 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
                           {item.status && (
                             <Badge bg={item.status === 'Completed' ? 'success' : item.status === 'Ongoing' ? 'primary' : 'secondary'}>
                               {item.status}
+                            </Badge>
+                          )}
+                          {item.isEdited && (
+                            <Badge bg="secondary">
+                              Edited
                             </Badge>
                           )}
                         </div>
