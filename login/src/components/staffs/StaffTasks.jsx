@@ -25,6 +25,8 @@ function StaffViewTasks({ userData }) {
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const[taskName,setTaskName]=useState("");
+
   // Update form state
   const [updateForm, setUpdateForm] = useState({
     message: "",
@@ -312,7 +314,49 @@ function StaffViewTasks({ userData }) {
           </Card>
         </Col>
       </Row>
-
+    
+    {/* task name by search */}
+      <Row className="mb-4 justify-content-center">
+        <Col md={5}>
+         <div className="position-relative">
+          <Form.Control
+            placeholder="Search task name..."
+            value={taskName}
+            onChange={(e) => setTaskName(e.target.value)}
+          />
+           {taskName && (
+             <Button
+               variant="link"
+               className="position-absolute top-50 end-0 translate-middle-y 
+                          text-secondary text-decoration-none p-0 me-3"
+               onClick={() => setTaskName("")}
+               style={{ fontSize: "22px", lineHeight: 1 }}
+               aria-label="Clear search"
+             >
+               ×
+             </Button>
+           )}
+        </div>
+          {taskName && (
+            <ListGroup>
+              {tasks
+                .filter((task) =>
+                  task.title?.toLowerCase().includes(taskName.toLowerCase())
+                )
+                .slice(0, 5)
+                .map((task) => (
+                  <ListGroup.Item
+                    key={task._id}
+                    action
+                    onClick={() => setTaskName(task.title)}
+                  >
+                    {task.title}
+                  </ListGroup.Item>
+                ))}
+            </ListGroup>
+          )}
+        </Col>
+      </Row>
       {/* Tasks Grid */}
       <Row>
         {tasks.length === 0 ? (
@@ -326,7 +370,11 @@ function StaffViewTasks({ userData }) {
             </Card>
           </Col>
         ) : (
-          tasks.map((task) => {
+          tasks.filter((task) =>
+    (task.title || "")
+      .toLowerCase()
+      .includes(taskName.trim().toLowerCase())
+  ).map((task) => {
             const overdue = isOverdue(task.dueDate, task.status);
             return (
               <Col key={task._id} xl={3} lg={4} md={6} xs={12} className="mb-4">
