@@ -11,6 +11,8 @@ const Adminstudent = () => {
   const [viewMode, setViewMode] = useState('cards'); // 'cards' or 'table'
   const [progressFilter, setProgressFilter] = useState('all'); // 'all' | '0-25' | '25-75' | '75-99' | '100'
   const [deliveredFilter, setDeliveredFilter] = useState('all'); // 'all' | 'delivered' | 'not-delivered'
+  
+  const [selectedstaffFiltered,setSelectedStaffFiltered]=useState("all");
 
 
   // Student Details Modal State
@@ -244,8 +246,27 @@ const Adminstudent = () => {
       deliveredFilter === 'all' ||
       (deliveredFilter === 'delivered' && student.isDelivered === true) ||
       (deliveredFilter === 'not-delivered' && !student.isDelivered);
+      
+    const matchesStaff = selectedstaffFiltered === 'all' ||student.assignedStaff?.some((assigned) => {
+    const assignedId =typeof assigned === 'string'? assigned
+        : typeof assigned?.staffId === 'object' && assigned?.staffId !== null
+          ? assigned.staffId._id || assigned.staffId.id
+          : assigned?.staffId || assigned?._id;
 
-    return matchesSearch && matchesEnrollment && matchesPcategory && matchesProgress && matchesDelivered;
+    if (String(assignedId || '') === selectedstaffFiltered) {
+      return true;
+    }
+
+    // Fallback: match using staff name if no staff ID matches
+    const assignedName = assigned?.staffName || assigned?.name;
+
+    const selectedStaffMember = staffList.find(
+      staff => String(staff._id) === selectedstaffFiltered
+    );
+
+  });  
+
+    return matchesSearch && matchesEnrollment && matchesPcategory && matchesProgress && matchesDelivered && matchesStaff;
   });
 
   const handleViewDetails = (student) => {
@@ -770,6 +791,7 @@ const Adminstudent = () => {
       {/* Search and Prominent Filter Controls */}
       <Row className="mb-3 g-2 align-items-center">
         <Col xs={12} lg={5}>
+        <div className="d-flex flex-column flex-sm-row gap-2">
           <InputGroup size="sm">
             <Form.Control
               type="text"
@@ -788,6 +810,31 @@ const Adminstudent = () => {
               <i className="bi bi-search"></i>
             </Button>
           </InputGroup>
+           <Form.Select
+               size="sm"
+               value={selectedstaffFiltered}
+               onChange={(e) => setSelectedStaffFiltered(e.target.value)}
+               className="bg-dark text-white border-secondary flex-shrink-0"
+               style={{
+                 fontSize: '0.85rem',
+                 borderRadius: '8px',
+                 minWidth: '180px',
+                 maxWidth: '220px'
+               }}
+             >
+              <option value="all">All Assigned Staff</option>
+
+      {staffList.map((staff) => (
+        <option
+          key={staff._id}
+          value={staff._id}
+        >
+          {staff.name || staff.staffName || staff.email || 'Unnamed Staff'}
+        </option>
+      ))}
+    </Form.Select>
+        </div>
+          
         </Col>
 
         {/* Prominent View Switcher Buttons & CS/EC Filters */}
