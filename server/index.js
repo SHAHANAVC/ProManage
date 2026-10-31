@@ -41,6 +41,8 @@ import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 const isTest = process.env.NODE_ENV === "test";
 dotenv.config({ path: path.join(__dirname, ".env") });
+dotenv.config({ path: path.join(__dirname, "../.env") });
+dotenv.config();
 if (isTest) {
   process.env.NODE_ENV = "test";
 }
@@ -147,8 +149,8 @@ app.use(errorHandler);
 // Server Init
 const PORT = process.env.PORT || 5000;
 if (process.env.NODE_ENV !== "test") {
-  await connectDB();
-  app.listen(PORT, "0.0.0.0", () =>
+  connectDB();
+  app.listen(PORT, () =>
     console.log(`🚀 Server running on http://0.0.0.0:${PORT}`)
   );
 }
