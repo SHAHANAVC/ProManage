@@ -9,6 +9,7 @@ import { createTransferSchema } from "../validators/transferValidator.js";
 import { createRefundSchema } from "../validators/refundValidator.js";
 import Task from "../models/Task.js";
 import { editTaskProgressUpdate } from "../controllers/taskController.js";
+import { ROBOTS_CONFIG, generateRobotsTxt } from "../routes/robots.js";
 
 describe("ProManage API System & Security Integration Tests", () => {
   after(async () => {
@@ -29,6 +30,22 @@ describe("ProManage API System & Security Integration Tests", () => {
       assert.equal(res.statusCode, 404);
       assert.equal(res.body.success, false);
       assert.ok(res.body.message.includes("Not Found"));
+    });
+
+    it("GET /robots.txt returns plain text crawler directives disallowing the domain", async () => {
+      const res = await request(app).get("/robots.txt");
+      assert.equal(res.statusCode, 200);
+      assert.ok(res.headers["content-type"].includes("text/plain"));
+      assert.ok(res.text.includes("User-agent: *"));
+      assert.ok(res.text.includes("Disallow: /"));
+      assert.ok(res.text.includes("Host: trynx.trycodeinnovations.com"));
+    });
+
+    it("generateRobotsTxt formats crawler rules correctly to disallow the domain", () => {
+      const plain = generateRobotsTxt();
+      assert.ok(plain.includes("User-agent: *"));
+      assert.ok(plain.includes("Disallow: /"));
+      assert.ok(plain.includes("Host: trynx.trycodeinnovations.com"));
     });
   });
 

@@ -34,6 +34,7 @@ import certificateRoutes from "./routes/certificateRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import transferRoutes from "./routes/transferRoutes.js";
 import refundRoutes from "./routes/refundRoutes.js";
+import robotsRoutes from "./routes/robots.js";
 
 // Middleware
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
@@ -118,6 +119,9 @@ app.use("/api/certificates", certificateRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/transfers", transferRoutes);
 app.use("/api/refunds", refundRoutes);
+
+// Web Crawler & SEO rules
+app.use("/robots.txt", robotsRoutes);
 
 // Serve Frontend in Production (Single Web App Deployment)
 const frontendDistPath = path.join(__dirname, "../frontend/dist");
