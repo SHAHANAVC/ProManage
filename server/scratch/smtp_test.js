@@ -16,7 +16,7 @@ async function testGmail() {
   const configs = [
     // Config 1: Port 587, STARTTLS
     {
-      name: 'Port 587 (STARTTLS)',
+      title: 'Port 587 (STARTTLS)',
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
       port: 587,
       secure: false,
@@ -31,7 +31,7 @@ async function testGmail() {
     },
     // Config 2: Port 465, SSL/TLS
     {
-      name: 'Port 465 (SSL/TLS)',
+      title: 'Port 465 (SSL/TLS)',
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
       port: 465,
       secure: true,
@@ -47,12 +47,13 @@ async function testGmail() {
   ];
 
   for (const config of configs) {
-    console.log(`\nTesting: ${config.name}...`);
+    const { title, ...transporterConfig } = config;
+    console.log(`\nTesting: ${title}...`);
     try {
-      const transporter = nodemailer.createTransport(config);
+      const transporter = nodemailer.createTransport(transporterConfig);
       console.log('Verifying connection...');
       await transporter.verify();
-      console.log(`✅ Success for ${config.name}! Connection verified.`);
+      console.log(`✅ Success for ${title}! Connection verified.`);
       
       // Attempt to send a test email
       console.log('Sending test email...');

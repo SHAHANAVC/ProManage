@@ -1,22 +1,34 @@
 import mongoose from "mongoose";
 
-const progressSchema = new mongoose.Schema(
-  {
-    date: {
-      type: Date,
-      default: Date.now,
-    },
-    message: {
-      type: String,
-      required: true,
-    },
-    status: {
-      type: String,
-      default: "Ongoing",
-    },
+const progressSchema = new mongoose.Schema({
+  date: {
+    type: Date,
+    default: Date.now,
   },
-  { _id: false }
-);
+  message: {
+    type: String,
+    required: true,
+  },
+  status: {
+    type: String,
+    default: "Ongoing",
+  },
+  updatedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Staff",
+  },
+  updatedByName: {
+    type: String,
+    default: "",
+  },
+  isEdited: {
+    type: Boolean,
+    default: false,
+  },
+  editedAt: {
+    type: Date,
+  },
+});
 const taskSchema = new mongoose.Schema(
   {
     title: { type: String, required: true },

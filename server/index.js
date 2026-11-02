@@ -12,7 +12,13 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
 import connectDB from "./config/db.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Routes
 import registrationRoutes from "./routes/registrationRoutes.js";
@@ -28,19 +34,19 @@ import certificateRoutes from "./routes/certificateRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import transferRoutes from "./routes/transferRoutes.js";
 import refundRoutes from "./routes/refundRoutes.js";
+import robotsRoutes from "./routes/robots.js";
 
 // Middleware
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 const isTest = process.env.NODE_ENV === "test";
+dotenv.config({ path: path.join(__dirname, ".env") });
+dotenv.config({ path: path.join(__dirname, "../.env") });
 dotenv.config();
 if (isTest) {
   process.env.NODE_ENV = "test";
 }
 
-if (process.env.NODE_ENV !== "test") {
-  connectDB();
-}
 
 const app = express();
 
@@ -48,6 +54,16 @@ const app = express();
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        connectSrc: ["'self'", "https:", "http:"],
+        imgSrc: ["'self'", "data:", "blob:", "https:"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
+      },
+    },
   })
 );
 
@@ -59,8 +75,8 @@ const allowedOrigins = process.env.CLIENT_ORIGIN
 app.use(
   cors({
     origin: (origin, callback) => {
-      // allow requests with no origin (like mobile apps, curl, or Postman)
-      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
+      // allow requests with no origin, wildcard, or matching allowed origins
+      if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
         return callback(null, true);
       }
       return callback(new Error("CORS policy violation: Origin not allowed"));
@@ -89,10 +105,7 @@ const authLimiter = rateLimit({
   skip: () => process.env.NODE_ENV === "test",
 });
 
-// Base Route
-app.get("/", (req, res) => {
-  res.send("API is running...");
-});
+
 
 // API Routes
 app.use("/api/auth", authLimiter, authRoutes);
@@ -109,6 +122,26 @@ app.use("/api/expenses", expenseRoutes);
 app.use("/api/transfers", transferRoutes);
 app.use("/api/refunds", refundRoutes);
 
+// Web Crawler & SEO rules
+app.use("/robots.txt", robotsRoutes);
+
+// Serve Frontend in Production (Single Web App Deployment)
+const frontendDistPath = path.join(__dirname, "../frontend/dist");
+if (fs.existsSync(frontendDistPath) && process.env.NODE_ENV !== "test") {
+  app.use(express.static(frontendDistPath));
+  app.use((req, res, next) => {
+    if (req.method === "GET" && !req.originalUrl.startsWith("/api")) {
+      return res.sendFile(path.join(frontendDistPath, "index.html"));
+    }
+    next();
+  });
+} else {
+  // Base Route for API-only or test environments
+  app.get("/", (req, res) => {
+    res.send("API is running...");
+  });
+}
+
 // Error Handling Middleware
 app.use(notFound);
 app.use(errorHandler);
@@ -116,7 +149,8 @@ app.use(errorHandler);
 // Server Init
 const PORT = process.env.PORT || 5000;
 if (process.env.NODE_ENV !== "test") {
-  app.listen(PORT, "0.0.0.0", () =>
+  connectDB();
+  app.listen(PORT, () =>
     console.log(`🚀 Server running on http://0.0.0.0:${PORT}`)
   );
 }

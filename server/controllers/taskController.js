@@ -68,6 +68,7 @@ export const getDashboardTasks = async (req, res) => {
     const tasks = await Task.find(query)
       .populate("assignedBy", "name email")
       .populate("assignedTo", "name email")
+      .populate("progressUpdates.updatedBy", "name email")
       .sort({ createdAt: -1 });
 
     res.status(200).json(tasks);
@@ -118,6 +119,7 @@ export const getAllTasks = async (req, res) => {
     const tasks = await Task.find(query)
       .populate('assignedBy', 'name email role')
       .populate("assignedTo", "name email role")
+      .populate("progressUpdates.updatedBy", "name email")
       .sort({ createdAt: -1 });
 
     res.status(200).json(tasks);
@@ -136,6 +138,7 @@ export const getTasksByStaff = async (req, res) => {
     const { staffId } = req.params;
     const tasks = await Task.find({ assignedTo: staffId })
       .populate('assignedBy', 'name email')
+      .populate("progressUpdates.updatedBy", "name email")
       .sort({ createdAt: -1 });
     res.status(200).json(tasks);
   } catch (err) {
@@ -201,6 +204,8 @@ export const updateTaskProgress = async (req, res) => {
     const { id } = req.params; // task ID
     const { status, message } = req.body;
     const staffId = req.user?._id; // if using authentication
+    const userRole = req.user?.role;
+    const staffName = req.user?.name || "Staff";
 
     // Validate
     if (!message && !status) {
@@ -210,14 +215,23 @@ export const updateTaskProgress = async (req, res) => {
     }
     const task = await Task.findById(id);
     if (!task) return res.status(404).json({ message: "Task not found" });
-    // Ensure staff is updating their own task
-    if (staffId && task.assignedTo.toString() !== staffId.toString()) {
+
+    // Ensure staff is updating their own task, or privileged role
+    const isAssigned = staffId && task.assignedTo.toString() === staffId.toString();
+    const isPrivileged = ["superAdmin", "admin", "teamlead"].includes(userRole);
+    if (!isAssigned && !isPrivileged) {
       return res.status(403).json({ message: "Not authorized to update this task" });
     }
 
-    // Add daily message
+    // Add daily message with author info
     if (message) {
-      task.progressUpdates.push({ message, status: status || task.status });
+      task.progressUpdates.push({
+        message: message.trim(),
+        status: status || task.status,
+        date: new Date(),
+        updatedBy: staffId,
+        updatedByName: staffName,
+      });
     }
 
     // Update status if provided
@@ -226,6 +240,7 @@ export const updateTaskProgress = async (req, res) => {
     }
 
     await task.save();
+    await task.populate("progressUpdates.updatedBy", "name email");
 
     res.status(200).json({
       message: "Task progress updated successfully",
@@ -234,5 +249,91 @@ export const updateTaskProgress = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+// ✅ Edit a task progress update (within 24 hours by original author)
+export const editTaskProgressUpdate = async (req, res) => {
+  try {
+    const { id, updateId } = req.params;
+    const { message, status } = req.body;
+    const userId = req.user?._id?.toString();
+    const userRole = req.user?.role;
+
+    if (!message || !message.trim()) {
+      return res.status(400).json({
+        message: "Update message cannot be empty",
+      });
+    }
+
+    const task = await Task.findById(id);
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    // Locate the specific progress update
+    const updateIndex = task.progressUpdates.findIndex(
+      (u) =>
+        (u._id && u._id.toString() === updateId) ||
+        (u.id && u.id.toString() === updateId) ||
+        (u.date && new Date(u.date).getTime().toString() === updateId)
+    );
+
+    if (updateIndex === -1) {
+      return res.status(404).json({ message: "Progress update not found" });
+    }
+
+    const update = task.progressUpdates[updateIndex];
+
+    // Check author: must be the user who submitted the update
+    // Fallback to task.assignedTo if legacy update without updatedBy
+    const authorId = update.updatedBy
+      ? update.updatedBy.toString()
+      : task.assignedTo?.toString();
+    const isAuthor = userId && authorId && userId === authorId;
+    const isSuperAdmin = userRole === "superAdmin";
+
+    if (!isAuthor && !isSuperAdmin) {
+      return res.status(403).json({
+        message: "You can only edit updates that you submitted",
+      });
+    }
+
+    // Check 24-hour window
+    const updateTime = new Date(update.date || task.createdAt).getTime();
+    const now = Date.now();
+    const diffInHours = (now - updateTime) / (1000 * 60 * 60);
+
+    if (diffInHours > 24) {
+      return res.status(403).json({
+        message: "Updates can only be edited within 24 hours of submission",
+      });
+    }
+
+    // Apply edits
+    update.message = message.trim();
+
+    if (status) {
+      update.status = status;
+      // If this is the latest update, sync task status
+      if (updateIndex === task.progressUpdates.length - 1) {
+        task.status = status;
+      }
+    }
+
+    update.isEdited = true;
+    update.editedAt = new Date();
+
+    await task.save();
+    await task.populate("progressUpdates.updatedBy", "name email");
+
+    return res.status(200).json({
+      message: "Update edited successfully",
+      task,
+      updatedUpdate: task.progressUpdates[updateIndex],
+    });
+  } catch (err) {
+    console.error("Error editing progress update:", err);
+    return res.status(500).json({ message: "Server error" });
   }
 };

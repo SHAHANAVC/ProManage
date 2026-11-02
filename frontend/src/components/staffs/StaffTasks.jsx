@@ -33,6 +33,96 @@ function StaffViewTasks({ userData }) {
     status: "Ongoing"
   });
 
+  // Edit update modal state (24-hour edit window)
+  const [showEditUpdateModal, setShowEditUpdateModal] = useState(false);
+  const [editingUpdate, setEditingUpdate] = useState(null);
+  const [editForm, setEditForm] = useState({
+    message: "",
+    status: "Ongoing"
+  });
+  const [isEditingSubmitting, setIsEditingSubmitting] = useState(false);
+
+  const canEditUpdate = (update) => {
+    if (!update) return false;
+    const currentUserId = (userData?._id || userData?.id)?.toString();
+    const authorId = (update.updatedBy?._id || update.updatedBy || selectedTask?.assignedTo?._id || selectedTask?.assignedTo)?.toString();
+    const isAuthor = currentUserId && authorId && currentUserId === authorId;
+    const isSuperAdmin = userData?.role === "superAdmin";
+    if (!isAuthor && !isSuperAdmin) return false;
+
+    const updateTime = new Date(update.date || update.timestamp).getTime();
+    if (isNaN(updateTime)) return false;
+    const diffHours = (Date.now() - updateTime) / (1000 * 60 * 60);
+    return diffHours <= 24;
+  };
+
+  const getEditTimeRemaining = (dateString) => {
+    if (!dateString) return "";
+    const updateTime = new Date(dateString).getTime();
+    if (isNaN(updateTime)) return "";
+    const diffMs = (24 * 60 * 60 * 1000) - (Date.now() - updateTime);
+    if (diffMs <= 0) return "24h edit window expired";
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    if (hours > 0) return `${hours}h ${mins}m left to edit`;
+    return `${mins}m left to edit`;
+  };
+
+  const getShortRemainingTime = (dateString) => {
+    if (!dateString) return "";
+    const updateTime = new Date(dateString).getTime();
+    if (isNaN(updateTime)) return "";
+    const diffMs = (24 * 60 * 60 * 1000) - (Date.now() - updateTime);
+    if (diffMs <= 0) return "Expired";
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    if (hours > 0) return `${hours}h left`;
+    return `${mins}m left`;
+  };
+
+  const openEditUpdateModal = (update) => {
+    setEditingUpdate(update);
+    setEditForm({
+      message: update.message || "",
+      status: update.status || "Ongoing"
+    });
+    setShowEditUpdateModal(true);
+  };
+
+  const handleEditUpdateSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedTask || !editingUpdate || isEditingSubmitting) return;
+
+    if (!editForm.message.trim()) {
+      showAlert("Update message cannot be empty", "danger");
+      return;
+    }
+
+    try {
+      setIsEditingSubmitting(true);
+      const updateId = editingUpdate._id || editingUpdate.id || (editingUpdate.date && new Date(editingUpdate.date).getTime().toString());
+      const res = await api.put(`/tasks/${selectedTask._id}/update/${updateId}`, {
+        message: editForm.message.trim(),
+        status: editForm.status
+      });
+
+      showAlert("Update modified successfully!", "success");
+      setShowEditUpdateModal(false);
+      setEditingUpdate(null);
+
+      // Update selectedTask state in-place so modal updates immediately
+      if (res.data?.task) {
+        setSelectedTask(res.data.task);
+      }
+      fetchTasks();
+    } catch (error) {
+      console.error("Error editing update:", error);
+      showAlert(error.response?.data?.message || "Failed to edit update", "danger");
+    } finally {
+      setIsEditingSubmitting(false);
+    }
+  };
+
   useEffect(() => {
     fetchTasks();
   }, [userData]);
@@ -153,7 +243,22 @@ function StaffViewTasks({ userData }) {
   };
 
   const formatDateTime = (dateString) => {
-    return formatDate(dateString);
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    return (
+      date.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }) +
+      " at " +
+      date.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      })
+    );
   };
 
   if (loading) {
@@ -514,25 +619,51 @@ function StaffViewTasks({ userData }) {
                   </Form.Text>
                 </Form.Group>
 
-                {selectedTask.updates && selectedTask.updates.length > 0 && (
+                {((selectedTask.progressUpdates && selectedTask.progressUpdates.length > 0) || (selectedTask.updates && selectedTask.updates.length > 0)) && (
                   <div>
                     <h6 className="text-white mb-2">Previous Updates</h6>
-                    <div style={{ maxHeight: "150px", overflowY: "auto" }}>
-                      {selectedTask.updates.slice().reverse().map((update, index) => (
-                        <div key={index} className="bg-secondary bg-opacity-25 p-2 rounded mb-2">
-                          <div className="d-flex justify-content-between align-items-start">
-                            <Badge bg={
-                              update.status === "Completed" ? "success" :
-                                update.status === "Ongoing" ? "primary" :
-                                  update.status === "Blocked" ? "danger" : "secondary"
-                            } className="mb-1">
-                              {update.status}
-                            </Badge>
-                            <small className="text-white">
-                              {formatDateTime(update.timestamp)}
-                            </small>
+                    <div style={{ maxHeight: "170px", overflowY: "auto" }}>
+                      {(selectedTask.progressUpdates || selectedTask.updates).slice().reverse().map((update, index) => (
+                        <div key={index} className="bg-secondary bg-opacity-25 p-2 rounded mb-2 border border-secondary border-opacity-25">
+                          <div className="d-flex justify-content-between align-items-start mb-1">
+                            <div className="d-flex align-items-center gap-1.5 flex-wrap">
+                              <Badge bg={
+                                update.status === "Completed" ? "success" :
+                                  update.status === "Ongoing" ? "primary" :
+                                    update.status === "Blocked" ? "danger" : "secondary"
+                              } className="mb-0">
+                                {update.status}
+                              </Badge>
+                              {update.isEdited && (
+                                <span className="badge bg-secondary bg-opacity-75 text-light" style={{ fontSize: '0.62rem' }}>
+                                  Edited
+                                </span>
+                              )}
+                            </div>
+                            <div className="d-flex align-items-center gap-2">
+                              <small className="text-muted" style={{ fontSize: '0.72rem' }}>
+                                {formatDateTime(update.date || update.timestamp)}
+                              </small>
+                              {canEditUpdate(update) && (
+                                <Button
+                                  variant="outline-warning"
+                                  size="sm"
+                                  className="py-0 px-2"
+                                  style={{ fontSize: '0.7rem' }}
+                                  onClick={() => openEditUpdateModal(update)}
+                                  title={getEditTimeRemaining(update.date || update.timestamp)}
+                                >
+                                  <i className="bi bi-pencil-square me-1"></i>Edit
+                                </Button>
+                              )}
+                            </div>
                           </div>
-                          <p className="mb-0 text-light small">{update.message}</p>
+                          <p className="mb-1 text-light small" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{update.message}</p>
+                          {update.updatedByName && (
+                            <small className="text-muted d-block" style={{ fontSize: '0.68rem' }}>
+                              <i className="bi bi-person me-1"></i>By {update.updatedByName}
+                            </small>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -689,23 +820,51 @@ function StaffViewTasks({ userData }) {
                           {/* Log description */}
                           <div className="flex-grow-1">
                             <div className="d-flex align-items-center justify-content-between mb-1.5 flex-wrap gap-2">
-                              <span className="badge py-1 px-2 text-capitalize" style={{
-                                backgroundColor: `${statusColor}1A`,
-                                color: statusColor,
-                                border: `1px solid ${statusColor}33`,
-                                fontSize: '0.7rem',
-                                fontWeight: '600'
-                              }}>
-                                {update.status}
-                              </span>
-                              <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
-                                <i className="bi bi-clock me-1"></i>
-                                {formatDateTime(update.date)}
-                              </span>
+                              <div className="d-flex align-items-center gap-2">
+                                <span className="badge py-1 px-2 text-capitalize" style={{
+                                  backgroundColor: `${statusColor}1A`,
+                                  color: statusColor,
+                                  border: `1px solid ${statusColor}33`,
+                                  fontSize: '0.7rem',
+                                  fontWeight: '600'
+                                }}>
+                                  {update.status}
+                                </span>
+                                {update.isEdited && (
+                                  <span className="badge bg-secondary bg-opacity-75 text-light py-1 px-2" style={{ fontSize: '0.65rem' }}>
+                                    <i className="bi bi-pencil-fill me-1" style={{ fontSize: '0.55rem' }}></i>Edited
+                                  </span>
+                                )}
+                              </div>
+                              <div className="d-flex align-items-center gap-2">
+                                <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
+                                  <i className="bi bi-clock me-1"></i>
+                                  {formatDateTime(update.date)}
+                                </span>
+                                {canEditUpdate(update) && (
+                                  <Button
+                                    variant="outline-warning"
+                                    size="sm"
+                                    className="py-0 px-2 d-flex align-items-center gap-1"
+                                    style={{ fontSize: '0.72rem', borderRadius: '4px' }}
+                                    onClick={() => openEditUpdateModal(update)}
+                                    title={getEditTimeRemaining(update.date)}
+                                  >
+                                    <i className="bi bi-pencil-square"></i>
+                                    <span>Edit</span>
+                                    <span className="opacity-75 ms-1">({getShortRemainingTime(update.date)})</span>
+                                  </Button>
+                                )}
+                              </div>
                             </div>
-                            <p className="mb-0 text-light" style={{ fontSize: '0.85rem', lineHeight: '1.45' }}>
+                            <p className="mb-0 text-light" style={{ fontSize: '0.85rem', lineHeight: '1.45', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                               {update.message}
                             </p>
+                            {update.updatedByName && (
+                              <small className="text-muted d-block mt-1" style={{ fontSize: '0.7rem' }}>
+                                <i className="bi bi-person me-1"></i>Posted by: {update.updatedByName}
+                              </small>
+                            )}
                           </div>
                         </div>
                       );
@@ -742,6 +901,96 @@ function StaffViewTasks({ userData }) {
             Add Status Update
           </Button>
         </Modal.Footer>
+      </Modal>
+
+      {/* Edit Status Update Modal (24-Hour Edit Window) */}
+      <Modal
+        show={showEditUpdateModal}
+        onHide={() => {
+          setShowEditUpdateModal(false);
+          setEditingUpdate(null);
+        }}
+        centered
+        className="text-white"
+      >
+        <Modal.Header closeButton className="bg-dark border-secondary">
+          <Modal.Title className="text-white fs-5">
+            <i className="bi bi-pencil-square text-warning me-2"></i>
+            Edit Status Update
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={handleEditUpdateSubmit}>
+          <Modal.Body className="bg-dark">
+            {editingUpdate && (
+              <>
+                <div className="alert alert-warning bg-warning bg-opacity-10 border border-warning border-opacity-25 py-2 px-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                  <span className="small text-warning">
+                    <i className="bi bi-hourglass-split me-1"></i>
+                    Editable within 24 hours of submission
+                  </span>
+                  <span className="badge bg-warning text-dark fw-bold">
+                    {getEditTimeRemaining(editingUpdate.date || editingUpdate.timestamp)}
+                  </span>
+                </div>
+
+                <Form.Group className="mb-3">
+                  <Form.Label className="text-white small fw-semibold">Status</Form.Label>
+                  <Form.Select
+                    value={editForm.status}
+                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                    className="bg-dark border-secondary text-white"
+                  >
+                    <option value="Not Started">Not Started</option>
+                    <option value="Ongoing">Ongoing</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Blocked">Blocked</option>
+                  </Form.Select>
+                </Form.Group>
+
+                <Form.Group className="mb-3">
+                  <Form.Label className="text-white small fw-semibold">Update Message</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={4}
+                    value={editForm.message}
+                    onChange={(e) => setEditForm({ ...editForm, message: e.target.value })}
+                    placeholder="Edit your progress description..."
+                    required
+                    className="bg-dark border-secondary text-white"
+                  />
+                  <Form.Text className="text-muted small">
+                    Original submission: {formatDateTime(editingUpdate.date || editingUpdate.timestamp)}
+                  </Form.Text>
+                </Form.Group>
+              </>
+            )}
+          </Modal.Body>
+          <Modal.Footer className="bg-dark border-secondary">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setShowEditUpdateModal(false);
+                setEditingUpdate(null);
+              }}
+              disabled={isEditingSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button variant="warning" type="submit" disabled={isEditingSubmitting} className="fw-semibold">
+              {isEditingSubmitting ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-check2-circle me-1"></i>
+                  Save Changes
+                </>
+              )}
+            </Button>
+          </Modal.Footer>
+        </Form>
       </Modal>
     </Container>
   );

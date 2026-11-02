@@ -6,6 +6,7 @@ import {
   updateTask,
   deleteTask,
   updateTaskProgress,
+  editTaskProgressUpdate,
   getDashboardTasks,
 } from "../controllers/taskController.js";
 import { protect } from "../middleware/authMiddleware.js";
@@ -21,4 +22,6 @@ router.get("/staff/:staffId", protect, getTasksByStaff);
 router.put("/:id", protect, updateTask);
 router.delete("/:id", protect, deleteTask);
 router.put("/:id/update", protect, updateTaskProgress);
+router.put("/:id/update/:updateId", protect, editTaskProgressUpdate);
+router.patch("/:id/update/:updateId", protect, editTaskProgressUpdate);
 export default router;

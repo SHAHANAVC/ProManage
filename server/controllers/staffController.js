@@ -452,24 +452,29 @@ export const getDailyStaffUpdates = async (req, res) => {
 
     const tasks = await Task.find(taskFilter)
       .populate("assignedTo", "name email")
-      .populate("assignedBy", "name email");
+      .populate("assignedBy", "name email")
+      .populate("progressUpdates.updatedBy", "name email");
 
     tasks.forEach(task => {
       if (task.progressUpdates && task.progressUpdates.length > 0) {
         task.progressUpdates.forEach(update => {
           const updateDate = new Date(update.date);
           if (!filterByDate || (updateDate >= startOfDay && updateDate <= endOfDay)) {
+            const author = update.updatedBy || task.assignedTo;
             updates.push({
-              id: update._id || `${task._id}-${updateDate.getTime()}`,
+              id: update._id ? update._id.toString() : `${task._id}-${updateDate.getTime()}`,
+              taskId: task._id,
               category: "task",
               categoryLabel: "Task Progress",
               title: task.title,
               message: update.message,
               status: update.status,
-              staffName: task.assignedTo?.name || "Staff Member",
-              staffId: task.assignedTo?._id,
-              staffEmail: task.assignedTo?.email || "",
-              timestamp: update.date
+              staffName: update.updatedByName || author?.name || "Staff Member",
+              staffId: author?._id || author,
+              staffEmail: author?.email || "",
+              timestamp: update.date,
+              isEdited: update.isEdited || false,
+              editedAt: update.editedAt,
             });
           }
         });

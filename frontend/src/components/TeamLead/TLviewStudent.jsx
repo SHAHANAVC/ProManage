@@ -1682,28 +1682,30 @@ const Adminstudent = () => {
                             </div>
                           ) : (
                             <div className="table-responsive">
-                              <Table hover variant="dark" className="mb-0 small align-middle">
+                              <Table hover variant="dark" className="mb-0 small align-middle" style={{ tableLayout: 'fixed', width: '100%' }}>
                                 <thead>
                                   <tr>
-                                    <th className="border-secondary">Date & Time</th>
-                                    <th className="border-secondary">Progress</th>
+                                    <th className="border-secondary" style={{ width: '150px' }}>Date & Time</th>
+                                    <th className="border-secondary text-center" style={{ width: '85px' }}>Progress</th>
                                     <th className="border-secondary">Message</th>
-                                    <th className="border-secondary">Updated By</th>
+                                    <th className="border-secondary" style={{ width: '120px' }}>Updated By</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {student.progressHistory.slice().reverse().map((history, idx) => (
                                     <tr key={idx}>
-                                      <td className="border-secondary">
+                                      <td className="border-secondary text-nowrap">
                                         {new Date(history.updatedAt || history.date).toLocaleString('en-GB')}
                                       </td>
-                                      <td className="border-secondary">
+                                      <td className="border-secondary text-center">
                                         <Badge bg={history.percentage === 100 ? "success" : "primary"}>
                                           {history.percentage}%
                                         </Badge>
                                       </td>
-                                      <td className="border-secondary text-wrap">{history.message}</td>
-                                      <td className="border-secondary text-info">{history.updatedBy || "Student"}</td>
+                                      <td className="border-secondary" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>
+                                        {history.message}
+                                      </td>
+                                      <td className="border-secondary text-info text-nowrap">{history.updatedBy || "Student"}</td>
                                     </tr>
                                   ))}
                                 </tbody>
@@ -1738,28 +1740,30 @@ const Adminstudent = () => {
                             </div>
                           ) : (
                             <div className="table-responsive">
-                              <Table hover variant="dark" className="mb-0 small align-middle">
+                              <Table hover variant="dark" className="mb-0 small align-middle" style={{ tableLayout: 'fixed', width: '100%' }}>
                                 <thead>
                                   <tr>
-                                    <th className="border-secondary">Date & Time</th>
-                                    <th className="border-secondary">Progress</th>
+                                    <th className="border-secondary" style={{ width: '150px' }}>Date & Time</th>
+                                    <th className="border-secondary text-center" style={{ width: '85px' }}>Progress</th>
                                     <th className="border-secondary">Message</th>
-                                    <th className="border-secondary">Updated By</th>
+                                    <th className="border-secondary" style={{ width: '120px' }}>Updated By</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {student.staffProgressHistory.slice().reverse().map((history, idx) => (
                                     <tr key={idx}>
-                                      <td className="border-secondary">
+                                      <td className="border-secondary text-nowrap">
                                         {new Date(history.updatedAt || history.date).toLocaleString('en-GB')}
                                       </td>
-                                      <td className="border-secondary">
+                                      <td className="border-secondary text-center">
                                         <Badge bg={history.percentage === 100 ? "success" : "info"}>
                                           {history.percentage}%
                                         </Badge>
                                       </td>
-                                      <td className="border-secondary text-wrap">{history.message}</td>
-                                      <td className="border-secondary text-warning">{history.updatedBy || "Staff"}</td>
+                                      <td className="border-secondary" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>
+                                        {history.message}
+                                      </td>
+                                      <td className="border-secondary text-warning text-nowrap">{history.updatedBy || "Staff"}</td>
                                     </tr>
                                   ))}
                                 </tbody>

@@ -869,19 +869,31 @@ function AdminTasks({userData}) {
                     <Card key={index} className="bg-secondary bg-opacity-25 border-secondary mb-2 text-white">
                       <Card.Body className="p-3 text-white">
                         <div className="d-flex justify-content-between align-items-start mb-2 text-white">
-                          <Badge bg={
-                            update.status === "Completed" ? "success" :
-                            update.status === "Ongoing" ? "primary" :
-                            update.status === "Blocked" ? "danger" : "secondary"
-                          }>
-                            {update.status}
-                          </Badge>
+                          <div className="d-flex align-items-center gap-1.5 flex-wrap">
+                            <Badge bg={
+                              update.status === "Completed" ? "success" :
+                              update.status === "Ongoing" ? "primary" :
+                              update.status === "Blocked" ? "danger" : "secondary"
+                            }>
+                              {update.status}
+                            </Badge>
+                            {update.isEdited && (
+                              <Badge bg="secondary" className="ms-1" style={{ fontSize: '0.65rem' }}>
+                                Edited
+                              </Badge>
+                            )}
+                          </div>
                           <small className="text-white">
                             <i className="bi bi-clock me-1"></i>
                             {formatDateTime(update.date)}
                           </small>
                         </div>
-                        <p className="mb-0 text-light">{update.message}</p>
+                        <p className="mb-1 text-light">{update.message}</p>
+                        {update.updatedByName && (
+                          <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>
+                            <i className="bi bi-person me-1"></i>By {update.updatedByName}
+                          </small>
+                        )}
                       </Card.Body>
                     </Card>
                   ))}

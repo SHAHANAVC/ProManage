@@ -14,10 +14,12 @@ console.log("==========================================\n");
 // 1. Frontend verification (Vite production build across all modules)
 console.log("📦 1/3 Checking Frontend (Vite Production Build)...");
 try {
-  const loginDir = path.join(rootDir, "login");
+  const frontendDir = fs.existsSync(path.join(rootDir, "frontend"))
+    ? path.join(rootDir, "frontend")
+    : path.join(rootDir, "login");
   const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
   execSync(`${npmCmd} run build`, {
-    cwd: loginDir,
+    cwd: frontendDir,
     stdio: "inherit",
   });
   console.log("✅ Frontend build check PASSED!\n");

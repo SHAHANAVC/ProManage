@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node index.js",
+    "dev": "nodemon index.js",
     "test": "cross-env NODE_ENV=test node --test tests/api.test.js"
   },
   "author": "shahana",

@@ -1,5 +1,5 @@
 {
-  "name": "login",
+  "name": "frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -28,6 +28,7 @@
     "react-hook-form": "^7.79.0",
     "react-router-dom": "^7.9.3",
     "swr": "^2.4.2",
+    "vite": "^5.4.14",
     "xlsx": "^0.18.5",
     "zod": "^4.4.3"
   },

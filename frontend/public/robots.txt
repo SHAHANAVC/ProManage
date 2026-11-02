@@ -1,0 +1,3 @@
+# Web crawler indexing rules for https://trynx.trycodeinnovations.com/
+User-agent: *
+Disallow: /
