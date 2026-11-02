@@ -203,6 +203,19 @@ export default function StaffProjects({ categoryFilter = "project" }) {
         .premium-modal .modal-body {
           padding: 1.5rem !important;
         }
+          .project-name {
+          min-width: 0;
+          min-width: 0;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+      .project-card-header {
+        min-width: 0;
+        flex: 1;
+        }
       `}</style>
 
       {/* Page Header */}
@@ -422,9 +435,9 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                   <Card.Body className="p-0">
                     {/* Top Row: Name & Category Badge */}
                     <div className="d-flex justify-content-between align-items-start mb-1 gap-2">
-                      <div>
-                        <h6 className="fw-bold text-white mb-0" style={{ fontSize: '0.95rem' }}>{displayName}</h6>
-                        <small className="text-light opacity-75">{displayCourse}</small>
+                      <div className="project-card-header">
+                        <h6 className="fw-bold text-white mb-0 project-name"title={displayName}style={{ fontSize: '0.95rem' }}>{displayName}</h6>
+                        <small className="text-light opacity-75 project-name d-block">{displayCourse}</small>
                       </div>
                       <span className="badge text-uppercase flex-shrink-0" style={{
                         backgroundColor: isProject ? 'rgba(245, 158, 11, 0.15)' : 'rgba(37, 99, 235, 0.15)',
