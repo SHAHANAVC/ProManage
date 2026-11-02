@@ -337,7 +337,7 @@ function StaffViewTasks({ userData }) {
              </Button>
            )}
         </div>
-          {taskName && (
+          {/* {taskName && (
             <ListGroup>
               {tasks
                 .filter((task) =>
@@ -354,7 +354,7 @@ function StaffViewTasks({ userData }) {
                   </ListGroup.Item>
                 ))}
             </ListGroup>
-          )}
+          )} */}
         </Col>
       </Row>
       {/* Tasks Grid */}

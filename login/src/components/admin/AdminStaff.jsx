@@ -465,7 +465,10 @@ const AdminStaff = () => {
                             {staff.department}
                           </Badge>
                         </td>
-                        <td className="border-secondary d-none d-sm-table-cell text-capitalize">{staff.designation}</td>
+    
+                        {/* <td className="border-secondary d-none d-sm-table-cell text-capitalize">{staff.designation}</td> */}
+                        <td className="border-secondary d-none d-sm-table-cell text-capitalize"><span className="d-block text-truncate" title={staff.designation || ''}>{staff.designation || 'N/A'}</span></td>
+
                         <td className="border-secondary d-none d-lg-table-cell">{staff.qualification}</td>
                         <td className="border-secondary d-none d-sm-table-cell text-light">
                           {staff.dateOfJoining && !isNaN(Date.parse(staff.dateOfJoining)) ? new Date(staff.dateOfJoining).toLocaleDateString() : 'N/A'}
