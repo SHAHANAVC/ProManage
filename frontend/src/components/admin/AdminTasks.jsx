@@ -11,6 +11,8 @@ import {
   Modal,
   Alert,
   Spinner,
+  OverlayTrigger,
+  Tooltip,
 } from "react-bootstrap";
 import api from "../../api";
 import { SkeletonStatCards, SkeletonTableRows } from "./SkeletonLoader";
@@ -287,13 +289,13 @@ function AdminTasks({userData}) {
       </Row>
 
       {/* Stats Cards */}
-      <Row className="mb-4">
-        <Col xs={6} md={3} className="mb-3">
+      <Row className="g-2 g-md-3 mb-4">
+        <Col xs={6} md={3}>
           <Card className="bg-dark text-white border-secondary h-100">
-            <Card.Body>
-              <div className="d-flex justify-content-between">
-                <div>
-                  <h6 className="card-title text-white">Total Tasks</h6>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex align-items-center justify-content-between gap-1">
+                <div className="flex-grow-1 overflow-hidden">
+                  <h6 className="card-title text-white mb-2 text-truncate">Total Tasks</h6>
                   <h3 className="mb-0">{loading ? "—" : tasks.length}</h3>
                 </div>
                 <div className="align-self-center">
@@ -303,12 +305,12 @@ function AdminTasks({userData}) {
             </Card.Body>
           </Card>
         </Col>
-        <Col xs={6} md={3} className="mb-3">
+        <Col xs={6} md={3}>
           <Card className="bg-dark text-white border-secondary h-100">
-            <Card.Body>
-              <div className="d-flex justify-content-between">
-                <div>
-                  <h6 className="card-title text-white">Completed</h6>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex align-items-center justify-content-between gap-1">
+                <div className="flex-grow-1 overflow-hidden">
+                  <h6 className="card-title text-white mb-2 text-truncate">Completed</h6>
                   <h3 className="mb-0 text-success">
                     {tasks.filter(t => t.status === "Completed").length}
                   </h3>
@@ -320,12 +322,12 @@ function AdminTasks({userData}) {
             </Card.Body>
           </Card>
         </Col>
-        <Col xs={6} md={3} className="mb-3">
+        <Col xs={6} md={3} >
           <Card className="bg-dark text-white border-secondary h-100">
-            <Card.Body>
-              <div className="d-flex justify-content-between">
-                <div>
-                  <h6 className="card-title text-white">Overdue</h6>
+            <Card.Body className="p-2 p-sm-3">
+             <div className="d-flex align-items-center justify-content-between gap-1">
+                <div className="flex-grow-1 overflow-hidden">
+                  <h6 className="card-title text-white mb-2 text-truncate">Overdue</h6>
                   <h3 className="mb-0 text-warning">
                     {tasks.filter(t => isOverdue(t.dueDate, t.status)).length}
                   </h3>
@@ -337,12 +339,12 @@ function AdminTasks({userData}) {
             </Card.Body>
           </Card>
         </Col>
-        <Col xs={6} md={3} className="mb-3">
+        <Col xs={6} md={3} >
           <Card className="bg-dark text-white border-secondary h-100">
-            <Card.Body>
-              <div className="d-flex justify-content-between">
-                <div>
-                  <h6 className="card-title text-white">In Progress</h6>
+            <Card.Body className="p-2 p-sm-3">
+              <div className="d-flex align-items-center justify-content-between gap-1">
+                <div className="flex-grow-1 overflow-hidden">
+                  <h6 className="card-title text-white mb-2 text-truncate">In Progress</h6>
                   <h3 className="mb-0 text-info">
                     {tasks.filter(t => t.status === "Ongoing").length}
                   </h3>
@@ -548,26 +550,36 @@ function AdminTasks({userData}) {
                                 </Badge>
                               </td>
                               <td onClick={(e) => e.stopPropagation()}>
-                                <div className="d-flex gap-1 flex-wrap">
-                                  <Button
-                                    size="sm"
-                                    variant="outline-warning"
-                                    title="Edit Deadline"
-                                    onClick={(e) => handleOpenEditDeadline(task, e)}
+                                <div className="d-flex gap-1">
+                                  <OverlayTrigger
+                                    placement="top"
+                                    overlay={<Tooltip id="tooltip-edit-deadline">Edit the task deadline</Tooltip>}
                                   >
-                                    <i className="bi bi-calendar-event me-1"></i> Edit
+                                    <Button
+                                      size="sm"
+                                      variant="outline-warning"
+                                      title="Edit Deadline"
+                                      onClick={(e) => handleOpenEditDeadline(task, e)}
+                                  >
+                                    <i className="bi bi-calendar-event me-1"></i> 
                                   </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline-danger"
-                                    title="Delete Task"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      deleteTask(task._id);
+                                  </OverlayTrigger>
+                                  <OverlayTrigger
+                                    placement="top"
+                                    overlay={<Tooltip id="tooltip-delete-task">Delete the task</Tooltip>}
+                                  >
+                                    <Button
+                                      size="sm"
+                                      variant="outline-danger"
+                                      title="Delete Task"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        deleteTask(task._id);
                                     }}
                                   >
                                     <i className="bi bi-trash"></i>
                                   </Button>
+                                  </OverlayTrigger>
                                 </div>
                               </td>
                             </tr>

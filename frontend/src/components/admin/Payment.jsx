@@ -2676,7 +2676,26 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                   variant="primary"
                   type="submit"
                   className="buttons py-2 flex-grow-1"
-                  disabled={loading || !payingAmount || payingAmount <= 0 || parseFloat(payingAmount) > balance || balance === 0}
+                  // disabled={loading || !payingAmount || payingAmount <= 0 || parseFloat(payingAmount) > balance || balance === 0}
+                  disabled={
+                      loading ||
+                      balance === 0 ||
+                      (
+                        paymentMethod === "split"
+                          ? (
+                              !splitCashAmount ||
+                              !splitOnlineAmount ||
+                              parseFloat(splitCashAmount) <= 0 ||
+                              parseFloat(splitOnlineAmount) <= 0 ||
+                              (parseFloat(splitCashAmount) + parseFloat(splitOnlineAmount)) > balance
+                            )
+                          : (
+                              !payingAmount ||
+                              parseFloat(payingAmount) <= 0 ||
+                              parseFloat(payingAmount) > balance
+                            )
+                      )
+                    }
                 >
                   {loading ? (
                     <>
