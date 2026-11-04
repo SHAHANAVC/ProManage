@@ -992,6 +992,35 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
+               <Col sm={6} md={3}>
+                 {(() => {
+                   const fees = Number(selectedProjectForDetails.fees || 0);
+                   const totalPaid = Number(selectedProjectForDetails.paymentInfo?.totalPaid || 0);
+                   const totalDiscount = Number(selectedProjectForDetails.paymentInfo?.totalDiscount || 0);
+               
+                   const paymentPercentage = fees > 0
+                     ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100))
+                     : 0;
+               
+                   return (
+                     <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                       <small className="text-secondary d-block mb-1">
+                         Payment Percentage
+                       </small>
+               
+                       <span className="fw-bold text-danger d-block">
+                         {paymentPercentage}%
+                       </span>
+                       {/* <small className="text-secondary d-block">
+                         Status: {selectedProjectForDetails.paymentStatus || "Pending"}
+                       </small> */}
+                       <Badge bg={paymentPercentage === 100 ? "success" : "warning"} className="text-dark mt-1" style={{ fontSize: '0.7rem' }}>
+                         {selectedProjectForDetails.paymentStatus || (paymentPercentage === 100 ? "Completed" : "Pending")}
+                       </Badge>
+                     </div>
+                   );
+                 })()}
+               </Col>
               </Row>
 
               {/* Description & Additional Modules */}

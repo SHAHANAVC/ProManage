@@ -49,7 +49,7 @@ const Adminstudent = () => {
     setShowEditModal(true);
   };
 
-
+  
   const handleSaveEdit = async () => {
     if (!editFormData.id) return;
     try {
@@ -387,7 +387,7 @@ const Adminstudent = () => {
 
           {/* Actions - Only View and Assign */}
           <div className="d-flex gap-1" onClick={(e) => e.stopPropagation()}>
-            <Button
+            {/* <Button
               variant="outline-info"
               size="sm"
               onClick={() => handleViewDetails(student)}
@@ -396,7 +396,16 @@ const Adminstudent = () => {
             >
               <i className="bi bi-eye"></i>
               <span className="d-none d-xs-inline">View</span>
-            </Button>
+            </Button> */}
+             <Button 
+              variant="outline-primary"
+              size="sm" 
+              onClick={() => handleOpenEditModal(student)} 
+              title="Edit Project Details" 
+               className="flex-fill d-flex align-items-center justify-content-center gap-1"
+              style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}>
+                <i className="bi bi-pencil"></i>
+              </Button>
             <Button
               variant="outline-warning"
               size="sm"
@@ -503,9 +512,9 @@ const Adminstudent = () => {
 
           <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} onClick={(e) => e.stopPropagation()}>
             <div className="d-flex gap-1 flex-nowrap">
-              <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
+              {/* <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
                 <i className="bi bi-eye"></i>
-              </Button>
+              </Button> */}
               <Button variant="outline-primary" size="sm" onClick={() => handleOpenEditModal(student)} title="Edit Project Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
                 <i className="bi bi-pencil"></i>
               </Button>
@@ -563,9 +572,9 @@ const Adminstudent = () => {
           </td>
           <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} onClick={(e) => e.stopPropagation()}>
             <div className="d-flex gap-1 flex-nowrap">
-              <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
+              {/* <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
                 <i className="bi bi-eye"></i>
-              </Button>
+              </Button> */}
               <Button variant="outline-primary" size="sm" onClick={() => handleOpenEditModal(student)} title="Edit Student Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
                 <i className="bi bi-pencil"></i>
               </Button>
@@ -670,7 +679,7 @@ const Adminstudent = () => {
 
         <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} onClick={(e) => e.stopPropagation()}>
           <div className="d-flex gap-1 flex-nowrap">
-            <Button
+            {/* <Button
               variant="outline-info"
               size="sm"
               onClick={() => handleViewDetails(student)}
@@ -679,7 +688,7 @@ const Adminstudent = () => {
               style={{ width: '30px', height: '30px', padding: 0 }}
             >
               <i className="bi bi-eye"></i>
-            </Button>
+            </Button> */}
             <Button
               variant="outline-primary"
               size="sm"
@@ -1466,10 +1475,11 @@ const Adminstudent = () => {
               </small>
               <Badge
                 bg={
-                  student.paymentStatus === 'paid' ||
-                  student.paymentStatus === 'Completed'
+                  student.paymentStatus === 'completed' || student.paymentStatus === 'paid'
                     ? 'success'
-                    : 'warning'
+                    : student.paymentStatus === 'pending'? 'warning'
+                    : 'secondary'
+                    
                 }
                 className="text-uppercase"
               >
@@ -1559,13 +1569,44 @@ const Adminstudent = () => {
                 </div>
               </Col>
 
-              <Col xs={6} md={6} lg={4}>
-                <small className="text-light opacity-75 d-block">
+              {/* <Col xs={6} md={6} lg={4}> */}
+                {/* <small className="text-light opacity-75 d-block">
                   Total Fees
                 </small>
                 <div className="fw-semibold text-success">
                   ₹{student.fees || 0}
-                </div>
+                </div> */}
+                
+              {/* </Col> */}
+             <Col xs={6} md={6} lg={4}>
+               {(() => {
+                 const fees = Number(student.fees || 0);
+                 const totalPaid = Number(student.paymentInfo?.totalPaid || 0);
+                 const totalDiscount = Number(student.paymentInfo?.totalDiscount || 0);
+             
+                 const paymentPercentage = fees > 0
+                   ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100))
+                   : 0;
+             
+                 return (
+                   <>
+                     <small className="text-light opacity-75 d-block">
+                       Payment Percentage
+                     </small>
+             
+                     <div className="fw-semibold text-success">
+                       {paymentPercentage}%
+                     </div>
+             
+                     <ProgressBar
+                       now={paymentPercentage}
+                       variant="success"
+                       style={{ height: '6px' }}
+                       className="mt-2"
+                     />
+                   </>
+                 );
+               })()}
               </Col>
 
               <Col xs={12}>
