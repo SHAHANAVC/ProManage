@@ -5,6 +5,7 @@ import RefreshToken from "../models/refreshToken.js";
 import Student from "../models/Student.js";
 import Payment from "../models/Payment.js";
 import Task from "../models/Task.js";
+import Credit from "../models/Credit.js";
 import nodemailer from "nodemailer";
 import { escapeRegex } from "../utils/sanitize.js";
 
@@ -179,7 +180,9 @@ export const getDashboardStats = async (req, res) => {
       recentPayments,
       recentRegistrations,
       recentTasks,
-      monthlyTrends
+
+      monthlyTrends,
+      liabilityResults
     ] = await Promise.all([
       // 1. Staff Statistics
       Staff.countDocuments(),
@@ -255,7 +258,8 @@ export const getDashboardStats = async (req, res) => {
               year: { $year: "$createdAt" },
               month: { $month: "$createdAt" }
             },
-            count: { $sum: 1 },
+            count: { $sum: 1 }
+,
             internships: {
               $sum: { $cond: [{ $eq: ["$category", "internship"] }, 1, 0] }
             },
@@ -265,6 +269,19 @@ export const getDashboardStats = async (req, res) => {
           }
         },
         { $sort: { "_id.year": 1, "_id.month": 1 } }
+      ]),
+
+      // 7. Liabilities Stats (Trycode & Nexus)
+      Credit.aggregate([
+        {
+          $group: {
+            _id: "$institution",
+            totalBorrowed: { $sum: "$borrowedAmount" },
+            totalRepaid: { $sum: "$totalRepaid" },
+            pendingBalance: { $sum: "$balance" },
+            count: { $sum: 1 }
+          },
+        },
       ])
     ]);
 
@@ -282,6 +299,32 @@ export const getDashboardStats = async (req, res) => {
         projects: item.projects
       };
     });
+
+    // Format liabilities breakdown (Trycode & Nexus)
+    const defaultLiability = { totalBorrowed: 0, totalRepaid: 0, pendingBalance: 0, count: 0 };
+    const liabilities = {
+      trycode: { ...defaultLiability },
+      nexus: { ...defaultLiability },
+      overall: { ...defaultLiability },
+    };
+
+    if (Array.isArray(liabilityResults)) {
+      for (const item of liabilityResults) {
+        const inst = item._id?.toLowerCase();
+        if (inst === "trycode" || inst === "nexus") {
+          liabilities[inst] = {
+            totalBorrowed: item.totalBorrowed || 0,
+            totalRepaid: item.totalRepaid || 0,
+            pendingBalance: item.pendingBalance || 0,
+            count: item.count || 0,
+          };
+          liabilities.overall.totalBorrowed += item.totalBorrowed || 0;
+          liabilities.overall.totalRepaid += item.totalRepaid || 0;
+          liabilities.overall.pendingBalance += item.pendingBalance || 0;
+          liabilities.overall.count += item.count || 0;
+        }
+      }
+    }
 
     res.json({
       success: true,
@@ -311,7 +354,8 @@ export const getDashboardStats = async (req, res) => {
         monthlyTrends: formattedTrends,
         recentPayments,
         recentRegistrations,
-        recentTasks
+        recentTasks,
+        liabilities
       }
     });
 

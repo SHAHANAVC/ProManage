@@ -837,7 +837,7 @@ export const getFinancialOverviewData = async (query = {}) => {
         id: p._id,
         date: p.paymentDate || p._id.getTimestamp(),
         type: "income",
-        category: p.category ? `Fee / ${p.category}` : "Fee Collection",
+        category: p.category === "credit" ? "Loan / Borrowing" : (p.category ? `Fee / ${p.category}` : "Fee Collection"),
         company: p.institution?.toLowerCase() || "trycode",
         amount: p.paidAmount || 0,
         paymentMethod: p.paymentMethod || "cash",
@@ -871,7 +871,7 @@ export const getFinancialOverviewData = async (query = {}) => {
         gpayAccount: e.gpayAccount || (e.paymentMethod === "gpay" ? (e.company?.toLowerCase() === "nexus" ? "nsib" : "tsib") : ""),
         otherAccount: e.otherAccount || "",
         remark: e.remark || "",
-        partyName: "",
+        partyName: e.category === "Loan Payment" && e.remark ? (e.remark.match(/\((.*?)\)/)?.[1] || "Loan Repayment") : "",
         recordedBy: e.createdByName || "Staff",
         createdAt: e.createdAt || (e._id && typeof e._id.getTimestamp === 'function' ? e._id.getTimestamp() : e.date),
       });
@@ -938,8 +938,15 @@ export const getFinancialOverviewData = async (query = {}) => {
     });
   }
 
-  // Sort combined transactions descending by date
-  transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+  // Sort combined transactions descending by date with tie-breaker
+  transactions.sort((a, b) => {
+    const timeA = new Date(a.date).getTime();
+    const timeB = new Date(b.date).getTime();
+    if (timeA !== timeB) return timeB - timeA;
+    const createA = new Date(a.createdAt || a.date).getTime();
+    const createB = new Date(b.createdAt || b.date).getTime();
+    return createB - createA;
+  });
 
   // Pagination
   const pageNum = Math.max(1, parseInt(page, 10));

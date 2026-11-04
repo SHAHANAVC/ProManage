@@ -150,9 +150,7 @@ function TeamLead() {
         onHide={() => setSidebarOpen(false)}
         responsive="lg"
         style={{
-          width: "280px",
-          minWidth: "280px",
-          maxWidth: "280px",
+          width: "var(--sidebar-width, 230px)", minWidth: "var(--sidebar-width, 230px)", maxWidth: "var(--sidebar-width, 230px)",
           flexShrink: 0,
           background: "var(--sidebar-bg)",
           backdropFilter: "blur(20px)",
@@ -162,13 +160,13 @@ function TeamLead() {
         }}
       >
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
-          <h3 className="mb-0 fw-bolder">Team Lead Panel</h3>
+          <h4 className="mb-0 fw-bolder fs-5">Team Lead Panel</h4>
           <button className="buttons d-lg-none p-2 text-white" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
             <i className="bi bi-x-lg"></i>
           </button>
         </div>
 
-        <Nav className="flex-column p-3">
+        <Nav className="flex-column px-2 py-3">
           {menuItems.map((item) => (
             <div key={item.key} className="sidebar-link mb-2">
               <Nav.Link href="#" className={`text-white d-flex align-items-center gap-2 py-2 px-3 rounded ${activePage === item.key ? "active-nav-link" : ""}`} onClick={(e) => { e.preventDefault(); handleNavigation(item.key); }} >

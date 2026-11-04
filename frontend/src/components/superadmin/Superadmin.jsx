@@ -33,6 +33,7 @@ import CalendarView from "../CalendarView";
 import BirthdayGreeting from "../BirthdayGreeting";
 import ExpenseTracker from "../admin/ExpenseTracker";
 import IncomeExpenseManager from "../admin/IncomeExpenseManager";
+import CreditManager from "../admin/CreditManager";
 
 function Superadmin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -51,6 +52,7 @@ const { auth, logout } = useAuth()
       case "finance": return <IncomeExpenseManager userData={userData} initialTab="cashflow"/>
       case "payment": return <IncomeExpenseManager userData={userData} initialTab="income"/>
       case "expenses": return <IncomeExpenseManager userData={userData} initialTab="expenses"/>
+      case "credits": return <CreditManager userData={userData}/>
       case "edit-logs": return <SuperadminEditLogs/>
       case "clients": return <ClientList/>
       case "calendar": return <CalendarView role={userData?.role} />
@@ -108,6 +110,7 @@ const handleLogout = async () => {
     { key: "clients", label: "Clients", icon: "building" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "finance", label: "Income & Expenses", icon: "wallet2" },
+    { key: "credits", label: "Liability Ledger", icon: "cash-stack" },
     { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "edit-logs", label: "Edit Logs", icon: "journal-text" },
     { key: "profile", label: "Profile", icon: "person" },
@@ -135,9 +138,7 @@ const handleLogout = async () => {
         onHide={() => setSidebarOpen(false)}
         responsive="lg"
         style={{
-          width: "280px",
-          minWidth: "280px",
-          maxWidth: "280px",
+          width: "var(--sidebar-width, 230px)", minWidth: "var(--sidebar-width, 230px)", maxWidth: "var(--sidebar-width, 230px)",
           flexShrink: 0,
           background: "var(--sidebar-bg)",
           backdropFilter: "blur(20px)",
@@ -147,7 +148,7 @@ const handleLogout = async () => {
         }}
       >
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
-          <h3 className="mb-0 fw-bolder">Super Admin</h3>
+          <h4 className="mb-0 fw-bolder fs-5">Super Admin</h4>
           <button
             className="buttons d-lg-none p-2 text-white"
             style={{ background: "none", border: "none" }}
@@ -157,7 +158,7 @@ const handleLogout = async () => {
           </button>
         </div>
 
-        <Nav className="flex-column p-3">
+        <Nav className="flex-column px-2 py-3">
           {menuItems.map((item) => (
             <div key={item.key} className="sidebar-link mb-2">
               <Nav.Link
@@ -278,7 +279,7 @@ const handleLogout = async () => {
 
         {/* Page Content with Scroll - This area changes dynamically */}
         <div
-          className="flex-grow-1 p-3"
+          className="flex-grow-1 p-2 p-md-3"
           style={{
             overflowY: "auto",
             overflowX: "hidden",

@@ -29,6 +29,7 @@ import NotificationDropdown from "../NotificationDropdown";
 import BirthdayGreeting from '../BirthdayGreeting';
 import ExpenseTracker from './ExpenseTracker';
 import IncomeExpenseManager from './IncomeExpenseManager';
+import CreditManager from './CreditManager';
 
 function Admin() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -94,6 +95,8 @@ function Admin() {
         return <IncomeExpenseManager userData={userData} initialTab="income" />;
       case "expenses":
         return <IncomeExpenseManager userData={userData} initialTab="expenses" />;
+      case "credits":
+        return <CreditManager userData={userData} />;
       case "tasks": 
         return <AdminTasks userData={userData}/>;
       case "mytasks":
@@ -137,6 +140,7 @@ function Admin() {
     { key: "adminstudent", label: "Student", icon: "people" },
     { key: "staffs", label: "Staffs", icon: "people" },
     { key: "finance", label: "Income & Expenses", icon: "wallet2" },
+    { key: "credits", label: "Liability Ledger", icon: "cash-stack" },
     { key: "tasks", label: "Tasks", icon: "check-square" },
     { key: "ktuinternship", label: " Internships", icon: "mortarboard" },
     { key: "clients", label: "Clients", icon: "building" },
@@ -161,9 +165,7 @@ function Admin() {
         onHide={() => setSidebarOpen(false)}
         responsive="lg"
         style={{
-          width: "280px",
-          minWidth: "280px",
-          maxWidth: "280px",
+          width: "var(--sidebar-width, 230px)", minWidth: "var(--sidebar-width, 230px)", maxWidth: "var(--sidebar-width, 230px)",
           flexShrink: 0,
           background: "var(--sidebar-bg)",
           backdropFilter: "blur(20px)",
@@ -172,13 +174,13 @@ function Admin() {
         }}
       >
         <div className="p-3 admin-dash d-flex justify-content-between align-items-center">
-          <h3 className="mb-0 fw-bolder">Admin Panel</h3>
+          <h4 className="mb-0 fw-bolder fs-5">Admin Panel</h4>
           <button className="buttons d-lg-none p-2 text-white" style={{ background: "none", border: "none" }} onClick={() => setSidebarOpen(false)}>
             <i className="bi bi-x-lg"></i>
           </button>
         </div>
 
-        <Nav className="flex-column p-3">
+        <Nav className="flex-column px-2 py-3">
           {menuItems.map((item) => (
             <div key={item.key} className="sidebar-link mb-2">
               <Nav.Link href="#" className={`text-white d-flex align-items-center gap-2 py-2 px-3 rounded ${activePage === item.key ? "active-nav-link" : ""}`} onClick={(e) => { e.preventDefault(); handleNavigation(item.key); }} >

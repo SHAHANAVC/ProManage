@@ -348,6 +348,91 @@ function Dashboard() {
             </Col>
           ))}
         </Row>
+
+        {/* Company Liabilities (Trycode & Nexus) */}
+        {data?.liabilities && (
+          <Row className="mb-4">
+            <Col xl={6} className="mb-3 mb-xl-0">
+              <Card className="glass-card h-100 p-3" style={{ border: "1px solid rgba(59, 130, 246, 0.25)" }}>
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <div className="d-flex align-items-center gap-2">
+                    <span className="badge bg-primary px-2 py-1">TRYCODE</span>
+                    <span className="text-white fw-bold">Company Liabilities</span>
+                  </div>
+                  <span className="text-muted small">
+                    {data.liabilities.trycode?.count || 0} loan agreement(s)
+                  </span>
+                </div>
+                <Row className="g-2 text-center mt-1">
+                  <Col xs={4}>
+                    <div className="p-2 rounded" style={{ background: "rgba(255,255,255,0.03)" }}>
+                      <small className="text-muted d-block">Borrowed</small>
+                      <strong className="text-white">
+                        ₹{(data.liabilities.trycode?.totalBorrowed || 0).toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+                  </Col>
+                  <Col xs={4}>
+                    <div className="p-2 rounded" style={{ background: "rgba(255,255,255,0.03)" }}>
+                      <small className="text-muted d-block">Repaid</small>
+                      <strong className="text-success">
+                        ₹{(data.liabilities.trycode?.totalRepaid || 0).toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+                  </Col>
+                  <Col xs={4}>
+                    <div className="p-2 rounded" style={{ background: "rgba(239, 68, 68, 0.1)" }}>
+                      <small className="text-danger d-block fw-semibold">Pending</small>
+                      <strong className="text-danger">
+                        ₹{(data.liabilities.trycode?.pendingBalance || 0).toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+                  </Col>
+                </Row>
+              </Card>
+            </Col>
+
+            <Col xl={6}>
+              <Card className="glass-card h-100 p-3" style={{ border: "1px solid rgba(139, 92, 246, 0.25)" }}>
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <div className="d-flex align-items-center gap-2">
+                    <span className="badge bg-secondary px-2 py-1">NEXUS</span>
+                    <span className="text-white fw-bold">Company Liabilities</span>
+                  </div>
+                  <span className="text-muted small">
+                    {data.liabilities.nexus?.count || 0} loan agreement(s)
+                  </span>
+                </div>
+                <Row className="g-2 text-center mt-1">
+                  <Col xs={4}>
+                    <div className="p-2 rounded" style={{ background: "rgba(255,255,255,0.03)" }}>
+                      <small className="text-muted d-block">Borrowed</small>
+                      <strong className="text-white">
+                        ₹{(data.liabilities.nexus?.totalBorrowed || 0).toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+                  </Col>
+                  <Col xs={4}>
+                    <div className="p-2 rounded" style={{ background: "rgba(255,255,255,0.03)" }}>
+                      <small className="text-muted d-block">Repaid</small>
+                      <strong className="text-success">
+                        ₹{(data.liabilities.nexus?.totalRepaid || 0).toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+                  </Col>
+                  <Col xs={4}>
+                    <div className="p-2 rounded" style={{ background: "rgba(239, 68, 68, 0.1)" }}>
+                      <small className="text-danger d-block fw-semibold">Pending</small>
+                      <strong className="text-danger">
+                        ₹{(data.liabilities.nexus?.pendingBalance || 0).toLocaleString("en-IN")}
+                      </strong>
+                    </div>
+                  </Col>
+                </Row>
+              </Card>
+            </Col>
+          </Row>
+        )}
 
         {/* Charts & Graphs Row */}
         <Row className="mb-4">
