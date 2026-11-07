@@ -36,7 +36,7 @@ export const createStudent = async (req, res) => {
 export const getStudents = async (req, res) => {
   try {
     const { category, institution, search, page, limit } = req.query;
-    const filter = {};
+    const filter = { isDeleted: { $ne: true } };
     if (category) filter.category = category;
     if (institution) filter.institution = institution;
 
@@ -359,33 +359,82 @@ export const updateStudent = async (req, res) => {
     }
 };
 
-// 🔴 Delete student
+// 🔴 Delete student (Soft delete with mandatory reason, audit history & SuperAdmin notification)
 export const deleteStudent = async (req, res) => {
-    console.log(".............", req.params);
-
     try {
         const { id } = req.params;
-        console.log(id);
+        const reason = (req.body?.reason || req.query?.reason || "").trim();
 
-        const deleted = await Student.findByIdAndDelete(id);
-        if (!deleted)
-            return res
-                .status(404)
-                .json({ success: false, message: "Student not found" });
+        if (!reason) {
+            return res.status(400).json({
+                success: false,
+                message: "A reason for deleting the student is mandatory."
+            });
+        }
 
-        // Notify SuperAdmins about student deletion
-        await notifySuperAdmins({
-            title: `Student Deleted: ${deleted.name || deleted.formId} 🗑️`,
-            message: `${req.user?.name || req.user?.email || 'Staff'} deleted student "${deleted.name}" (${deleted.formId})`,
-            type: "student",
-            link: "/admin/students"
+        const student = await Student.findOne({ _id: id, isDeleted: { $ne: true } });
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student record not found or already deleted"
+            });
+        }
+
+        const staffId = req.user?._id || req.user?.id;
+        const staffName = req.user?.name || "Staff";
+        const staffEmail = req.user?.email || "";
+        const staffRole = req.user?.role || "admin";
+
+        // Soft delete metadata
+        student.isDeleted = true;
+        student.deletedAt = new Date();
+        student.deletedBy = staffId;
+        student.deletedByName = staffName;
+        student.deletedByEmail = staffEmail;
+        student.deletedByRole = staffRole;
+        student.deleteReason = reason;
+
+        // Record in audit trail / history
+        student.history = student.history || [];
+        student.history.push({
+            updatedBy: staffId ? String(staffId) : (staffEmail || staffName),
+            updatedByName: staffName,
+            updatedByEmail: staffEmail,
+            updatedAt: new Date(),
+            action: "delete",
+            reason: reason,
+            changes: {
+                status: { from: "active", to: "deleted" },
+                reason: { from: "None", to: reason },
+                studentName: { from: student.name || "N/A", to: student.name || "N/A" },
+                formId: { from: student.formId || student.groupNo || "N/A", to: student.formId || student.groupNo || "N/A" },
+                category: { from: (student.category || "").toUpperCase(), to: (student.category || "").toUpperCase() },
+                course: { from: student.course || student.technology || student.domain || "N/A", to: student.course || student.technology || student.domain || "N/A" },
+                college: { from: student.college || "N/A", to: student.college || "N/A" },
+                phone: { from: student.phone || "N/A", to: student.phone || "N/A" },
+            }
         });
 
-        res
-            .status(200)
-            .json({ success: true, message: "Student deleted successfully" });
+        await student.save();
+
+        // Notify SuperAdmins about student deletion with the reason
+        try {
+            await notifySuperAdmins({
+                title: `Student Deleted: ${student.name || student.formId} 🗑️`,
+                message: `${staffName} (${staffRole}) deleted student "${student.name || ''}" (${student.formId || student.groupNo || ''}). Reason: "${reason}"`,
+                type: "student",
+                link: "/superadmin/edit-logs"
+            });
+        } catch (notifErr) {
+            console.error("Error dispatching student delete notification:", notifErr);
+        }
+
+        res.status(200).json({
+            success: true,
+            message: `Student "${student.name}" deleted successfully. Reason logged in audit trail.`
+        });
     } catch (err) {
-        console.error(err);
+        console.error("❌ Error deleting student:", err);
         res.status(500).json({ success: false, message: "Server Error" });
     }
 };

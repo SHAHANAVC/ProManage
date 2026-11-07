@@ -64,7 +64,11 @@ const SuperadminEditLogs = () => {
 
     // Filter by type
     if (typeFilter !== 'all') {
-      filtered = filtered.filter(log => log.type === typeFilter);
+      if (typeFilter === 'student-deletions') {
+        filtered = filtered.filter(log => log.type === 'student' && log.action === 'delete');
+      } else {
+        filtered = filtered.filter(log => log.type === typeFilter);
+      }
     }
 
     // Filter by Month & Year
@@ -80,7 +84,8 @@ const SuperadminEditLogs = () => {
         log.targetName?.toLowerCase().includes(term) ||
         log.editedBy?.toLowerCase().includes(term) ||
         log.editedByEmail?.toLowerCase().includes(term) ||
-        log.targetId?.toString().toLowerCase().includes(term)
+        log.targetId?.toString().toLowerCase().includes(term) ||
+        log.reason?.toLowerCase().includes(term)
       );
     }
 
@@ -264,7 +269,8 @@ const SuperadminEditLogs = () => {
                 >
                   <option value="all">All Logs (All Types)</option>
                   <option value="staff">Staff Edits</option>
-                  <option value="student">Student Edits</option>
+                  <option value="student">Student Edits & Deletions</option>
+                  <option value="student-deletions">Student Deletions Only</option>
                   <option value="task">Task Edits</option>
                   <option value="payment">Payment Edits</option>
                   <option value="expense">Expense Logs</option>
@@ -329,21 +335,40 @@ const SuperadminEditLogs = () => {
                         </span>
                       </td>
                       <td className="py-2.5 text-center" style={{ width: '100px' }}>
-                        <Badge 
-                          bg={
-                            log.type === "staff" ? "info" : 
-                            log.type === "task" ? "primary" : 
-                            log.type === "payment" ? "success" : 
-                            log.type === "expense" ? "danger" : "warning"
-                          } 
-                          className="text-capitalize px-2 py-1"
-                        >
-                          {log.type}
-                        </Badge>
+                        <div className="d-flex flex-column align-items-center gap-1">
+                          <Badge 
+                            bg={
+                              log.type === "staff" ? "info" : 
+                              log.type === "task" ? "primary" : 
+                              log.type === "payment" ? "success" : 
+                              log.type === "expense" ? "danger" : "warning"
+                            } 
+                            className="text-capitalize px-2 py-0.5"
+                            style={{ fontSize: '0.72rem' }}
+                          >
+                            {log.type}
+                          </Badge>
+                          {log.action === "delete" && (
+                            <Badge bg="danger" className="text-uppercase px-1.5 py-0.5" style={{ fontSize: '0.62rem' }}>
+                              <i className="bi bi-trash-fill me-1"></i>Deleted
+                            </Badge>
+                          )}
+                        </div>
                       </td>
                       <td className="py-2.5 text-start" style={{ width: '230px', maxWidth: '260px' }}>
                         <div className="fw-semibold text-light text-truncate" title={log.targetName}>
-                          {log.targetName}
+                          {log.action === "delete" ? (
+                            <>
+                              <span className="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-50 me-1.5 px-1 py-0.5" style={{ fontSize: '0.65rem' }}>
+                                DELETED
+                              </span>
+                              <span className="text-danger-emphasis text-decoration-line-through">
+                                {log.targetName.replace(/^\[DELETED\]\s*/i, '')}
+                              </span>
+                            </>
+                          ) : (
+                            log.targetName
+                          )}
                         </div>
                         {log.targetId && !/^[0-9a-fA-F]{24}$/.test(String(log.targetId)) && (
                           <small className="d-block text-secondary text-truncate" style={{ fontSize: '0.72rem' }} title={String(log.targetId)}>
@@ -362,6 +387,20 @@ const SuperadminEditLogs = () => {
                         )}
                       </td>
                       <td className="py-2.5 text-start" style={{ minWidth: '280px' }}>
+                        {log.reason && (
+                          <div 
+                            className="mb-2 p-2 rounded border border-danger border-opacity-50 text-white shadow-sm" 
+                            style={{ background: 'rgba(220, 53, 69, 0.18)', fontSize: '0.8rem' }}
+                          >
+                            <div className="d-flex align-items-center gap-1.5 text-danger fw-bold mb-1" style={{ fontSize: '0.75rem', letterSpacing: '0.3px' }}>
+                              <i className="bi bi-trash-fill"></i>
+                              <span>DELETION REASON:</span>
+                            </div>
+                            <div className="text-light fw-medium ps-3" style={{ wordBreak: 'break-word', fontStyle: 'italic' }}>
+                              "{log.reason}"
+                            </div>
+                          </div>
+                        )}
                         {formatChanges(log.changes)}
                       </td>
                     </tr>

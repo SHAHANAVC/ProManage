@@ -309,18 +309,25 @@ export const getAuditLogs = async (req, res) => {
       }
     });
 
-    // Process Student edit histories
+    // Process Student edit histories (including soft-deletions)
     students.forEach(student => {
       if (student.history) {
         student.history.forEach(edit => {
+          const isDelete = edit.action === "delete";
+          const displayId = student.formId 
+            ? `Form ID: ${student.formId}` 
+            : (student.groupNo ? `Group: ${student.groupNo}` : "");
+
           logs.push({
             id: edit._id,
             timestamp: edit.updatedAt || new Date(),
             type: "student",
-            targetName: student.name,
-            targetId: student.formId ? `Form ID: ${student.formId}` : "",
+            action: edit.action || "update",
+            targetName: `${isDelete ? '[DELETED] ' : ''}${student.name || 'Unnamed Student'}${student.category ? ` (${student.category.toUpperCase()})` : ''}`,
+            targetId: displayId,
             editedBy: edit.updatedByName || edit.updatedBy || "Unknown",
             editedByEmail: edit.updatedByEmail || ((edit.updatedBy && typeof edit.updatedBy === 'string' && edit.updatedBy.includes("@")) ? edit.updatedBy : ""),
+            reason: edit.reason || (isDelete ? student.deleteReason : "") || "",
             changes: edit.changes || {}
           });
         });

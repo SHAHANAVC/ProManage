@@ -191,19 +191,21 @@ export const getDashboardStats = async (req, res) => {
       ]),
 
       // 2. Student & Registration Statistics
-      Student.countDocuments(),
+      Student.countDocuments({ isDeleted: { $ne: true } }),
       Student.aggregate([
+        { $match: { isDeleted: { $ne: true } } },
         { $group: { _id: "$category", count: { $sum: 1 } } }
       ]),
       Student.aggregate([
-        { $match: { category: "internship" } },
+        { $match: { isDeleted: { $ne: true }, category: "internship" } },
         { $group: { _id: "$registrationStatus", count: { $sum: 1 } } }
       ]),
       Student.aggregate([
-        { $match: { category: "project" } },
+        { $match: { isDeleted: { $ne: true }, category: "project" } },
         { $group: { _id: "$projectStatus", count: { $sum: 1 } } }
       ]),
       Student.aggregate([
+        { $match: { isDeleted: { $ne: true } } },
         { $group: { _id: "$institution", count: { $sum: 1 } } }
       ]),
       Student.aggregate([
@@ -223,7 +225,7 @@ export const getDashboardStats = async (req, res) => {
         { $group: { _id: null, total: { $sum: "$paidAmount" } } }
       ]),
       Student.aggregate([
-        { $match: { projectStatus: { $ne: "dropped" } } },
+        { $match: { isDeleted: { $ne: true }, projectStatus: { $ne: "dropped" } } },
         { $group: { _id: null, total: { $sum: "$paymentInfo.balance" } } }
       ]),
       Payment.aggregate([
@@ -241,7 +243,7 @@ export const getDashboardStats = async (req, res) => {
 
       // 5. Recent History
       Payment.find().sort({ paymentDate: -1 }).limit(5),
-      Student.find({}, 'name leaderName category institution createdAt')
+      Student.find({ isDeleted: { $ne: true } }, 'name leaderName category institution createdAt')
         .sort({ createdAt: -1 })
         .limit(5),
       Task.find()
@@ -251,7 +253,7 @@ export const getDashboardStats = async (req, res) => {
 
       // 6. Registration Trend (By month for the last 6 months)
       Student.aggregate([
-        { $match: { createdAt: { $gte: sixMonthsAgo } } },
+        { $match: { isDeleted: { $ne: true }, createdAt: { $gte: sixMonthsAgo } } },
         {
           $group: {
             _id: {

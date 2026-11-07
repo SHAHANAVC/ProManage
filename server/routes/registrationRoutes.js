@@ -20,7 +20,7 @@ router.post("/", validate(createStudentSchema), createStudent);
 router.get("/", protect, getStudents);
 router.get("/names", getstudentNamesById);
 router.put("/:id", protect, updateStudent);
-router.delete("/:id", protect, authorize("superAdmin", "admin"), deleteStudent);
+router.delete("/:id", protect, authorize("superAdmin", "superadmin", "admin"), deleteStudent);
 router.put("/:id/projectstatus", protect, authorize("superAdmin", "admin", "teamlead", "staff", "administrative"), updateProjectStatus);
 router.post("/assign-staff", protect, authorize("superAdmin", "admin", "teamlead"), assignStaffToStudent);
 router.put("/:id/progress", protect, updateProjectProgress);

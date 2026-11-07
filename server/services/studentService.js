@@ -144,7 +144,7 @@ export const createStudent = async (studentData) => {
 
 export const getStudentsList = async (queryParams, currentUser) => {
   const { category, institution, search, page, limit } = queryParams;
-  const filter = {};
+  const filter = { isDeleted: { $ne: true } };
   if (category) filter.category = category;
   if (institution) filter.institution = institution;
 

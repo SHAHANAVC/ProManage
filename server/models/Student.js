@@ -155,6 +155,15 @@ const studentSchema = new Schema({
     expectedDeliveryDate: { type: Date },
 
 
+    // 🔹 Soft Delete tracking
+    isDeleted: { type: Boolean, default: false, index: true },
+    deletedAt: { type: Date },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Staff' },
+    deletedByName: { type: String },
+    deletedByEmail: { type: String },
+    deletedByRole: { type: String },
+    deleteReason: { type: String },
+
     // 🔹 Audit trail / history
     history: [
         {
@@ -162,6 +171,8 @@ const studentSchema = new Schema({
             updatedByName: { type: String },
             updatedByEmail: { type: String },
             updatedAt: { type: Date, default: Date.now },
+            action: { type: String, default: "update" },
+            reason: { type: String },
             changes: { type: Object },
         },
     ],

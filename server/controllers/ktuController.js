@@ -106,7 +106,8 @@ export const getRegistrations = async (req, res) => {
         const query = {
             institution: "nexus",
             category: "internship",
-            formId: /^KTU/
+            formId: /^KTU/,
+            isDeleted: { $ne: true }
         };
 
         if (status && status !== 'All' && status !== 'all') {

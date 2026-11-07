@@ -75,6 +75,15 @@ const Adminstudent = ({ userData }) => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedStudentForDetails, setSelectedStudentForDetails] = useState(null);
 
+  // 🔴 Delete Student Modal States
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [studentToDelete, setStudentToDelete] = useState(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const userRole = (userData?.role || localStorage.getItem('role') || '').toLowerCase();
+  const canDelete = ['superadmin', 'admin'].includes(userRole);
+
   const handleMakePayment = (student) => {
     setPaymentStudentId(student.formId || student.groupNo || student._id);
     setShowPaymentModal(true);
@@ -167,10 +176,46 @@ const Adminstudent = ({ userData }) => {
     setShowForm(true);
   };
 
-  const handleDelete = async (id) => {
-    // Optimistic UI update could go here, for now just refetch after delete
-    // setStudents(students.filter(s => s.id !== id));
-    // Needs API call
+  const handleOpenDeleteModal = (student) => {
+    setStudentToDelete(student);
+    setDeleteReason('');
+    setDeleteError('');
+    setShowDeleteModal(true);
+  };
+
+  const handleConfirmDelete = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!studentToDelete) return;
+
+    const trimmedReason = deleteReason.trim();
+    if (!trimmedReason) {
+      setDeleteError('Please provide a reason for deleting this student record.');
+      return;
+    }
+    if (trimmedReason.length < 4) {
+      setDeleteError('Reason must be at least 4 characters long.');
+      return;
+    }
+
+    try {
+      setDeleteSubmitting(true);
+      setDeleteError('');
+      const res = await api.delete(`/registrations/${studentToDelete._id}`, {
+        data: { reason: trimmedReason }
+      });
+
+      if (res.data?.success) {
+        setShowDeleteModal(false);
+        setStudentToDelete(null);
+        setDeleteReason('');
+        mutateStudents();
+      }
+    } catch (err) {
+      console.error('Error deleting student:', err);
+      setDeleteError(err.response?.data?.message || 'Failed to delete student. Please try again.');
+    } finally {
+      setDeleteSubmitting(false);
+    }
   };
 
   const handleAddNewStudent = () => {
@@ -431,6 +476,22 @@ const fetchData = async ()=>{
               <i className="bi bi-credit-card"></i>
               <span>Pay</span>
             </Button>
+            {canDelete && (
+              <Button
+                variant="outline-danger"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenDeleteModal(student);
+                }}
+                className="flex-fill d-flex align-items-center justify-content-center gap-1 py-1"
+                style={{ fontSize: '0.75rem', borderRadius: '6px' }}
+                title="Delete Student"
+              >
+                <i className="bi bi-trash"></i>
+                <span>Delete</span>
+              </Button>
+            )}
           </div>
         </Card.Body>
       </Card>
@@ -586,6 +647,21 @@ const fetchData = async ()=>{
             >
               <i className="bi bi-credit-card"></i>
             </Button>
+            {canDelete && (
+              <Button
+                variant="outline-danger"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenDeleteModal(student);
+                }}
+                title="Delete Student"
+                className="d-flex align-items-center justify-content-center"
+                style={{width: '32px', height: '32px'}}
+              >
+                <i className="bi bi-trash"></i>
+              </Button>
+            )}
           </div>
         </td>
       </tr>
@@ -1672,8 +1748,169 @@ const fetchData = async ()=>{
               <i className="bi bi-credit-card me-1"></i>
               Make Payment
             </Button>
+            {canDelete && (
+              <Button 
+                variant="outline-danger" 
+                size="sm" 
+                onClick={() => {
+                  const s = selectedStudentForDetails;
+                  setShowDetailsModal(false);
+                  handleOpenDeleteModal(s);
+                }}
+              >
+                <i className="bi bi-trash me-1"></i>
+                Delete Student
+              </Button>
+            )}
           </div>
         </Modal.Footer>
+      </Modal>
+
+      {/* 🔴 Delete Student Confirmation Modal with Mandatory Reason */}
+      <Modal
+        show={showDeleteModal}
+        onHide={() => !deleteSubmitting && setShowDeleteModal(false)}
+        centered
+        backdrop="static"
+        contentClassName={isLight ? "bg-white text-dark border-0 shadow-lg" : "bg-dark text-white border-secondary"}
+      >
+        <Modal.Header 
+          closeButton={!deleteSubmitting} 
+          closeVariant={isLight ? undefined : "white"} 
+          className={isLight ? "border-bottom border-light-subtle bg-danger-subtle text-danger py-2.5" : "border-secondary bg-danger bg-opacity-25 text-danger py-2.5"}
+        >
+          <Modal.Title className="fs-6 fw-bold d-flex align-items-center gap-2">
+            <i className="bi bi-exclamation-triangle-fill"></i>
+            <span>Delete Student Record</span>
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={handleConfirmDelete}>
+          <Modal.Body className="p-3 p-md-4">
+            {studentToDelete && (
+              <div 
+                className="p-3 mb-3 rounded border"
+                style={{
+                  background: isLight ? "#f8f9fa" : "rgba(255,255,255,0.04)",
+                  borderColor: isLight ? "#e2e8f0" : "rgba(255,255,255,0.1)"
+                }}
+              >
+                <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <h5 className="fw-bold mb-0 text-truncate" style={{ maxWidth: '280px' }}>
+                      {studentToDelete.name}
+                    </h5>
+                    <small className="text-muted d-block font-monospace">
+                      {studentToDelete.formId ? `Form ID: ${studentToDelete.formId}` : (studentToDelete.groupNo ? `Group: ${studentToDelete.groupNo}` : '')}
+                    </small>
+                  </div>
+                  <Badge bg={studentToDelete.category === 'project' ? 'info' : 'primary'} className="text-uppercase">
+                    {studentToDelete.category || 'Student'}
+                  </Badge>
+                </div>
+
+                <div className="small text-muted d-flex flex-column gap-1">
+                  {studentToDelete.college && (
+                    <div><i className="bi bi-building me-1.5 text-secondary"></i>{studentToDelete.college}</div>
+                  )}
+                  {(studentToDelete.course || studentToDelete.technology) && (
+                    <div><i className="bi bi-book me-1.5 text-secondary"></i>{studentToDelete.course || studentToDelete.technology}</div>
+                  )}
+                  {studentToDelete.phone && (
+                    <div><i className="bi bi-telephone me-1.5 text-secondary"></i>{studentToDelete.phone}</div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <Alert variant="danger" className="py-2 px-3 small d-flex align-items-start gap-2 mb-3">
+              <i className="bi bi-info-circle-fill mt-0.5 flex-shrink-0"></i>
+              <div>
+                <strong>SuperAdmin Audit Notice:</strong> Deleting this student will remove them from active student lists. The deletion along with your <strong>Reason</strong> will be permanently recorded in the SuperAdmin Edit History.
+              </div>
+            </Alert>
+
+            {deleteError && (
+              <Alert variant="danger" dismissible onClose={() => setDeleteError('')} className="py-2 px-3 small mb-3">
+                <i className="bi bi-exclamation-circle-fill me-1"></i>
+                {deleteError}
+              </Alert>
+            )}
+
+            {/* Quick Reason Presets */}
+            <Form.Group className="mb-2">
+              <Form.Label className="small fw-semibold text-secondary">Quick Reason Presets</Form.Label>
+              <Form.Select
+                size="sm"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setDeleteReason(e.target.value);
+                  }
+                }}
+                className={isLight ? "bg-white text-dark" : "bg-dark text-white border-secondary"}
+                style={{ fontSize: "0.85rem" }}
+              >
+                <option value="">Select a common reason...</option>
+                <option value="Student dropped out / Discontinued course">Student dropped out / Discontinued course</option>
+                <option value="Duplicate registration entry">Duplicate registration entry</option>
+                <option value="Wrong admission / Entered by mistake">Wrong admission / Entered by mistake</option>
+                <option value="Fee refunded & admission cancelled">Fee refunded & admission cancelled</option>
+                <option value="Transferred to another college / institute">Transferred to another college / institute</option>
+                <option value="Non-responsive / Did not join after registration">Non-responsive / Did not join after registration</option>
+              </Form.Select>
+            </Form.Group>
+
+            {/* Mandatory Reason Input */}
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">
+                Reason for Deletion <span className="text-danger">*</span>
+              </Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={3}
+                placeholder="Explain clearly why this student is being deleted..."
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                required
+                className={isLight ? "bg-white text-dark" : "bg-dark text-white border-secondary"}
+                style={{ fontSize: "0.85rem" }}
+              />
+              <Form.Text className="text-muted small">
+                Minimum 4 characters. Be specific so SuperAdmin understands the reason in the audit trail.
+              </Form.Text>
+            </Form.Group>
+          </Modal.Body>
+
+          <Modal.Footer className={isLight ? "bg-light border-top border-light-subtle" : "border-secondary bg-dark"}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowDeleteModal(false)}
+              disabled={deleteSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              type="submit"
+              disabled={deleteSubmitting || !deleteReason.trim()}
+              className="d-flex align-items-center gap-1.5 fw-semibold"
+            >
+              {deleteSubmitting ? (
+                <>
+                  <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                  <span>Deleting...</span>
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-trash-fill"></i>
+                  <span>Confirm Deletion</span>
+                </>
+              )}
+            </Button>
+          </Modal.Footer>
+        </Form>
       </Modal>
 
       {/* Payment Modal */}
