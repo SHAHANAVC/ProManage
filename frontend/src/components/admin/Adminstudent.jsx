@@ -397,8 +397,8 @@ const fetchData = async ()=>{
           </div>
 
           {/* Action Buttons */}
-          <div className="d-flex gap-1.5 mt-2" onClick={(e) => e.stopPropagation()}>
-            <Button
+          <div className="d-flex gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
+            {/* <Button
               variant={isLight ? "outline-primary" : "outline-info"}
               size="sm"
               onClick={() => handleViewDetails(student)}
@@ -407,7 +407,7 @@ const fetchData = async ()=>{
             >
               <i className="bi bi-eye"></i>
               <span>View</span>
-            </Button>
+            </Button> */}
             {userData?.role !== 'administrative' && (
               <Button
                 variant={isLight ? "outline-secondary" : "outline-light"}
@@ -551,7 +551,7 @@ const fetchData = async ()=>{
 
         <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
           <div className="d-flex gap-1 flex-nowrap">
-            <Button
+            {/* <Button
               variant={isLight ? "outline-primary" : "outline-info"}
               size="sm"
               onClick={() => handleViewDetails(student)}
@@ -560,7 +560,7 @@ const fetchData = async ()=>{
               style={{width: '32px', height: '32px'}}
             >
               <i className="bi bi-eye"></i>
-            </Button>
+            </Button> */}
             {userData?.role !== 'administrative' && (
               <Button
                 variant={isLight ? "outline-secondary" : "outline-light"}
