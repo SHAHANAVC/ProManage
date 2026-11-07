@@ -307,7 +307,13 @@ const Adminstudent = () => {
                 <i className="bi bi-person-fill"></i>
               </div>
               <div className="min-w-0 flex-grow-1">
-                <h6 className="mb-0 fw-bold text-truncate small">
+                <h6 className="mb-0 fw-bold text-truncate small"
+                 style={{
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
+                  lineHeight: '1.4'
+                }}>
                   {isProject ? (student.projectName || student.name || "N/A") : (student.name || "N/A")}
                 </h6>
                 {student.category === 'project' && (
@@ -819,19 +825,34 @@ const Adminstudent = () => {
                  fontSize: '0.85rem',
                  borderRadius: '8px',
                  minWidth: '180px',
-                 maxWidth: '220px'
+                 maxWidth: '180px'
                }}
              >
               <option value="all">All Assigned Staff</option>
 
-      {staffList.map((staff) => (
+      {/* {staffList.map((staff) => (
         <option
           key={staff._id}
           value={staff._id}
         >
           {staff.name || staff.staffName || staff.email || 'Unnamed Staff'}
         </option>
-      ))}
+      ))} */}
+      {staffList.map((staff) => {
+          const staffName =
+            staff.name || staff.staffName || staff.email || 'Unnamed Staff';
+        
+          const displayName =
+            staffName.length > 25
+              ? staffName.substring(0, 25) + '...'
+              : staffName;
+        
+          return (
+            <option key={staff._id} value={staff._id}>
+              {displayName}
+            </option>
+          );
+       })}
     </Form.Select>
         </div>
           
