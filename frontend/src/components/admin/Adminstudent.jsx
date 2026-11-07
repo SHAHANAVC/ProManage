@@ -12,6 +12,7 @@ import useSWR from 'swr';
 import Payment from './Payment';
 import PaginationBar from '../common/PaginationBar';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 
 const getStatusBadge = (status) => {
   const statusLower = (status || 'joined').toLowerCase();
@@ -81,7 +82,15 @@ const Adminstudent = ({ userData }) => {
   const [deleteReason, setDeleteReason] = useState('');
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const userRole = (userData?.role || localStorage.getItem('role') || '').toLowerCase();
+  const { auth } = useAuth();
+  let storedUser = null;
+  try {
+    storedUser = JSON.parse(localStorage.getItem('userData') || '{}');
+  } catch (e) {
+    storedUser = null;
+  }
+  const currentUser = userData || auth?.user || storedUser || {};
+  const userRole = (currentUser?.role || localStorage.getItem('role') || '').toLowerCase();
   const canDelete = ['superadmin', 'admin'].includes(userRole);
 
   const handleMakePayment = (student) => {
@@ -610,7 +619,7 @@ const fetchData = async ()=>{
           </span>
         </td>
 
-        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} onClick={(e) => e.stopPropagation()}>
+        <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)', width: canDelete ? '150px' : '110px', minWidth: canDelete ? '150px' : '110px'}} onClick={(e) => e.stopPropagation()}>
           <div className="d-flex gap-1 flex-nowrap">
             <Button
               variant={isLight ? "outline-primary" : "outline-info"}
@@ -969,7 +978,7 @@ const fetchData = async ()=>{
                           <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-sm-table-cell`}>Status</th>
                           <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small`}>Progress</th>
                           <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small d-none d-lg-table-cell`}>Phone</th>
-                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small`} style={{width: '100px'}}>Actions</th>
+                          <th className={`${isLight ? "border-light-subtle text-secondary" : "border-secondary"} py-2 small`} style={{width: canDelete ? '150px' : '110px', minWidth: canDelete ? '150px' : '110px'}}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>

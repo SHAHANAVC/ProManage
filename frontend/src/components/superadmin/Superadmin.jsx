@@ -47,7 +47,7 @@ const { auth, logout } = useAuth()
       case "dashboard":
         return <Dashboard />;
       case "staffs": return <ViewStaff/>
-      case "students": return <SuperadminStudent/>
+      case "students": return <SuperadminStudent userData={userData} />
       case "ktuinternship": return <KTUInternshipList/>
       case "finance": return <IncomeExpenseManager userData={userData} initialTab="cashflow"/>
       case "payment": return <IncomeExpenseManager userData={userData} initialTab="income"/>

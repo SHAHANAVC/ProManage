@@ -86,7 +86,7 @@ function Admin() {
       case "settings":
         return <Profile staffData={userData} />;
       case "adminstudent": 
-        return <Adminstudent/>;
+        return <Adminstudent userData={userData} />;
       case "staffs": 
         return <AdminStaff/>;
       case "finance":
