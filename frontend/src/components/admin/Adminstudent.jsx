@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Dropdown, ProgressBar, Badge, Accordion } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Dropdown, ProgressBar, Badge, Accordion, Alert } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import ProjectForm from './ProjectForm';
 import InternshipForm from './InternshipForm';
