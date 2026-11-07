@@ -199,13 +199,13 @@ const CashFlowOverview = ({
             <Col xs={12} lg={4} className="border-end-lg border-secondary pe-lg-3">
               <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                 <div className="d-flex align-items-center gap-2">
-                  <Badge bg="success" className="p-1 px-2 fw-semibold" style={{ fontSize: "0.72rem" }}>
+                  <Badge bg="success" className="p-1 px-2 fw-semibold" style={{ fontSize: "0.72rem", whiteSpace: "nowrap" }}>
                     TryCode: {cashflowLoading ? "..." : formatINR(cashflowSummary.byCompany?.trycode?.net || 0)}
                   </Badge>
                   <Badge
                     bg={(cashflowSummary.byCompany?.nexus?.net || 0) >= 0 ? "info" : "danger"}
                     className="p-1 px-2 fw-semibold"
-                    style={{ fontSize: "0.72rem" }}
+                    style={{ fontSize: "0.72rem", whiteSpace: "nowrap" }}
                   >
                     Nexus: {cashflowLoading ? "..." : formatINR(cashflowSummary.byCompany?.nexus?.net || 0)}
                   </Badge>
@@ -255,190 +255,205 @@ const CashFlowOverview = ({
       </Card>
 
       {/* 3. Compact & Streamlined Filter & Search Toolbar ("filter and serch option korch cherthakit") */}
-      <div className="hub-filter-toolbar p-2.5 p-md-3 mb-3 shadow-sm">
-        <Row className="g-2 align-items-center">
-          {/* Search Statement */}
-          <Col xs={12} sm={6} md={3}>
-            <InputGroup size="sm">
-              <InputGroup.Text style={{ padding: "4px 8px" }}>
-                <i className="bi bi-search"></i>
-              </InputGroup.Text>
-              <Form.Control
-                type="text"
-                placeholder="Search statement, member, category..."
-                value={cashflowSearch}
-                onChange={(e) => {
-                  setCashflowSearch(e.target.value);
-                  setCashflowPage(1);
-                }}
-                style={{ fontSize: "0.82rem" }}
-              />
-              {cashflowSearch && (
-                <Button
-                  variant="outline-secondary"
-                  size="sm"
-                  onClick={() => setCashflowSearch("")}
-                >
-                  ✕
-                </Button>
-              )}
-            </InputGroup>
-          </Col>
+      
+       <div className="hub-filter-toolbar p-2 p-md-3 mb-3 shadow-sm rounded-3">
+         {/* Search Row */}
+         <Row className="g-2 align-items-center mb-2">
+           <Col xs={12}>
+             <InputGroup size="sm">
+               <InputGroup.Text className="px-2">
+                 <i className="bi bi-search"></i>
+               </InputGroup.Text>
+       
+               <Form.Control
+                 type="text"
+                 placeholder="Search statement, member, category..."
+                 value={cashflowSearch}
+                 onChange={(e) => {
+                   setCashflowSearch(e.target.value);
+                   setCashflowPage(1);
+                 }}
+                 style={{ fontSize: "0.85rem" }}
+               />
+       
+               {cashflowSearch && (
+                 <Button
+                   variant="outline-secondary"
+                   size="sm"
+                   onClick={() => setCashflowSearch("")}
+                 >
+                   <i className="bi bi-x-lg"></i>
+                 </Button>
+               )}
+             </InputGroup>
+           </Col>
+         </Row>
+       
+         {/* Filter Row */}
+         <Row className="g-2 align-items-center">
+           {/* Flow Type */}
+           <Col xs={6} md={4} lg={2}>
+             <Form.Select
+               size="sm"
+               value={cashflowType}
+               onChange={(e) => {
+                 setCashflowType(e.target.value);
+                 setCashflowPage(1);
+               }}
+               style={{ fontSize: "0.82rem" }}
+             >
+               <option value="all">Flow: All</option>
+               <option value="income">Income Only (+)</option>
+               <option value="expense">Expenses Only (-)</option>
+               <option value="transfer">Transfers Only (⇄)</option>
+               <option value="refund">Refunds Only (↩)</option>
+             </Form.Select>
+           </Col>
+       
+           {/* Company */}
+           <Col xs={6} md={4} lg={2}>
+             <Form.Select
+               size="sm"
+               value={cashflowCompany}
+               onChange={(e) => {
+                 setCashflowCompany(e.target.value);
+                 setCashflowPage(1);
+               }}
+               style={{ fontSize: "0.82rem" }}
+             >
+               <option value="all">Company: All</option>
+               <option value="trycode">TryCode</option>
+               <option value="nexus">Nexus</option>
+             </Form.Select>
+           </Col>
+       
+           {/* Payment Account */}
+           <Col xs={12} md={4} lg={2}>
+             <Form.Select
+               size="sm"
+               value={cashflowPaymentFilter || "all"}
+               onChange={(e) => {
+                 setCashflowPaymentFilter(e.target.value);
+                 setCashflowPage(1);
+               }}
+               style={{ fontSize: "0.82rem" }}
+             >
+               <option value="all">Mode: All</option>
+               <option value="cash">Cash Only</option>
+               <option value="gpay">GPay (All)</option>
+               <option value="nsib">NSIB Bank</option>
+               <option value="tsib">TSIB Bank</option>
+               <option value="other">Other Account</option>
+             </Form.Select>
+           </Col>
+       
+           {/* Date Presets */}
+           <Col xs={12} lg={4}>
+             <div className="d-flex align-items-center gap-1 w-100">
+               {[
+                 { key: "all", label: "All" },
+                 { key: "today", label: "Today" },
+                 { key: "week", label: "Week" },
+                 { key: "month", label: "Month" },
+               ].map((p) => (
+                 <Button
+                   key={p.key}
+                   size="sm"
+                   variant={
+                     cashflowPreset === p.key
+                       ? "primary"
+                       : "outline-secondary"
+                   }
+                   onClick={() => applyCashflowPreset(p.key)}
+                   className="flex-fill px-1 text-nowrap fw-medium"
+                   style={{
+                     fontSize: "0.75rem",
+                     height: "32px",
+                     borderRadius: "6px",
+                   }}
+                 >
+                   {p.label}
+                 </Button>
+               ))}
+             </div>
+           </Col>
+       
+           {/* Refresh & Reset */}
+           <Col xs={12} lg={2}>
+             <div className="d-flex justify-content-end gap-2">
+               <Button
+                 variant={isLight ? "outline-primary" : "outline-info"}
+                 size="sm"
+                 onClick={() => {
+                   if (onRefreshCashflow) onRefreshCashflow();
+                 }}
+                 disabled={cashflowLoading}
+                 title="Refresh live data"
+                 className="d-flex align-items-center justify-content-center gap-1 flex-grow-1"
+                 style={{ height: "32px", borderRadius: "6px" }}
+               >
+                 <i className={`bi bi-arrow-repeat ${cashflowLoading ? "spin" : ""}`}></i>
+                 <span>Refresh</span>
+               </Button>
+       
+               <Button
+                 variant="outline-secondary"
+                 size="sm"
+                 onClick={() => {
+                   resetCashflowFilters();
+                   if (onRefreshCashflow) onRefreshCashflow();
+                 }}
+                 title="Reset Filters & Reload"
+                 style={{ height: "32px", borderRadius: "6px" }}
+               >
+                 <i className="bi bi-arrow-counterclockwise"></i>
+               </Button>
+             </div>
+           </Col>
+         </Row>
+       
+         {/* Custom Date Range */}
+         {(cashflowStartDate ||
+           cashflowEndDate ||
+           cashflowPreset === "custom") && (
+           <Row className="g-2 align-items-center mt-2 pt-2 border-top border-secondary">
+             <Col xs={6} sm={4} md={3}>
+               <InputGroup size="sm">
+                 <InputGroup.Text className="px-2">
+                   From
+                 </InputGroup.Text>
+                 <Form.Control
+                   type="date"
+                   value={cashflowStartDate}
+                   onChange={(e) => {
+                     setCashflowStartDate(e.target.value);
+                     setCashflowPage(1);
+                   }}
+                   style={{ fontSize: "0.78rem" }}
+                 />
+               </InputGroup>
+             </Col>
+       
+             <Col xs={6} sm={4} md={3}>
+               <InputGroup size="sm">
+                 <InputGroup.Text className="px-2">
+                   To
+                 </InputGroup.Text>
+                 <Form.Control
+                   type="date"
+                   value={cashflowEndDate}
+                   onChange={(e) => {
+                     setCashflowEndDate(e.target.value);
+                     setCashflowPage(1);
+                   }}
+                   style={{ fontSize: "0.78rem" }}
+                 />
+               </InputGroup>
+             </Col>
+           </Row>
+         )}
+       </div>
 
-          {/* Flow Type */}
-          <Col xs={6} sm={3} md={2}>
-            <Form.Select
-              size="sm"
-              value={cashflowType}
-              onChange={(e) => {
-                setCashflowType(e.target.value);
-                setCashflowPage(1);
-              }}
-              style={{ fontSize: "0.82rem" }}
-            >
-              <option value="all">Flow: All</option>
-              <option value="income">Income Only (+)</option>
-              <option value="expense">Expenses Only (-)</option>
-              <option value="transfer">Transfers Only (⇄)</option>
-              <option value="refund">Refunds Only (↩)</option>
-            </Form.Select>
-          </Col>
-
-          {/* Company */}
-          <Col xs={6} sm={3} md={2}>
-            <Form.Select
-              size="sm"
-              value={cashflowCompany}
-              onChange={(e) => {
-                setCashflowCompany(e.target.value);
-                setCashflowPage(1);
-              }}
-              style={{ fontSize: "0.82rem" }}
-            >
-              <option value="all">Company: All</option>
-              <option value="trycode">TryCode</option>
-              <option value="nexus">Nexus</option>
-            </Form.Select>
-          </Col>
-
-          {/* Payment Account */}
-          <Col xs={12} sm={4} md={2}>
-            <Form.Select
-              size="sm"
-              value={cashflowPaymentFilter || "all"}
-              onChange={(e) => {
-                setCashflowPaymentFilter(e.target.value);
-                setCashflowPage(1);
-              }}
-              style={{ fontSize: "0.82rem" }}
-            >
-              <option value="all">Mode: All</option>
-              <option value="cash">Cash Only</option>
-              <option value="gpay">GPay (All)</option>
-              <option value="nsib">NSIB Bank</option>
-              <option value="tsib">TSIB Bank</option>
-              <option value="other">Other Account</option>
-            </Form.Select>
-          </Col>
-
-          {/* Quick Date Chips + Clear Button */}
-          <Col xs={12} sm={8} md={3} className="d-flex align-items-center gap-1">
-            <div className="d-flex gap-1 flex-grow-1">
-              {[
-                { key: "all", label: "All" },
-                { key: "today", label: "Today" },
-                { key: "week", label: "Week" },
-                { key: "month", label: "Month" },
-              ].map((p) => (
-                <Button
-                  key={p.key}
-                  size="sm"
-                  variant={cashflowPreset === p.key ? "primary" : "outline-secondary"}
-                  onClick={() => applyCashflowPreset(p.key)}
-                  className="flex-fill p-0 text-center fw-medium text-nowrap"
-                  style={{
-                    fontSize: "0.72rem",
-                    height: "30px",
-                    lineHeight: "28px",
-                    borderRadius: "6px",
-                  }}
-                >
-                  {p.label}
-                </Button>
-              ))}
-            </div>
-
-            {/* Dedicated Live Refresh Button */}
-            <Button
-              variant={isLight ? "outline-primary" : "outline-info"}
-              size="sm"
-              onClick={() => {
-                if (onRefreshCashflow) onRefreshCashflow();
-              }}
-              disabled={cashflowLoading}
-              title="Refresh live data immediately"
-              className="d-flex align-items-center gap-1 p-1 px-2 text-nowrap fw-semibold shadow-sm"
-              style={{ height: "30px", borderRadius: "6px", fontSize: "0.75rem" }}
-            >
-              <i className={`bi bi-arrow-repeat ${cashflowLoading ? "spin" : ""}`}></i>
-              <span className="d-none d-lg-inline">Refresh</span>
-            </Button>
-
-            {/* Clear / Reset Filters Button */}
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              onClick={() => {
-                resetCashflowFilters();
-                if (onRefreshCashflow) onRefreshCashflow();
-              }}
-              title="Reset Filters & Reload"
-              className="p-1 px-2 text-nowrap"
-              style={{ height: "30px", borderRadius: "6px" }}
-            >
-              <i className="bi bi-arrow-counterclockwise"></i>
-            </Button>
-          </Col>
-        </Row>
-
-        {/* Compact Sub-Row: Custom Date Range (Only if needed) */}
-        {(cashflowStartDate || cashflowEndDate || cashflowPreset === "custom") && (
-          <Row className="g-2 align-items-center mt-1 pt-2 border-top border-secondary">
-            <Col xs={6} sm={4} md={3}>
-              <InputGroup size="sm">
-                <InputGroup.Text style={{ fontSize: "0.72rem" }}>
-                  From
-                </InputGroup.Text>
-                <Form.Control
-                  type="date"
-                  value={cashflowStartDate}
-                  onChange={(e) => {
-                    setCashflowStartDate(e.target.value);
-                    setCashflowPage(1);
-                  }}
-                  style={{ fontSize: "0.78rem" }}
-                />
-              </InputGroup>
-            </Col>
-            <Col xs={6} sm={4} md={3}>
-              <InputGroup size="sm">
-                <InputGroup.Text style={{ fontSize: "0.72rem" }}>
-                  To
-                </InputGroup.Text>
-                <Form.Control
-                  type="date"
-                  value={cashflowEndDate}
-                  onChange={(e) => {
-                    setCashflowEndDate(e.target.value);
-                    setCashflowPage(1);
-                  }}
-                  style={{ fontSize: "0.78rem" }}
-                />
-              </InputGroup>
-            </Col>
-          </Row>
-        )}
-      </div>
 
       {/* Unified Transactions Table */}
       <Card className="bg-dark text-white border-secondary shadow-sm mb-3">
