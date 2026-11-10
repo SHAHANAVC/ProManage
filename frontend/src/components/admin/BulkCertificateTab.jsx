@@ -16,7 +16,7 @@ import {
 import * as XLSX from "xlsx";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { QRCodeCanvas } from "qrcode.react";
+import { QRCodeSVG } from "qrcode.react";
 import api from "../../api";
 
 export default function BulkCertificateTab() {
@@ -40,7 +40,7 @@ export default function BulkCertificateTab() {
   const [customIssueDate, setCustomIssueDate] = useState(getTodayFormatted());
   const [signatoryName, setSignatoryName] = useState("NIKHIL P");
   const [signatoryRole, setSignatoryRole] = useState("Technical Head");
-  const [signatoryMarginTop, setSignatoryMarginTop] = useState(145);
+  const [signatoryMarginTop, setSignatoryMarginTop] = useState(175);
   const [includeBackground, setIncludeBackground] = useState(true);
 
   // Batch Fallbacks (applied if empty in Excel)
@@ -378,15 +378,25 @@ export default function BulkCertificateTab() {
         }
       }
 
+      await new Promise((resolve) => setTimeout(resolve, 150));
+
+      const pdfWidth = theme === "trycode" ? 750 : 635;
+      const pdfHeight = theme === "trycode" ? 950 : 898;
+
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
+        allowTaint: true,
         backgroundColor: null,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: element.offsetWidth,
+        windowHeight: element.offsetHeight,
       });
 
       const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF("portrait", "px", [635, 898]);
-      pdf.addImage(imgData, "PNG", 0, 0, 635, 898);
+      const pdf = new jsPDF("portrait", "px", [pdfWidth, pdfHeight]);
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
 
       const namePart = (previewStudent.name || "Student").trim().slice(0, 20).replace(/[^a-zA-Z0-9]/g, "_");
       const idPart = (currentCertId || "CERT").replace(/[^a-zA-Z0-9]/g, "_");
@@ -493,20 +503,28 @@ export default function BulkCertificateTab() {
           }
         }
 
+        const pdfWidth = theme === "trycode" ? 750 : 635;
+        const pdfHeight = theme === "trycode" ? 950 : 898;
+
         const canvas = await html2canvas(element, {
           scale: 2,
           useCORS: true,
+          allowTaint: true,
           backgroundColor: null,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: element.offsetWidth,
+          windowHeight: element.offsetHeight,
         });
 
         const imgData = canvas.toDataURL("image/png");
 
         if (i === 0) {
-          pdfDoc = new jsPDF("portrait", "px", [635, 898]);
-          pdfDoc.addImage(imgData, "PNG", 0, 0, 635, 898);
+          pdfDoc = new jsPDF("portrait", "px", [pdfWidth, pdfHeight]);
+          pdfDoc.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
         } else {
-          pdfDoc.addPage([635, 898], "portrait");
-          pdfDoc.addImage(imgData, "PNG", 0, 0, 635, 898);
+          pdfDoc.addPage([pdfWidth, pdfHeight], "portrait");
+          pdfDoc.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
         }
 
         if (bgImage) bgImage.style.display = "block";
@@ -804,7 +822,7 @@ export default function BulkCertificateTab() {
           <div
             style={{
               textAlign: "left",
-              marginTop: `${signatoryMarginTop ?? (theme === "nexus" ? 65 : 140)}px`,
+              marginTop: `${signatoryMarginTop ?? (theme === "nexus" ? 90 : 175)}px`,
               color: "#000000",
             }}
           >
@@ -835,7 +853,7 @@ export default function BulkCertificateTab() {
               border: "1px solid #000",
             }}
           >
-            <QRCodeCanvas
+            <QRCodeSVG
               key={certId}
               value={qrValue}
               size={70}
@@ -1323,6 +1341,36 @@ export default function BulkCertificateTab() {
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-secondary bg-opacity-10 text-center py-4">
+          {/* Live Signatory Position Adjuster */}
+          <div className="d-inline-flex align-items-center justify-content-center gap-2 mb-3 px-3 py-2 bg-dark rounded shadow-sm border border-secondary text-white">
+            <span className="small text-light">
+              <i className="bi bi-pen-fill text-warning me-1"></i>
+              <strong>Signatory Vertical Position:</strong>
+            </span>
+            <Button 
+              variant="outline-light" 
+              size="sm" 
+              className="py-0 px-2"
+              onClick={() => setSignatoryMarginTop(prev => Math.max(40, prev - 5))}
+              title="Move Up"
+            >
+              <i className="bi bi-arrow-up"></i> Move Up (5px)
+            </Button>
+            <span className="badge bg-primary px-2 py-1 font-monospace">{signatoryMarginTop}px</span>
+            <Button 
+              variant="outline-light" 
+              size="sm" 
+              className="py-0 px-2"
+              onClick={() => setSignatoryMarginTop(prev => Math.min(320, prev + 5))}
+              title="Move Down"
+            >
+              <i className="bi bi-arrow-down"></i> Move Down (5px)
+            </Button>
+            <small className="text-secondary ms-2 d-none d-md-inline">
+              (Adjust if signature overlaps NIKHIL P)
+            </small>
+          </div>
+
           {previewStudent && renderCertificateContent(previewStudent, false)}
 
           <div className="mt-4 d-flex justify-content-center gap-2">

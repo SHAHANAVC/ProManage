@@ -17,7 +17,7 @@ import {
 import api from "../../api";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { QRCodeCanvas } from "qrcode.react";
+import { QRCodeSVG } from "qrcode.react";
 import BulkCertificateTab from "./BulkCertificateTab";
 
 function CertificateGeneration() {
@@ -78,7 +78,7 @@ function CertificateGeneration() {
   const [signatoryName, setSignatoryName] = useState("NIKHIL P");
   const [signatoryRole, setSignatoryRole] = useState("Technical Head");
   const [theme, setTheme] = useState("trycode");
-  const [signatoryMarginTop, setSignatoryMarginTop] = useState(145);
+  const [signatoryMarginTop, setSignatoryMarginTop] = useState(175);
   const [generatedCertId, setGeneratedCertId] = useState("");
 
   // History state
@@ -111,7 +111,7 @@ function CertificateGeneration() {
     setManualGender("male");
     setSignatoryName("NIKHIL P");
     setSignatoryRole("Technical Head");
-    setSignatoryMarginTop(145);
+    setSignatoryMarginTop(175);
     setGeneratedCertId("");
   };
 
@@ -218,10 +218,10 @@ function CertificateGeneration() {
       // Auto-set theme based on institution
       if (form.institution === "nexus") {
         setTheme("nexus");
-        setSignatoryMarginTop(65);
+        setSignatoryMarginTop(90);
       } else {
         setTheme("trycode");
-        setSignatoryMarginTop(140);
+        setSignatoryMarginTop(175);
       }
 
       setManualCollege(form.college || "");
@@ -372,16 +372,27 @@ function CertificateGeneration() {
         console.warn("Could not record certificate in DB:", dbErr);
       }
 
+      // Wait for any DOM updates / layout to stabilize
+      await new Promise((resolve) => setTimeout(resolve, 150));
+
+      const pdfWidth = theme === "trycode" ? 750 : 635;
+      const pdfHeight = theme === "trycode" ? 950 : 898;
+
       // 2. Generate Canvas & PDF
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
+        allowTaint: true,
         backgroundColor: null,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: element.offsetWidth,
+        windowHeight: element.offsetHeight,
       });
 
       const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF("portrait", "px", [635, 898]);
-      pdf.addImage(imgData, "PNG", 0, 0, 635, 898);
+      const pdf = new jsPDF("portrait", "px", [pdfWidth, pdfHeight]);
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
 
       const namePart = manualStudentName.trim().slice(0, 20).replace(/[^a-zA-Z0-9]/g, "_");
       const certIdPart = generatedCertId.replace(/[^a-zA-Z0-9]/g, "_");
@@ -425,7 +436,9 @@ function CertificateGeneration() {
     const currentYear = new Date().getFullYear();
     const certId = generatedCertId || computeCertificateId();
     const fId = formData?.formId || searchId || "N/A";
-    return `Certificate ID: ${certId}\nForm ID: ${fId}\nYear: ${currentYear}`;
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const verifyUrl = `${origin}/verify-certificate/${encodeURIComponent(certId)}`;
+    return `Certificate ID: ${certId}\nForm ID: ${fId}\nYear: ${currentYear}\nVerify: ${verifyUrl}`;
   }, [generatedCertId, computeCertificateId, formData, searchId]);
 
   const pronoun = manualGender === "male" ? "he" : "she";
@@ -935,7 +948,7 @@ function CertificateGeneration() {
                             onChange={(e) => {
                               const newTheme = e.target.value;
                               setTheme(newTheme);
-                              setSignatoryMarginTop(newTheme === "nexus" ? 65 : 140);
+                              setSignatoryMarginTop(newTheme === "nexus" ? 90 : 175);
                             }}
                             className="custom-input bg-dark text-white border-secondary"
                           >
@@ -1132,6 +1145,36 @@ function CertificateGeneration() {
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="bg-secondary bg-opacity-10 text-center py-4">
+          {/* Live Signatory Position Adjuster */}
+          <div className="d-inline-flex align-items-center justify-content-center gap-2 mb-3 px-3 py-2 bg-dark rounded shadow-sm border border-secondary text-white">
+            <span className="small text-light">
+              <i className="bi bi-pen-fill text-warning me-1"></i>
+              <strong>Signatory Vertical Position:</strong>
+            </span>
+            <Button 
+              variant="outline-light" 
+              size="sm" 
+              className="py-0 px-2"
+              onClick={() => setSignatoryMarginTop(prev => Math.max(40, prev - 5))}
+              title="Move Up"
+            >
+              <i className="bi bi-arrow-up"></i> Move Up (5px)
+            </Button>
+            <span className="badge bg-primary px-2 py-1 font-monospace">{signatoryMarginTop}px</span>
+            <Button 
+              variant="outline-light" 
+              size="sm" 
+              className="py-0 px-2"
+              onClick={() => setSignatoryMarginTop(prev => Math.min(320, prev + 5))}
+              title="Move Down"
+            >
+              <i className="bi bi-arrow-down"></i> Move Down (5px)
+            </Button>
+            <small className="text-secondary ms-2 d-none d-md-inline">
+              (Adjust if signature overlaps NIKHIL P)
+            </small>
+          </div>
+
           <div
             id="certificate-preview"
             style={{
@@ -1394,7 +1437,7 @@ function CertificateGeneration() {
               <div
                 style={{
                   textAlign: "left",
-                  marginTop: `${signatoryMarginTop ?? (theme === "nexus" ? 65 : 140)}px`,
+                  marginTop: `${signatoryMarginTop ?? (theme === "nexus" ? 90 : 175)}px`,
                   color: "#000000",
                   fontFamily: "'Times New Roman', Times, serif"
                 }}
@@ -1414,7 +1457,7 @@ function CertificateGeneration() {
                 position: "absolute",
                 bottom: theme === "trycode" ? "90px" : "80px",
                 right: "40px",
-                zIndex: 2,
+                zIndex: 10,
                 textAlign: "center",
               }}
             >
@@ -1426,7 +1469,7 @@ function CertificateGeneration() {
                   border: "1px solid #000"
                 }}
               >
-                <QRCodeCanvas 
+                <QRCodeSVG 
                   value={qrCodeValue} 
                   size={70}
                   level="H"
