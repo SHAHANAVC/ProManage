@@ -429,7 +429,7 @@ const ClientList = () => {
         <div>
           <h2 className="fw-bold mb-1 d-flex align-items-center gap-2">
             <i className="bi bi-briefcase text-primary"></i>
-            Client Management
+            Client Management 
           </h2>
           <p className="text-muted small mb-0">
             Monitor client accounts, project status, staff allocations & payment balances
@@ -558,7 +558,7 @@ const ClientList = () => {
       <Card className="bg-dark text-white border-secondary mb-4 shadow-sm">
         <Card.Body className="p-3">
           <Row className="g-2 align-items-center">
-            <Col xs={12} md={5} lg={4}>
+            <Col xs={12} md={4} lg={4}>
               <InputGroup size="sm">
                 <InputGroup.Text className="bg-secondary bg-opacity-20 text-muted border-secondary">
                   <i className="bi bi-search"></i>
@@ -610,7 +610,7 @@ const ClientList = () => {
                 <option value="Dropped">Dropped</option>
               </Form.Select>
             </Col>
-            <Col xs={12} md={1} lg={2} className="d-flex justify-content-md-end align-items-center gap-2">
+            <Col xs={12} md={2} lg={2} className="d-flex justify-content-md-end align-items-center gap-2">
               {(searchTerm || statusFilter !== 'All' || typeFilter !== 'All') && (
                 <Button
                   variant="outline-danger"
@@ -660,7 +660,7 @@ const ClientList = () => {
                   const cleanPhone = (client.phoneNumber || '').replace(/\D/g, '');
 
                   return (
-                    <tr key={client._id}>
+                    <tr key={client._id} onClick={() => handleShowViewModal(client)}>
                       {/* Client Column */}
                       <td className="ps-3">
                         <div className="d-flex align-items-center gap-2">
@@ -754,7 +754,7 @@ const ClientList = () => {
                             type="button"
                             className="btn btn-sm btn-outline-secondary border-dashed py-0 px-2 text-muted small"
                             style={{ fontSize: '0.72rem' }}
-                            onClick={() => handleShowAssignModal(client)}
+                            onClick={(e) => { e.stopPropagation(); handleShowAssignModal(client); }}
                             title="Assign Staff Member"
                           >
                             <i className="bi bi-person-plus me-1"></i>+ Assign
@@ -809,7 +809,7 @@ const ClientList = () => {
                       {/* Actions */}
                       <td className="text-end pe-3">
                         <div className="d-inline-flex align-items-center gap-1">
-                          <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-view-${client._id}`}>View Details</Tooltip>}>
+                          {/* <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-view-${client._id}`}>View Details</Tooltip>}>
                             <Button
                               variant="outline-primary"
                               size="sm"
@@ -819,7 +819,7 @@ const ClientList = () => {
                             >
                               <i className="bi bi-eye"></i>
                             </Button>
-                          </OverlayTrigger>
+                          </OverlayTrigger> */}
 
                           <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-assign-${client._id}`}>Assign Staff</Tooltip>}>
                             <Button
@@ -827,7 +827,7 @@ const ClientList = () => {
                               size="sm"
                               className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
                               style={{ width: 32, height: 32 }}
-                              onClick={() => handleShowAssignModal(client)}
+                              onClick={(e) => { e.stopPropagation(); handleShowAssignModal(client); }}
                             >
                               <i className="bi bi-person-plus"></i>
                             </Button>
@@ -841,7 +841,7 @@ const ClientList = () => {
                                   size="sm"
                                   className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
                                   style={{ width: 32, height: 32 }}
-                                  onClick={() => handleShowPaymentModal(client)}
+                                  onClick={(e) => { e.stopPropagation(); handleShowPaymentModal(client); }}
                                 >
                                   <i className="bi bi-cash-coin"></i>
                                 </Button>
@@ -853,7 +853,7 @@ const ClientList = () => {
                                   size="sm"
                                   className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
                                   style={{ width: 32, height: 32 }}
-                                  onClick={() => handleShowModal(client)}
+                                  onClick={(e) => { e.stopPropagation(); handleShowModal(client); }}
                                 >
                                   <i className="bi bi-pencil"></i>
                                 </Button>
@@ -865,7 +865,7 @@ const ClientList = () => {
                                   size="sm"
                                   className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
                                   style={{ width: 32, height: 32 }}
-                                  onClick={() => handleDelete(client._id)}
+                                  onClick={(e) => { e.stopPropagation(); handleDelete(client._id); }}
                                 >
                                   <i className="bi bi-trash"></i>
                                 </Button>
@@ -900,9 +900,10 @@ const ClientList = () => {
 
               return (
                 <Card key={client._id} className="bg-dark text-white border-secondary mb-3 shadow-sm rounded-3">
-                  <Card.Body className="p-3">
+                  <Card.Body className="p-3" onClick={(e) => { e.stopPropagation(); handleShowViewModal(client); }}>
                     {/* Header */}
-                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    {/* <div className="d-flex justify-content-between align-items-start gap-2 mb-2"> */}
+                    <div className="d-flex justify-content-between align-items-start gap-1 mb-2 flex-wrap">
                       <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
                         <div
                           className="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0 shadow-sm"
@@ -923,7 +924,7 @@ const ClientList = () => {
                           </small>
                         </div>
                       </div>
-                      <div className="flex-shrink-0">
+                      <div className="flex-shrink-0  ">
                         {getStatusBadge(client.status)}
                       </div>
                     </div>
@@ -959,24 +960,33 @@ const ClientList = () => {
                     )}
 
                     {/* Action Buttons */}
-                    <div className="d-flex justify-content-between align-items-center pt-2 border-top border-secondary gap-1">
-                      <Button variant="outline-primary" size="sm" className="flex-fill py-1 px-2 text-nowrap" style={{ fontSize: '0.75rem' }} onClick={() => handleShowViewModal(client)}>
+                    
+                    <div className="d-flex justify-content-center align-items-center pt-2 border-top border-secondary gap-2">
+                      {/* <Button variant="outline-primary" size="sm" className="flex-fill py-1 px-2 text-nowrap" style={{ fontSize: '0.75rem' }} onClick={() => handleShowViewModal(client)}>
                         <i className="bi bi-eye me-1"></i>View
-                      </Button>
-                      <Button variant="outline-warning" size="sm" className="flex-fill py-1 px-2 text-nowrap" style={{ fontSize: '0.75rem' }} onClick={() => handleShowAssignModal(client)}>
-                        <i className="bi bi-person-plus me-1"></i>Assign
-                      </Button>
+                      </Button> */}
+                      <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-assign-${client._id}`}>Assign Staff</Tooltip>}>
+                        <Button variant="outline-warning" size="sm" className="py-1 px-2 "  onClick={(e) => { e.stopPropagation(); handleShowAssignModal(client); }}>
+                          <i className="bi bi-person-plus me-1"></i>
+                        </Button>
+                      </OverlayTrigger>
                       {!isTeamLead && (
                         <>
-                          <Button variant="outline-success" size="sm" className="flex-fill py-1 px-2 text-nowrap" style={{ fontSize: '0.75rem' }} onClick={() => handleShowPaymentModal(client)}>
-                            <i className="bi bi-cash-coin me-1"></i>Pay
+                        <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-assign-${client._id}`}>Record Payment</Tooltip>}>
+                          <Button variant="outline-success" size="sm" className=" py-1 px-2 " onClick={(e) => { e.stopPropagation(); handleShowPaymentModal(client); }}>
+                            <i className="bi bi-cash-coin me-1"></i>
                           </Button>
-                          <Button variant="outline-info" size="sm" className="py-1 px-2" onClick={() => handleShowModal(client)}>
+                        </OverlayTrigger>
+                        <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-assign-${client._id}`}>Edit Client</Tooltip>}>
+                          <Button variant="outline-info" size="sm" className="py-1 px-2" onClick={(e) => { e.stopPropagation(); handleShowModal(client); }}>
                             <i className="bi bi-pencil"></i>
                           </Button>
-                          <Button variant="outline-danger" size="sm" className="py-1 px-2" onClick={() => handleDelete(client._id)}>
+                        </OverlayTrigger>
+                        <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-assign-${client._id}`}>Delete Client</Tooltip>}>
+                          <Button variant="outline-danger" size="sm" className="py-1 px-2" onClick={(e) => { e.stopPropagation(); handleDelete(client._id); }}>
                             <i className="bi bi-trash"></i>
                           </Button>
+                        </OverlayTrigger>
                         </>
                       )}
                     </div>

@@ -583,6 +583,7 @@ const ExpenseTracker = ({
               </>
             ) : (
               <>
+              <div className=" gap-1 d-flex flex-wrap">
                 <Button
                   variant="outline-success"
                   size="sm"
@@ -601,6 +602,9 @@ const ExpenseTracker = ({
                 >
                   <i className="bi bi-file-earmark-pdf"></i> Statement PDF
                 </Button>
+                
+              </div>
+                
               </>
             )}
           </div>

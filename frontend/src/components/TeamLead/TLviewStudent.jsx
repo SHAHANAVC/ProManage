@@ -49,7 +49,7 @@ const Adminstudent = () => {
     setShowEditModal(true);
   };
 
-
+  
   const handleSaveEdit = async () => {
     if (!editFormData.id) return;
     try {
@@ -307,7 +307,13 @@ const Adminstudent = () => {
                 <i className="bi bi-person-fill"></i>
               </div>
               <div className="min-w-0 flex-grow-1">
-                <h6 className="mb-0 fw-bold text-truncate small">
+                <h6 className="mb-0 fw-bold text-truncate small"
+                 style={{
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
+                  lineHeight: '1.4'
+                }}>
                   {isProject ? (student.projectName || student.name || "N/A") : (student.name || "N/A")}
                 </h6>
                 {student.category === 'project' && (
@@ -381,7 +387,7 @@ const Adminstudent = () => {
 
           {/* Actions - Only View and Assign */}
           <div className="d-flex gap-1" onClick={(e) => e.stopPropagation()}>
-            <Button
+            {/* <Button
               variant="outline-info"
               size="sm"
               onClick={() => handleViewDetails(student)}
@@ -390,7 +396,16 @@ const Adminstudent = () => {
             >
               <i className="bi bi-eye"></i>
               <span className="d-none d-xs-inline">View</span>
-            </Button>
+            </Button> */}
+             <Button 
+              variant="outline-primary"
+              size="sm" 
+              onClick={() => handleOpenEditModal(student)} 
+              title="Edit Project Details" 
+               className="flex-fill d-flex align-items-center justify-content-center gap-1"
+              style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}>
+                <i className="bi bi-pencil"></i>
+              </Button>
             <Button
               variant="outline-warning"
               size="sm"
@@ -497,9 +512,9 @@ const Adminstudent = () => {
 
           <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} onClick={(e) => e.stopPropagation()}>
             <div className="d-flex gap-1 flex-nowrap">
-              <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
+              {/* <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
                 <i className="bi bi-eye"></i>
-              </Button>
+              </Button> */}
               <Button variant="outline-primary" size="sm" onClick={() => handleOpenEditModal(student)} title="Edit Project Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
                 <i className="bi bi-pencil"></i>
               </Button>
@@ -557,9 +572,9 @@ const Adminstudent = () => {
           </td>
           <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} onClick={(e) => e.stopPropagation()}>
             <div className="d-flex gap-1 flex-nowrap">
-              <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
+              {/* <Button variant="outline-info" size="sm" onClick={() => handleViewDetails(student)} title="View Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
                 <i className="bi bi-eye"></i>
-              </Button>
+              </Button> */}
               <Button variant="outline-primary" size="sm" onClick={() => handleOpenEditModal(student)} title="Edit Student Details" style={{ width: '30px', height: '30px', padding: 0 }} className="d-flex align-items-center justify-content-center">
                 <i className="bi bi-pencil"></i>
               </Button>
@@ -664,7 +679,7 @@ const Adminstudent = () => {
 
         <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} onClick={(e) => e.stopPropagation()}>
           <div className="d-flex gap-1 flex-nowrap">
-            <Button
+            {/* <Button
               variant="outline-info"
               size="sm"
               onClick={() => handleViewDetails(student)}
@@ -673,7 +688,7 @@ const Adminstudent = () => {
               style={{ width: '30px', height: '30px', padding: 0 }}
             >
               <i className="bi bi-eye"></i>
-            </Button>
+            </Button> */}
             <Button
               variant="outline-primary"
               size="sm"
@@ -791,7 +806,7 @@ const Adminstudent = () => {
       {/* Search and Prominent Filter Controls */}
       <Row className="mb-3 g-2 align-items-center">
         <Col xs={12} lg={5}>
-        <div className="d-flex flex-column flex-sm-row gap-2">
+        <div className="d-flex flex-column flex-md-row gap-2">
           <InputGroup size="sm">
             <Form.Control
               type="text"
@@ -814,26 +829,33 @@ const Adminstudent = () => {
                size="sm"
                value={selectedstaffFiltered}
                onChange={(e) => setSelectedStaffFiltered(e.target.value)}
-               className="bg-dark text-white border-secondary flex-shrink-0"
+               className="bg-dark text-white border-secondary"
                style={{
-                 fontSize: '0.85rem',
-                 borderRadius: '8px',
-                 minWidth: '180px',
-                 maxWidth: '220px'
+                 fontSize: "0.85rem",
+                 borderRadius: "8px",
+                 width: "180px",
+                 maxWidth: "180px",
                }}
              >
-              <option value="all">All Assigned Staff</option>
-
-      {staffList.map((staff) => (
-        <option
-          key={staff._id}
-          value={staff._id}
-        >
-          {staff.name || staff.staffName || staff.email || 'Unnamed Staff'}
-        </option>
-      ))}
-    </Form.Select>
-        </div>
+               <option value="all">All Assigned Staff</option>
+             
+               {staffList.map((staff) => {
+                 const staffName =
+                   staff.name || staff.staffName || staff.email || "Unnamed Staff";
+             
+                 const displayName =
+                   staffName.length > 18
+                     ? staffName.substring(0, 18) + "..."
+                     : staffName;
+             
+                 return (
+                   <option key={staff._id} value={staff._id}>
+                     {displayName}
+                   </option>
+                 );
+               })}
+             </Form.Select>
+          </div>
           
         </Col>
 
@@ -1396,391 +1418,664 @@ const Adminstudent = () => {
             </Badge>
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body className="bg-dark text-white p-3 p-md-4">
-          {selectedStudentForDetails && (() => {
-            const student = selectedStudentForDetails;
-            const isProject = student.category === 'project';
-            return (
-              <div className="d-flex flex-column gap-4">
-                {/* Section 1: Overview Cards */}
-                <Row className="g-3">
-                  <Col md={6} lg={3}>
-                    <div className="p-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10">
-                      <small className="text-light opacity-75 d-block mb-1">Form ID / Group No</small>
-                      <span className="fw-bold text-info fs-6">{student.groupNo || student.formId || 'N/A'}</span>
-                    </div>
-                  </Col>
-                  <Col md={6} lg={3}>
-                    <div className="p-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10">
-                      <small className="text-light opacity-75 d-block mb-1">Work Status</small>
-                      <Badge bg={student.projectStatus === 'dropped' ? 'danger' : 'success'} className="fs-7 text-uppercase">
-                        {student.isDelivered ? (isProject ? 'Delivered' : 'Completed') : (student.projectStatus || 'Active')}
-                      </Badge>
-                    </div>
-                  </Col>
-                  <Col md={6} lg={3}>
-                    <div className="p-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10">
-                      <small className="text-light opacity-75 d-block mb-1">Payment Status</small>
-                      <Badge bg={student.paymentStatus === 'paid' || student.paymentStatus === 'Completed' ? 'success' : 'warning'} className="fs-7 text-uppercase">
-                        {student.paymentStatus || 'Pending'}
-                      </Badge>
-                    </div>
-                  </Col>
-                  <Col md={6} lg={3}>
-                    <div className="p-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10">
-                      <small className="text-light opacity-75 d-block mb-1">Progress Overview</small>
-                      <div className="d-flex align-items-center gap-2 mt-1">
-                        <span className="badge bg-warning text-dark" title="Student Progress">Student: {student.completionPercentage || 0}%</span>
-                        <span className="badge bg-info text-dark" title="Staff Progress">Staff: {student.staffCompletionPercentage || 0}%</span>
-                      </div>
-                    </div>
-                  </Col>
-                </Row>
+        
+          <Modal.Body className="bg-dark text-white p-2 p-sm-3 p-md-4">
+  {selectedStudentForDetails && (() => {
+    const student = selectedStudentForDetails;
+    const isProject = student.category === 'project';
 
+    return (
+      <div className="d-flex flex-column gap-3 gap-md-4">
 
+        {/* Section 1: Overview Cards */}
+        <Row className="g-2 g-md-3">
 
-                {/* Section 2: General & Academic Details */}
-                <Card className="bg-dark text-white border-secondary">
-                  <Card.Header className="border-secondary py-2.5">
-                    <h6 className="mb-0 fw-bold text-info">
-                      <i className="bi bi-info-circle me-2"></i>General & Academic Details
-                    </h6>
-                  </Card.Header>
-                  <Card.Body>
-                    <Row className="g-3">
-                      <Col sm={6} md={4}>
-                        <small className="text-light opacity-75 d-block">Institution</small>
-                        <div className="fw-semibold text-uppercase">{student.institution || 'N/A'}</div>
-                      </Col>
-                      <Col sm={6} md={4}>
-                        <small className="text-light opacity-75 d-block">College / Qualification</small>
-                        <div className="fw-semibold">{student.college || student.qualification || 'N/A'}</div>
-                      </Col>
-                      <Col sm={6} md={4}>
-                        <small className="text-light opacity-75 d-block">Department</small>
-                        <div className="fw-semibold">{student.department || 'N/A'}</div>
-                      </Col>
-                      <Col sm={6} md={4}>
-                        <small className="text-light opacity-75 d-block">Mode of Course</small>
-                        <div className="fw-semibold text-uppercase">{student.modeOfCourse || 'N/A'}</div>
-                      </Col>
-                      <Col sm={6} md={4}>
-                        <small className="text-light opacity-75 d-block">Date of Joining</small>
-                        <div className="fw-semibold">
-                          {student.dateOfJoining ? new Date(student.dateOfJoining).toLocaleDateString('en-GB') : (student.createdAt ? new Date(student.createdAt).toLocaleDateString('en-GB') : 'N/A')}
-                        </div>
-                      </Col>
-                      <Col sm={6} md={4}>
-                        <small className="text-light opacity-75 d-block">Total Fees</small>
-                        <div className="fw-semibold text-success">₹{student.fees || 0}</div>
-                      </Col>
-                      <Col xs={12}>
-                        <small className="text-light opacity-75 d-block mb-1">Assigned Staff / Team Leads</small>
-                        <div className="d-flex flex-wrap gap-1">
-                          {student.assignedStaff && student.assignedStaff.length > 0 ? (
-                            student.assignedStaff.map((s, idx) => (
-                              <Badge key={idx} bg="info" text="dark" className="px-2.5 py-1">
-                                <i className="bi bi-person-fill me-1"></i>{s.staffName}
-                              </Badge>
-                            ))
-                          ) : (
-                            <span className="text-muted fst-italic small">Unassigned</span>
-                          )}
-                        </div>
-                      </Col>
-                    </Row>
+          {/* Form ID */}
+          <Col xs={6} md={6} lg={3}>
+            <div className="p-2 p-md-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10 h-100">
+              <small className="text-light opacity-75 d-block mb-1">
+                Form ID / Group No
+              </small>
+              <span className="fw-bold text-info fs-6 text-break">
+                {student.groupNo || student.formId || 'N/A'}
+              </span>
+            </div>
+          </Col>
 
-                    {/* Project Specific Info */}
-                    {isProject && (
-                      <>
-                        <hr className="border-secondary my-3" />
-                        <h6 className="mb-3 text-warning fw-bold">
-                          <i className="bi bi-folder2-open me-2"></i>Project Specifications
-                        </h6>
-                        <Row className="g-3">
-                          <Col sm={6} md={4}>
-                            <small className="text-light opacity-75 d-block">Project Name</small>
-                            <div className="fw-bold text-warning">{student.projectName || 'N/A'}</div>
-                          </Col>
-                          <Col sm={6} md={4}>
-                            <small className="text-light opacity-75 d-block">Technology Stack</small>
-                            <Badge bg="info" text="dark" className="fw-bold">{student.technology || 'N/A'}</Badge>
-                          </Col>
-                          <Col sm={6} md={4}>
-                            <small className="text-light opacity-75 d-block">Project Category</small>
-                            <div className="fw-semibold text-uppercase">{student.pcategory || 'CS'}</div>
-                          </Col>
-                          {student.leaderName && (
-                            <Col sm={6} md={4}>
-                              <small className="text-light opacity-75 d-block">Group Leader</small>
-                              <div className="fw-semibold">{student.leaderName}</div>
-                            </Col>
-                          )}
-                          <Col sm={6} md={4}>
-                            <small className="text-light opacity-75 d-block">Expected Delivery Date</small>
-                            <div className="fw-semibold text-warning">
-                              {student.expectedDeliveryDate ? new Date(student.expectedDeliveryDate).toLocaleDateString('en-GB') : 'Not Set'}
-                            </div>
-                          </Col>
-                          {student.description && (
-                            <Col xs={12}>
-                              <small className="text-light opacity-75 d-block">Description</small>
-                              <div className="fw-normal small text-slate-300 mt-0.5">{student.description}</div>
-                            </Col>
-                          )}
-                        </Row>
-                      </>
-                    )}
+          {/* Work Status */}
+          <Col xs={6} md={6} lg={3}>
+            <div className="p-2 p-md-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10 h-100">
+              <small className="text-light opacity-75 d-block mb-1">
+                Work Status
+              </small>
+              <Badge
+                bg={student.projectStatus === 'dropped' ? 'danger' : 'success'}
+                className="text-uppercase"
+              >
+                {student.isDelivered
+                  ? (isProject ? 'Delivered' : 'Completed')
+                  : (student.projectStatus || 'Active')}
+              </Badge>
+            </div>
+          </Col>
 
-                    {/* Internship Specific Info */}
-                    {!isProject && (
-                      <>
-                        <hr className="border-secondary my-3" />
-                        <h6 className="mb-3 text-primary fw-bold">
-                          <i className="bi bi-mortarboard me-2"></i>Internship Specifications
-                        </h6>
-                        <Row className="g-3">
-                          <Col sm={6} md={4}>
-                            <small className="text-light opacity-75 d-block">Course / Domain</small>
-                            <div className="fw-bold text-primary">{student.course || 'N/A'}</div>
-                          </Col>
-                          {student.qualification && (
-                            <Col sm={6} md={4}>
-                              <small className="text-light opacity-75 d-block">Qualification</small>
-                              <div className="fw-semibold">{student.qualification}</div>
-                            </Col>
-                          )}
-                          {student.preferredDuration && (
-                            <Col sm={6} md={4}>
-                              <small className="text-light opacity-75 d-block">Duration</small>
-                              <div className="fw-semibold">{student.preferredDuration}</div>
-                            </Col>
-                          )}
-                          {student.semester && (
-                            <Col sm={6} md={4}>
-                              <small className="text-light opacity-75 d-block">Semester</small>
-                              <div className="fw-semibold">{student.semester}</div>
-                            </Col>
-                          )}
-                        </Row>
-                      </>
-                    )}
-                  </Card.Body>
-                </Card>
+          {/* Payment Status */}
+          <Col xs={6} md={6} lg={3}>
+            <div className="p-2 p-md-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10 h-100">
+              <small className="text-light opacity-75 d-block mb-1">
+                Payment Status
+              </small>
+              <Badge
+                bg={
+                  student.paymentStatus === 'completed' || student.paymentStatus === 'paid'
+                    ? 'success'
+                    : student.paymentStatus === 'pending'? 'warning'
+                    : 'secondary'
+                    
+                }
+                className="text-uppercase"
+              >
+                {student.paymentStatus || 'Pending'}
+              </Badge>
+            </div>
+          </Col>
 
-                {/* Section 3: Group Members (For Projects) */}
-                {isProject && student.groupMembers && student.groupMembers.length > 0 && (
-                  <Card className="bg-dark text-white border-secondary">
-                    <Card.Header className="border-secondary py-2.5">
-                      <h6 className="mb-0 fw-bold text-warning">
-                        <i className="bi bi-people me-2"></i>Group Members ({student.groupMembers.length})
-                      </h6>
-                    </Card.Header>
-                    <Card.Body className="p-0">
-                      <div className="table-responsive">
-                        <Table hover variant="dark" className="mb-0 small align-middle">
-                          <thead>
-                            <tr>
-                              <th className="border-secondary">Member Name</th>
-                              <th className="border-secondary">Email</th>
-                              <th className="border-secondary">Phone</th>
-                              <th className="border-secondary">Reg Number</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {student.groupMembers.map((member, idx) => (
-                              <tr key={idx}>
-                                <td className="border-secondary fw-semibold">
-                                  <i className="bi bi-person me-1 text-info"></i>{member.name}
-                                </td>
-                                <td className="border-secondary">{member.email || 'N/A'}</td>
-                                <td className="border-secondary">{member.phone || member.phoneNumber || 'N/A'}</td>
-                                <td className="border-secondary">{member.regNumber || 'N/A'}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </Table>
-                      </div>
-                    </Card.Body>
-                  </Card>
-                )}
+          {/* Progress Overview */}
+          <Col xs={6} md={6} lg={3}>
+            <div className="p-2 p-md-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10 h-100">
+              <small className="text-light opacity-75 d-block mb-1">
+                Progress Overview
+              </small>
 
-                {/* Section 4: Contact Information */}
-                <Card className="bg-dark text-white border-secondary">
-                  <Card.Header className="border-secondary py-2.5">
-                    <h6 className="mb-0 fw-bold text-success">
-                      <i className="bi bi-telephone me-2"></i>Contact Information
-                    </h6>
-                  </Card.Header>
-                  <Card.Body>
-                    <Row className="g-3">
-                      <Col sm={6}>
-                        <small className="text-light opacity-75 d-block">Phone Number</small>
-                        <div className="fw-semibold">
-                          {student.phone || student.phoneNumber || student.groupMembers?.[0]?.phone || 'N/A'}
-                        </div>
-                      </Col>
-                      <Col sm={6}>
-                        <small className="text-light opacity-75 d-block">Email Address</small>
-                        <div className="fw-semibold">{student.email || student.groupMembers?.[0]?.email || 'N/A'}</div>
-                      </Col>
-                      {student.address && (
-                        <Col xs={12}>
-                          <small className="text-light opacity-75 d-block">Address</small>
-                          <div className="fw-normal small">
-                            {student.address}
-                            {student.city ? `, ${student.city}` : ''}
-                            {student.district ? `, ${student.district}` : ''}
-                            {student.state ? `, ${student.state}` : ''}
-                            {student.pincode ? ` - ${student.pincode}` : ''}
-                          </div>
-                        </Col>
-                      )}
-                    </Row>
-                  </Card.Body>
-                </Card>
+              <div className="d-flex flex-column align-items-start gap-2 mt-2">
+                <span className="badge bg-warning text-dark">
+                  Student: {student.completionPercentage || 0}%
+                </span>
 
-                {/* Section 5: Progress History (Student & Staff Accordion) */}
-                <Card className="bg-dark text-white border-secondary">
-                  <Card.Header className="border-secondary py-2.5 d-flex justify-content-between align-items-center">
-                    <h6 className="mb-0 fw-bold text-info">
-                      <i className="bi bi-clock-history me-2"></i>Progress History
-                    </h6>
-                    <div className="d-flex align-items-center gap-2">
-                      <Badge bg="info">
-                        Student: {student.progressHistory ? student.progressHistory.length : 0}
-                      </Badge>
-                      <Badge bg="warning" text="dark">
-                        Staff: {student.staffProgressHistory ? student.staffProgressHistory.length : 0}
-                      </Badge>
-                    </div>
-                  </Card.Header>
-                  <Card.Body className="p-2">
-                    <Accordion alwaysOpen className="custom-dark-accordion">
-                      {/* Accordion Item 1: Student Progress History */}
-                      <Accordion.Item eventKey="0" className="bg-dark text-white border-secondary mb-2">
-                        <Accordion.Header>
-                          <div className="d-flex justify-content-between align-items-center w-100 me-2">
-                            <span className="fw-semibold text-info">
-                              <i className="bi bi-person me-2"></i>Student Progress History
-                            </span>
-                            <div className="d-flex align-items-center gap-2 me-2">
-                              <Badge bg={student.completionPercentage === 100 ? "success" : "warning"} className="text-dark fw-bold">
-                                {student.completionPercentage || 0}%
-                              </Badge>
-                              <Badge bg="info">
-                                {student.progressHistory ? student.progressHistory.length : 0} Update(s)
-                              </Badge>
-                            </div>
-                          </div>
-                        </Accordion.Header>
-                        <Accordion.Body className="p-0 bg-dark text-white">
-                          {!student.progressHistory || student.progressHistory.length === 0 ? (
-                            <div className="text-center py-3 text-muted small">
-                              <i className="bi bi-info-circle fs-5 d-block mb-1 opacity-50"></i>
-                              No student progress updates recorded yet.
-                            </div>
-                          ) : (
-                            <div className="table-responsive">
-                              <Table hover variant="dark" className="mb-0 small align-middle" style={{ tableLayout: 'fixed', width: '100%' }}>
-                                <thead>
-                                  <tr>
-                                    <th className="border-secondary" style={{ width: '150px' }}>Date & Time</th>
-                                    <th className="border-secondary text-center" style={{ width: '85px' }}>Progress</th>
-                                    <th className="border-secondary">Message</th>
-                                    <th className="border-secondary" style={{ width: '120px' }}>Updated By</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {student.progressHistory.slice().reverse().map((history, idx) => (
-                                    <tr key={idx}>
-                                      <td className="border-secondary text-nowrap">
-                                        {new Date(history.updatedAt || history.date).toLocaleString('en-GB')}
-                                      </td>
-                                      <td className="border-secondary text-center">
-                                        <Badge bg={history.percentage === 100 ? "success" : "primary"}>
-                                          {history.percentage}%
-                                        </Badge>
-                                      </td>
-                                      <td className="border-secondary" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>
-                                        {history.message}
-                                      </td>
-                                      <td className="border-secondary text-info text-nowrap">{history.updatedBy || "Student"}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </Table>
-                            </div>
-                          )}
-                        </Accordion.Body>
-                      </Accordion.Item>
-
-                      {/* Accordion Item 2: Staff Progress History */}
-                      <Accordion.Item eventKey="1" className="bg-dark text-white border-secondary">
-                        <Accordion.Header>
-                          <div className="d-flex justify-content-between align-items-center w-100 me-2">
-                            <span className="fw-semibold text-warning">
-                              <i className="bi bi-person-workspace me-2"></i>Staff Progress History
-                            </span>
-                            <div className="d-flex align-items-center gap-2 me-2">
-                              <Badge bg={student.staffCompletionPercentage === 100 ? "success" : "info"} className="text-dark fw-bold">
-                                {student.staffCompletionPercentage || 0}%
-                              </Badge>
-                              <Badge bg="warning" text="dark">
-                                {student.staffProgressHistory ? student.staffProgressHistory.length : 0} Update(s)
-                              </Badge>
-                            </div>
-                          </div>
-                        </Accordion.Header>
-                        <Accordion.Body className="p-0 bg-dark text-white">
-                          {!student.staffProgressHistory || student.staffProgressHistory.length === 0 ? (
-                            <div className="text-center py-3 text-muted small">
-                              <i className="bi bi-info-circle fs-5 d-block mb-1 opacity-50"></i>
-                              No staff progress updates recorded yet.
-                            </div>
-                          ) : (
-                            <div className="table-responsive">
-                              <Table hover variant="dark" className="mb-0 small align-middle" style={{ tableLayout: 'fixed', width: '100%' }}>
-                                <thead>
-                                  <tr>
-                                    <th className="border-secondary" style={{ width: '150px' }}>Date & Time</th>
-                                    <th className="border-secondary text-center" style={{ width: '85px' }}>Progress</th>
-                                    <th className="border-secondary">Message</th>
-                                    <th className="border-secondary" style={{ width: '120px' }}>Updated By</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {student.staffProgressHistory.slice().reverse().map((history, idx) => (
-                                    <tr key={idx}>
-                                      <td className="border-secondary text-nowrap">
-                                        {new Date(history.updatedAt || history.date).toLocaleString('en-GB')}
-                                      </td>
-                                      <td className="border-secondary text-center">
-                                        <Badge bg={history.percentage === 100 ? "success" : "info"}>
-                                          {history.percentage}%
-                                        </Badge>
-                                      </td>
-                                      <td className="border-secondary" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', lineHeight: '1.4' }}>
-                                        {history.message}
-                                      </td>
-                                      <td className="border-secondary text-warning text-nowrap">{history.updatedBy || "Staff"}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </Table>
-                            </div>
-                          )}
-                        </Accordion.Body>
-                      </Accordion.Item>
-                    </Accordion>
-                  </Card.Body>
-                </Card>
-
-
+                <span className="badge bg-info text-dark">
+                  Staff: {student.staffCompletionPercentage || 0}%
+                </span>
               </div>
-            );
-          })()}
-        </Modal.Body>
+            </div>
+          </Col>
+        </Row>
+
+        {/* Section 2: General & Academic Details */}
+        <Card className="bg-dark text-white border-secondary">
+          <Card.Header className="border-secondary py-2">
+            <h6 className="mb-0 fw-bold text-info">
+              <i className="bi bi-info-circle me-2"></i>
+              General & Academic Details
+            </h6>
+          </Card.Header>
+
+          <Card.Body>
+            <Row className="g-2 g-md-3">
+
+              <Col xs={6} md={6} lg={4}>
+                <small className="text-light opacity-75 d-block">
+                  Institution
+                </small>
+                <div className="fw-semibold text-uppercase text-break">
+                  {student.institution || 'N/A'}
+                </div>
+              </Col>
+
+              <Col xs={6} md={6} lg={4}>
+                <small className="text-light opacity-75 d-block">
+                  College / Qualification
+                </small>
+                <div className="fw-semibold text-break">
+                  {student.college || student.qualification || 'N/A'}
+                </div>
+              </Col>
+
+              <Col xs={6} md={6} lg={4}>
+                <small className="text-light opacity-75 d-block">
+                  Department
+                </small>
+                <div className="fw-semibold text-break">
+                  {student.department || 'N/A'}
+                </div>
+              </Col>
+
+              <Col xs={6} md={6} lg={4}>
+                <small className="text-light opacity-75 d-block">
+                  Mode of Course
+                </small>
+                <div className="fw-semibold text-uppercase">
+                  {student.modeOfCourse || 'N/A'}
+                </div>
+              </Col>
+
+              <Col xs={6} md={6} lg={4}>
+                <small className="text-light opacity-75 d-block">
+                  Date of Joining
+                </small>
+                <div className="fw-semibold">
+                  {student.dateOfJoining
+                    ? new Date(student.dateOfJoining).toLocaleDateString('en-GB')
+                    : student.createdAt
+                      ? new Date(student.createdAt).toLocaleDateString('en-GB')
+                      : 'N/A'}
+                </div>
+              </Col>
+
+              {/* <Col xs={6} md={6} lg={4}> */}
+                {/* <small className="text-light opacity-75 d-block">
+                  Total Fees
+                </small>
+                <div className="fw-semibold text-success">
+                  ₹{student.fees || 0}
+                </div> */}
+                
+              {/* </Col> */}
+             <Col xs={6} md={6} lg={4}>
+               {(() => {
+                 const fees = Number(student.fees || 0);
+                 const totalPaid = Number(student.paymentInfo?.totalPaid || 0);
+                 const totalDiscount = Number(student.paymentInfo?.totalDiscount || 0);
+             
+                 const paymentPercentage = fees > 0
+                   ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100))
+                   : 0;
+             
+                 return (
+                   <>
+                     <small className="text-light opacity-75 d-block">
+                       Payment Percentage
+                     </small>
+             
+                     <div className="fw-semibold text-success">
+                       {paymentPercentage}%
+                     </div>
+             
+                     <ProgressBar
+                       now={paymentPercentage}
+                       variant="success"
+                       style={{ height: '6px' }}
+                       className="mt-2"
+                     />
+                   </>
+                 );
+               })()}
+              </Col>
+
+              <Col xs={12}>
+                <small className="text-light opacity-75 d-block mb-1">
+                  Assigned Staff / Team Leads
+                </small>
+
+                <div className="d-flex flex-wrap gap-1">
+                  {student.assignedStaff && student.assignedStaff.length > 0 ? (
+                    student.assignedStaff.map((s, idx) => (
+                      <Badge
+                        key={idx}
+                        bg="info"
+                        text="dark"
+                        className="px-2 py-1 text-break"
+                      >
+                        <i className="bi bi-person-fill me-1"></i>
+                        {s.staffName}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-muted fst-italic small">
+                      Unassigned
+                    </span>
+                  )}
+                </div>
+              </Col>
+            </Row>
+
+            {/* Project Specific Info */}
+            {isProject && (
+              <>
+                <hr className="border-secondary my-3" />
+
+                <h6 className="mb-3 text-warning fw-bold">
+                  <i className="bi bi-folder2-open me-2"></i>
+                  Project Specifications
+                </h6>
+
+                <Row className="g-2 g-md-3">
+
+                  <Col xs={6} md={6} lg={4}>
+                    <small className="text-light opacity-75 d-block">
+                      Project Name
+                    </small>
+                    <div className="fw-bold text-warning text-break">
+                      {student.projectName || 'N/A'}
+                    </div>
+                  </Col>
+
+                  <Col xs={6} md={6} lg={4}>
+                    <small className="text-light opacity-75 d-block">
+                      Technology Stack
+                    </small>
+                    <Badge bg="info" text="dark" className="text-break">
+                      {student.technology || 'N/A'}
+                    </Badge>
+                  </Col>
+
+                  <Col xs={6} md={6} lg={4}>
+                    <small className="text-light opacity-75 d-block">
+                      Project Category
+                    </small>
+                    <div className="fw-semibold text-uppercase">
+                      {student.pcategory || 'CS'}
+                    </div>
+                  </Col>
+
+                  {student.leaderName && (
+                    <Col xs={6} md={6} lg={4}>
+                      <small className="text-light opacity-75 d-block">
+                        Group Leader
+                      </small>
+                      <div className="fw-semibold text-break">
+                        {student.leaderName}
+                      </div>
+                    </Col>
+                  )}
+
+                  <Col xs={6} md={6} lg={4}>
+                    <small className="text-light opacity-75 d-block">
+                      Expected Delivery Date
+                    </small>
+                    <div className="fw-semibold text-warning">
+                      {student.expectedDeliveryDate
+                        ? new Date(student.expectedDeliveryDate).toLocaleDateString('en-GB')
+                        : 'Not Set'}
+                    </div>
+                  </Col>
+
+                  {student.description && (
+                    <Col xs={12}>
+                      <small className="text-light opacity-75 d-block">
+                        Description
+                      </small>
+                      <div className="fw-normal small text-slate-300 mt-1 text-break">
+                        {student.description}
+                      </div>
+                    </Col>
+                  )}
+                </Row>
+              </>
+            )}
+
+            {/* Internship Specific Info */}
+            {!isProject && (
+              <>
+                <hr className="border-secondary my-3" />
+
+                <h6 className="mb-3 text-primary fw-bold">
+                  <i className="bi bi-mortarboard me-2"></i>
+                  Internship Specifications
+                </h6>
+
+                <Row className="g-2 g-md-3">
+
+                  <Col xs={6} md={6} lg={4}>
+                    <small className="text-light opacity-75 d-block">
+                      Course / Domain
+                    </small>
+                    <div className="fw-bold text-primary text-break">
+                      {student.course || 'N/A'}
+                    </div>
+                  </Col>
+
+                  {student.qualification && (
+                    <Col xs={6} md={6} lg={4}>
+                      <small className="text-light opacity-75 d-block">
+                        Qualification
+                      </small>
+                      <div className="fw-semibold text-break">
+                        {student.qualification}
+                      </div>
+                    </Col>
+                  )}
+
+                  {student.preferredDuration && (
+                    <Col xs={6} md={6} lg={4}>
+                      <small className="text-light opacity-75 d-block">
+                        Duration
+                      </small>
+                      <div className="fw-semibold">
+                        {student.preferredDuration}
+                      </div>
+                    </Col>
+                  )}
+
+                  {student.semester && (
+                    <Col xs={6} md={6} lg={4}>
+                      <small className="text-light opacity-75 d-block">
+                        Semester
+                      </small>
+                      <div className="fw-semibold">
+                        {student.semester}
+                      </div>
+                    </Col>
+                  )}
+                </Row>
+              </>
+            )}
+          </Card.Body>
+        </Card>
+
+        {/* Section 3: Group Members */}
+        {isProject && student.groupMembers && student.groupMembers.length > 0 && (
+          <Card className="bg-dark text-white border-secondary">
+            <Card.Header className="border-secondary py-2">
+              <h6 className="mb-0 fw-bold text-warning">
+                <i className="bi bi-people me-2"></i>
+                Group Members ({student.groupMembers.length})
+              </h6>
+            </Card.Header>
+
+            <Card.Body className="p-0">
+              <div className="table-responsive">
+                <Table hover variant="dark" className="mb-0 small align-middle">
+                  <thead>
+                    <tr>
+                      <th className="border-secondary">Member Name</th>
+                      <th className="border-secondary">Email</th>
+                      <th className="border-secondary">Phone</th>
+                      <th className="border-secondary">Reg Number</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {student.groupMembers.map((member, idx) => (
+                      <tr key={idx}>
+                        <td className="border-secondary fw-semibold">
+                          <i className="bi bi-person me-1 text-info"></i>
+                          {member.name}
+                        </td>
+                        <td className="border-secondary">{member.email || 'N/A'}</td>
+                        <td className="border-secondary">
+                          {member.phone || member.phoneNumber || 'N/A'}
+                        </td>
+                        <td className="border-secondary">
+                          {member.regNumber || 'N/A'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            </Card.Body>
+          </Card>
+        )}
+
+        {/* Section 4: Contact Information */}
+        <Card className="bg-dark text-white border-secondary">
+          <Card.Header className="border-secondary py-2">
+            <h6 className="mb-0 fw-bold text-success">
+              <i className="bi bi-telephone me-2"></i>
+              Contact Information
+            </h6>
+          </Card.Header>
+
+          <Card.Body>
+            <Row className="g-2 g-md-3">
+
+              <Col xs={12} sm={6}>
+                <small className="text-light opacity-75 d-block">
+                  Phone Number
+                </small>
+                <div className="fw-semibold text-break">
+                  {student.phone ||
+                    student.phoneNumber ||
+                    student.groupMembers?.[0]?.phone ||
+                    'N/A'}
+                </div>
+              </Col>
+
+              <Col xs={12} sm={6}>
+                <small className="text-light opacity-75 d-block">
+                  Email Address
+                </small>
+                <div className="fw-semibold text-break">
+                  {student.email || student.groupMembers?.[0]?.email || 'N/A'}
+                </div>
+              </Col>
+
+              {student.address && (
+                <Col xs={12}>
+                  <small className="text-light opacity-75 d-block">
+                    Address
+                  </small>
+                  <div className="fw-normal small text-break">
+                    {student.address}
+                    {student.city ? `, ${student.city}` : ''}
+                    {student.district ? `, ${student.district}` : ''}
+                    {student.state ? `, ${student.state}` : ''}
+                    {student.pincode ? ` - ${student.pincode}` : ''}
+                  </div>
+                </Col>
+              )}
+            </Row>
+          </Card.Body>
+        </Card>
+
+        {/* Section 5: Progress History */}
+        <Card className="bg-dark text-white border-secondary">
+          <Card.Header className="border-secondary py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+
+            <h6 className="mb-0 fw-bold text-info">
+              <i className="bi bi-clock-history me-2"></i>
+              Progress History
+            </h6>
+
+            <div className="d-flex flex-wrap align-items-center gap-1">
+              <Badge bg="info">
+                Student: {student.progressHistory ? student.progressHistory.length : 0}
+              </Badge>
+
+              <Badge bg="warning" text="dark">
+                Staff: {student.staffProgressHistory ? student.staffProgressHistory.length : 0}
+              </Badge>
+            </div>
+          </Card.Header>
+
+          <Card.Body className="p-2">
+            <Accordion alwaysOpen className="custom-dark-accordion">
+
+              {/* Student Progress History */}
+              <Accordion.Item eventKey="0" className="bg-dark text-white border-secondary mb-2">
+
+                <Accordion.Header>
+                  <div className="d-flex flex-wrap justify-content-between align-items-center w-100 me-2 gap-2">
+
+                    <span className="fw-semibold text-info">
+                      <i className="bi bi-person me-2"></i>
+                      Student Progress History
+                    </span>
+
+                    <div className="d-flex flex-wrap align-items-center gap-1 me-2">
+                      <Badge
+                        bg={student.completionPercentage === 100 ? 'success' : 'warning'}
+                        className="text-dark fw-bold"
+                      >
+                        {student.completionPercentage || 0}%
+                      </Badge>
+
+                      <Badge bg="info">
+                        {student.progressHistory ? student.progressHistory.length : 0} Update(s)
+                      </Badge>
+                    </div>
+                  </div>
+                </Accordion.Header>
+
+                <Accordion.Body className="p-0 bg-dark text-white">
+
+                  {!student.progressHistory || student.progressHistory.length === 0 ? (
+                    <div className="text-center py-3 text-muted small">
+                      <i className="bi bi-info-circle fs-5 d-block mb-1 opacity-50"></i>
+                      No student progress updates recorded yet.
+                    </div>
+                  ) : (
+                    <div className="table-responsive">
+                      <Table
+                        hover
+                        variant="dark"
+                        className="mb-0 small align-middle"
+                        style={{ tableLayout: 'fixed', width: '100%' }}
+                      >
+                        <thead>
+                          <tr>
+                            <th className="border-secondary" style={{ width: '150px' }}>
+                              Date & Time
+                            </th>
+                            <th className="border-secondary text-center" style={{ width: '85px' }}>
+                              Progress
+                            </th>
+                            <th className="border-secondary">Message</th>
+                            <th className="border-secondary" style={{ width: '120px' }}>
+                              Updated By
+                            </th>
+                          </tr>
+                        </thead>
+
+                        <tbody>
+                          {student.progressHistory.slice().reverse().map((history, idx) => (
+                            <tr key={idx}>
+                              <td className="border-secondary text-nowrap">
+                                {new Date(history.updatedAt || history.date).toLocaleString('en-GB')}
+                              </td>
+
+                              <td className="border-secondary text-center">
+                                <Badge bg={history.percentage === 100 ? 'success' : 'primary'}>
+                                  {history.percentage}%
+                                </Badge>
+                              </td>
+
+                              <td
+                                className="border-secondary"
+                                style={{
+                                  wordBreak: 'break-word',
+                                  overflowWrap: 'anywhere',
+                                  whiteSpace: 'pre-wrap',
+                                  lineHeight: '1.4'
+                                }}
+                              >
+                                {history.message}
+                              </td>
+
+                              <td className="border-secondary text-info text-nowrap">
+                                {history.updatedBy || 'Student'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
+                  )}
+                </Accordion.Body>
+              </Accordion.Item>
+
+              {/* Staff Progress History */}
+              <Accordion.Item eventKey="1" className="bg-dark text-white border-secondary">
+
+                <Accordion.Header>
+                  <div className="d-flex flex-wrap justify-content-between align-items-center w-100 me-2 gap-2">
+
+                    <span className="fw-semibold text-warning">
+                      <i className="bi bi-person-workspace me-2"></i>
+                      Staff Progress History
+                    </span>
+
+                    <div className="d-flex flex-wrap align-items-center gap-1 me-2">
+                      <Badge
+                        bg={student.staffCompletionPercentage === 100 ? 'success' : 'info'}
+                        className="text-dark fw-bold"
+                      >
+                        {student.staffCompletionPercentage || 0}%
+                      </Badge>
+
+                      <Badge bg="warning" text="dark">
+                        {student.staffProgressHistory ? student.staffProgressHistory.length : 0} Update(s)
+                      </Badge>
+                    </div>
+                  </div>
+                </Accordion.Header>
+
+                <Accordion.Body className="p-0 bg-dark text-white">
+
+                  {!student.staffProgressHistory || student.staffProgressHistory.length === 0 ? (
+                    <div className="text-center py-3 text-muted small">
+                      <i className="bi bi-info-circle fs-5 d-block mb-1 opacity-50"></i>
+                      No staff progress updates recorded yet.
+                    </div>
+                  ) : (
+                    <div className="table-responsive">
+                      <Table
+                        hover
+                        variant="dark"
+                        className="mb-0 small align-middle"
+                        style={{ tableLayout: 'fixed', width: '100%' }}
+                      >
+                        <thead>
+                          <tr>
+                            <th className="border-secondary" style={{ width: '150px' }}>
+                              Date & Time
+                            </th>
+                            <th className="border-secondary text-center" style={{ width: '85px' }}>
+                              Progress
+                            </th>
+                            <th className="border-secondary">Message</th>
+                            <th className="border-secondary" style={{ width: '120px' }}>
+                              Updated By
+                            </th>
+                          </tr>
+                        </thead>
+
+                        <tbody>
+                          {student.staffProgressHistory.slice().reverse().map((history, idx) => (
+                            <tr key={idx}>
+                              <td className="border-secondary text-nowrap">
+                                {new Date(history.updatedAt || history.date).toLocaleString('en-GB')}
+                              </td>
+
+                              <td className="border-secondary text-center">
+                                <Badge bg={history.percentage === 100 ? 'success' : 'info'}>
+                                  {history.percentage}%
+                                </Badge>
+                              </td>
+
+                              <td
+                                className="border-secondary"
+                                style={{
+                                  wordBreak: 'break-word',
+                                  overflowWrap: 'anywhere',
+                                  whiteSpace: 'pre-wrap',
+                                  lineHeight: '1.4'
+                                }}
+                              >
+                                {history.message}
+                              </td>
+
+                              <td className="border-secondary text-warning text-nowrap">
+                                {history.updatedBy || 'Staff'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    </div>
+                  )}
+                </Accordion.Body>
+              </Accordion.Item>
+
+            </Accordion>
+          </Card.Body>
+        </Card>
+
+      </div>
+    );
+  })()}
+          </Modal.Body>
+
         <Modal.Footer className="border-secondary py-2">
           <Button variant="secondary" size="sm" onClick={() => setShowDetailsModal(false)}>
             Close

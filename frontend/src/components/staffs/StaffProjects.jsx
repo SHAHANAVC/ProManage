@@ -203,6 +203,19 @@ export default function StaffProjects({ categoryFilter = "project" }) {
         .premium-modal .modal-body {
           padding: 1.5rem !important;
         }
+          .project-name {
+          min-width: 0;
+          min-width: 0;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+      .project-card-header {
+        min-width: 0;
+        flex: 1;
+        }
       `}</style>
 
       {/* Page Header */}
@@ -272,7 +285,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                       status === 'dropped' ? '#ef4444' : '#64748b';
 
                     return (
-                      <tr key={item._id}>
+                      <tr key={item._id}  onClick={() => handleViewDetails(item)} style={{ cursor: "pointer" }}>
                         <td className="fw-semibold text-truncate" style={{ maxWidth: '130px' }} title={item.category === "internship" || item.category === "academic internship" ? item.name : (item.groupMembers?.[0]?.name || "Group")}>
                           {item.category === "internship" || item.category === "academic internship" ? item.name : (item.groupMembers?.[0]?.name || "Group")}
                         </td>
@@ -358,7 +371,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                             <span className="text-muted fst-italic small" style={{ fontSize: '0.72rem' }}>No updates yet</span>
                           )}
                         </td>
-                        <td className="text-end text-nowrap">
+                        <td className="text-end text-nowrap" onClick={(e) => e.stopPropagation()}>
                           <div className="d-flex justify-content-end align-items-center gap-1">
                             <Button 
                               variant="outline-info" 
@@ -418,13 +431,16 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                 status === 'dropped' ? '#ef4444' : '#64748b';
 
               return (
-                <Card key={item._id} className="custom-card bg-dark border-secondary text-start p-3 shadow-sm rounded-3">
+                <Card key={item._id} 
+                  className="custom-card bg-dark border-secondary text-start p-3 shadow-sm rounded-3"
+                  onClick={()=>handleViewDetails(item)}
+                  style={{cursor:"pointer"}}>
                   <Card.Body className="p-0">
                     {/* Top Row: Name & Category Badge */}
                     <div className="d-flex justify-content-between align-items-start mb-1 gap-2">
-                      <div>
-                        <h6 className="fw-bold text-white mb-0" style={{ fontSize: '0.95rem' }}>{displayName}</h6>
-                        <small className="text-light opacity-75">{displayCourse}</small>
+                      <div className="project-card-header">
+                        <h6 className="fw-bold text-white mb-0 project-name"title={displayName}style={{ fontSize: '0.95rem' }}>{displayName}</h6>
+                        <small className="text-light opacity-75 project-name d-block">{displayCourse}</small>
                       </div>
                       <span className="badge text-uppercase flex-shrink-0" style={{
                         backgroundColor: isProject ? 'rgba(245, 158, 11, 0.15)' : 'rgba(37, 99, 235, 0.15)',
@@ -515,7 +531,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                         size="sm" 
                         className="w-50 py-1.5 rounded-3 fw-semibold d-flex align-items-center justify-content-center gap-1"
                         style={{ fontSize: '0.8rem' }}
-                        onClick={() => handleViewDetails(item)}
+                        onClick={(e) => {e.stopPropagation();handleViewDetails(item)}}
                       >
                         <i className="bi bi-eye"></i>
                         Details
@@ -525,7 +541,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                         size="sm" 
                         className="w-50 py-1.5 rounded-3 fw-semibold d-flex align-items-center justify-content-center gap-1"
                         style={{ fontSize: '0.8rem' }}
-                        onClick={() => handleUpdateProgress(item)}
+                        onClick={(e) => {e.stopPropagation();handleUpdateProgress(item)}}
                       >
                         <i className="bi bi-pencil-square"></i>
                         Progress
@@ -893,7 +909,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
 
               {/* Core Academic & Project Specs Cards */}
               <Row className="g-3">
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">College</small>
                     <span className="fw-bold text-white d-block text-wrap-break" style={{ fontSize: '0.9rem' }}>
@@ -902,7 +918,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Department</small>
                     <span className="fw-bold text-white d-block" style={{ fontSize: '0.9rem' }}>
@@ -911,7 +927,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Technology / Stack</small>
                     <span className="fw-bold text-white d-block" style={{ fontSize: '0.9rem' }}>
@@ -920,7 +936,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Project Category / Domain</small>
                     <span className="fw-bold text-white d-block text-uppercase" style={{ fontSize: '0.9rem' }}>
@@ -930,7 +946,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                   </div>
                 </Col>
 
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Mode of Course</small>
                     <span className="fw-bold text-white d-block text-capitalize" style={{ fontSize: '0.9rem' }}>
@@ -939,7 +955,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Joining / Start Date</small>
                     <span className="fw-bold text-white d-block" style={{ fontSize: '0.9rem' }}>
@@ -950,7 +966,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Delivery Status</small>
                     <span className="fw-bold text-white d-block" style={{ fontSize: '0.9rem' }}>
@@ -959,7 +975,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Leader / Primary Contact</small>
                     <span className="fw-bold text-white d-block text-truncate" style={{ fontSize: '0.9rem' }}>
@@ -968,7 +984,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
+                <Col sm={6} lg={3}>
                   <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-secondary d-block mb-1">Expected Delivery Date</small>
                     <span className="fw-bold text-warning d-block" style={{ fontSize: '0.9rem' }}>
@@ -979,6 +995,35 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                     </span>
                   </div>
                 </Col>
+               <Col sm={6} lg={3}>
+                 {(() => {
+                   const fees = Number(selectedProjectForDetails.fees || 0);
+                   const totalPaid = Number(selectedProjectForDetails.paymentInfo?.totalPaid || 0);
+                   const totalDiscount = Number(selectedProjectForDetails.paymentInfo?.totalDiscount || 0);
+               
+                   const paymentPercentage = fees > 0
+                     ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100))
+                     : 0;
+               
+                   return (
+                     <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                       <small className="text-secondary d-block mb-1">
+                         Payment Percentage
+                       </small>
+               
+                       <span className="fw-bold text-danger d-block">
+                         {paymentPercentage}%
+                       </span>
+                       {/* <small className="text-secondary d-block">
+                         Status: {selectedProjectForDetails.paymentStatus || "Pending"}
+                       </small> */}
+                       <Badge bg={paymentPercentage === 100 ? "success" : "warning"} className="text-dark mt-1" style={{ fontSize: '0.7rem' }}>
+                         {selectedProjectForDetails.paymentStatus || (paymentPercentage === 100 ? "Completed" : "Pending")}
+                       </Badge>
+                     </div>
+                   );
+                 })()}
+               </Col>
               </Row>
 
               {/* Description & Additional Modules */}
@@ -1042,8 +1087,10 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                           <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                             <td className="py-2 px-3 text-secondary">{idx + 1}</td>
                             <td className="py-2 px-3 fw-semibold text-white">
-                              {member.name || "N/A"}
-                              {idx === 0 && <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }}>Leader</Badge>}
+                              <div className="d-flex align-items-center flex-nowrap gap-2">
+                                <span className="text-nowrap">{member.name || "N/A"}</span>
+                                {idx === 0 && (<Badge bg="warning"text="dark"className="flex-shrink-0"style={{ fontSize: '0.65rem' }}>Leader</Badge>)}
+                              </div>
                             </td>
                             <td className="py-2 px-3 text-info fw-mono">{member.regNumber || "N/A"}</td>
                             <td className="py-2 px-3">
