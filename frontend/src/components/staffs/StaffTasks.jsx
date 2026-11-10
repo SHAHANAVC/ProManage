@@ -24,7 +24,7 @@ function StaffViewTasks({ userData }) {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const [statusFilter, setStatusFilter] = useState("All");
   const[taskName,setTaskName]=useState("");
 
   // Update form state
@@ -353,7 +353,7 @@ function StaffViewTasks({ userData }) {
       {/* Stats Cards */}
       <Row className="mb-4">
         <Col xs={6} md={3} className="mb-3">
-          <Card className="bg-dark text-white border-secondary h-100">
+          <Card className="bg-dark text-white border-secondary h-100" onClick={() => setStatusFilter("All")}>
             <Card.Body>
               <div className="d-flex justify-content-between">
                 <div>
@@ -368,7 +368,7 @@ function StaffViewTasks({ userData }) {
           </Card>
         </Col>
         <Col xs={6} md={3} className="mb-3">
-          <Card className="bg-dark text-white border-secondary h-100">
+          <Card className="bg-dark text-white border-secondary h-100" onClick={() => setStatusFilter(statusFilter === "Completed" ? "All" : "Completed")}>
             <Card.Body>
               <div className="d-flex justify-content-between">
                 <div>
@@ -385,7 +385,7 @@ function StaffViewTasks({ userData }) {
           </Card>
         </Col>
         <Col xs={6} md={3} className="mb-3">
-          <Card className="bg-dark text-white border-secondary h-100">
+          <Card className="bg-dark text-white border-secondary h-100" onClick={() => setStatusFilter(statusFilter === "Overdue" ? "All" : "Overdue")}>
             <Card.Body>
               <div className="d-flex justify-content-between">
                 <div>
@@ -402,7 +402,7 @@ function StaffViewTasks({ userData }) {
           </Card>
         </Col>
         <Col xs={6} md={3} className="mb-3">
-          <Card className="bg-dark text-white border-secondary h-100">
+          <Card className="bg-dark text-white border-secondary h-100" onClick={() => setStatusFilter(statusFilter === "Ongoing" ? "All" : "Ongoing")}>
             <Card.Body>
               <div className="d-flex justify-content-between">
                 <div>
@@ -475,11 +475,21 @@ function StaffViewTasks({ userData }) {
             </Card>
           </Col>
         ) : (
-          tasks.filter((task) =>
-    (task.title || "")
-      .toLowerCase()
-      .includes(taskName.trim().toLowerCase())
-  ).map((task) => {
+         tasks.filter((task) =>
+          (task.title || "")
+            .toLowerCase()
+            .includes(taskName.trim().toLowerCase())
+        )
+        .filter((task) => {
+          if (statusFilter === "All") return true;
+      
+          if (statusFilter === "Overdue") {
+            return isOverdue(task.dueDate, task.status);
+          }
+      
+          return task.status === statusFilter;
+        })
+        .map((task) => {
             const overdue = isOverdue(task.dueDate, task.status);
             return (
               <Col key={task._id} xl={3} lg={4} md={6} xs={12} className="mb-4">

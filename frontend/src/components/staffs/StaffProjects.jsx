@@ -12,6 +12,10 @@ export default function StaffProjects({ categoryFilter = "project" }) {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedProjectForDetails, setSelectedProjectForDetails] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("All");
+
+  const [selectedInternshipType, setSelectedInternshipType] = useState("All");
+
   const [progressData, setProgressData] = useState({
     percentage: 0,
     message: "",
@@ -65,21 +69,42 @@ export default function StaffProjects({ categoryFilter = "project" }) {
   };
 
   // ✅ Filtering safely even if fields don't exist
-  const filteredStudents = students.filter((item) => {
+ const baseFilteredStudents = students.filter((item) => {
     const term = filterText.toLowerCase();
 
     // Category strict filtering:
     // "project" -> category === 'project'
-    // "internship" -> category === 'internship' (normal internship only, excluding academic internship)
-    if (categoryFilter === "project" && item.category !== "project") {
-      return false;
-    }
-    if (categoryFilter === "internship" && item.category !== "internship") {
-      return false;
-    }
+    // "internship" -> category === 'internship' (normal internship only, including academic internship)
+    // if (categoryFilter === "project" && item.category !== "project") {
+    //   return false;
+    // }
+    // if (categoryFilter === "internship" && item.category !== "internship" && item.category !== "academic internship") {
+    //   return false;
+    // }
+    // Category filtering
+if (categoryFilter === "project" && item.category !== "project") {
+  return false;
+}
+
+if (categoryFilter === "internship") {
+  if (
+    item.category !== "internship" &&
+    item.category !== "academic internship"
+  ) {
+    return false;
+  }
+
+  if (
+    selectedInternshipType !== "All" &&
+    item.category !== selectedInternshipType
+  ) {
+    return false;
+  }
+}
 
     return (
       (item.name || "").toLowerCase().includes(term) ||
+      (item.leaderName || "").toLowerCase().includes(term) ||
       (item.course || "").toLowerCase().includes(term) ||
       (item.projectName || "").toLowerCase().includes(term) ||
       (item.college || "").toLowerCase().includes(term) ||
@@ -89,6 +114,15 @@ export default function StaffProjects({ categoryFilter = "project" }) {
       (item.projectStatus || "").toLowerCase().includes(term)
     );
   });
+
+  const filteredStudents = baseFilteredStudents.filter((item) => {
+  if (statusFilter === "All") return true;
+
+  return (item.projectStatus || "").toLowerCase() === statusFilter.toLowerCase();
+});
+
+  
+
 
   const pageTitle = categoryFilter === "internship" ? "Internship" : "Projects";
   const pageSubtitle = categoryFilter === "internship" 
@@ -216,6 +250,56 @@ export default function StaffProjects({ categoryFilter = "project" }) {
         min-width: 0;
         flex: 1;
         }
+
+     .internship-search {
+        max-width: 380px;
+        min-width: 220px;
+      }
+      
+      .internship-filter-buttons {
+        flex-wrap: nowrap;
+      }
+      
+      .internship-filter-buttons .btn {
+        white-space: nowrap;
+        min-height: 38px;
+      }
+      
+      /* Mobile */
+      @media (max-width: 576px) {
+        .internship-search {
+          max-width: 100%;
+          min-width: 100%;
+          flex: 0 0 100% !important;
+        }
+      
+        .internship-filter-buttons {
+          width: 100%;
+          display: flex;
+          gap: 6px !important;
+        }
+      
+        .internship-filter-buttons .btn {
+          flex: 1;
+          min-width: 0;
+          padding: 8px 5px !important;
+          font-size: 11px;
+          white-space: normal;
+        }
+      }
+      
+      /* Tablet and laptop */
+      @media (min-width: 577px) and (max-width: 1100px) {
+        .internship-search {
+          max-width: 300px;
+        }
+      
+        .internship-filter-buttons .btn {
+          padding-left: 10px !important;
+          padding-right: 10px !important;
+          font-size: 12px;
+        }
+      }
       `}</style>
 
       {/* Page Header */}
@@ -231,20 +315,173 @@ export default function StaffProjects({ categoryFilter = "project" }) {
               </p>
             </div>
             
-            {/* Filter Search Input */}
-            <div className="search-container">
-              <i className="bi bi-search"></i>
-              <input
-                type="text"
-                value={filterText}
-                onChange={(e) => setFilterText(e.target.value)}
-                placeholder="Search by name, course, category..."
-                className="form-control search-input"
-              />
-            </div>
+            
           </div>
         </Col>
       </Row>
+
+      <Row className="mb-3">
+  {/* Total Projects */}
+       <Col xs={6} md={3} className="mb-3">
+         <Card
+           className="bg-dark text-white border-secondary h-100"
+           onClick={() => setStatusFilter(statusFilter === "All" ? "All" : "All")}
+           style={{
+             cursor: "pointer",
+             borderColor: statusFilter === "All" ? "#0d6efd" : ""
+           }}
+         >
+           <Card.Body>
+             <div className="d-flex justify-content-between align-items-center">
+               <div>
+                 <h6 className="card-title text-white">
+                   Total {categoryFilter === "internship" ? "Internships" : "Projects"}
+                 </h6>
+                 <h3 className="mb-0">{baseFilteredStudents.length}</h3>
+               </div>
+               <i className="bi bi-folder-fill text-primary" style={{ fontSize: "1.5rem" }}></i>
+             </div>
+           </Card.Body>
+         </Card>
+       </Col     >
+
+       {/* Completed */}
+       <Col xs={6} md={3} className="mb-3">
+         <Card
+           className="bg-dark text-white border-secondary h-100"
+           onClick={() => setStatusFilter(statusFilter === "Completed" ? "All" : "Completed")}
+           style={{ cursor: "pointer" }}
+         >
+           <Card.Body>
+             <div className="d-flex justify-content-between align-items-center">
+               <div>
+                 <h6 className="card-title text-white">Completed</h6>
+                 <h3 className="mb-0 text-success">
+                  {baseFilteredStudents.filter(item =>
+                  (item.projectStatus || "").toLowerCase() === "completed").length}
+                 </h3>
+               </div>
+               <i className="bi bi-check-circle text-success" style={{ fontSize: "1.5rem" }}></i>
+             </div>
+           </Card.Body>
+         </Card>
+       </Col     >
+
+       {/* Ongoing */}
+       <Col xs={6} md={3} className="mb-3">
+         <Card
+           className="bg-dark text-white border-secondary h-100"
+           onClick={() => setStatusFilter(statusFilter === "Ongoing" ? "All" : "Ongoing")}
+           style={{ cursor: "pointer" }}
+         >
+           <Card.Body>
+             <div className="d-flex justify-content-between align-items-center">
+               <div>
+                 <h6 className="card-title text-white">Ongoing</h6>
+                 <h3 className="mb-0 text-info">
+                   {baseFilteredStudents.filter(item =>
+                    (item.projectStatus || "").toLowerCase() === "ongoing").length}
+                 </h3>
+               </div>
+               <i className="bi bi-arrow-repeat text-info" style={{ fontSize: "1.5rem" }}></i>
+             </div>
+           </Card.Body>
+         </Card>
+       </Col     >
+
+       {/* Dropped */}
+       <Col xs={6} md={3} className="mb-3">
+         <Card
+           className="bg-dark text-white border-secondary h-100"
+           onClick={() => setStatusFilter(statusFilter === "Dropped" ? "All" : "Dropped")}
+           style={{ cursor: "pointer" }}
+         >
+           <Card.Body>
+             <div className="d-flex justify-content-between align-items-center">
+               <div>
+                 <h6 className="card-title text-white">Dropped</h6>
+                 <h3 className="mb-0 text-danger">
+                  {baseFilteredStudents.filter(item =>
+                    (item.projectStatus || "").toLowerCase() === "dropped").length}
+                 </h3>
+               </div>
+               <i className="bi bi-x-circle text-danger" style={{ fontSize: "1.5rem" }}></i>
+             </div>
+           </Card.Body>
+         </Card>
+       </Col>
+     </Row>
+
+    {/* Search & Internship Filters */}
+     <div className="mb-3">
+       {categoryFilter === "project" ? (
+         // Project: Only Search Bar
+         <div className="search-container mx-auto">
+           <i className="bi bi-search"></i>
+           <input
+             type="text"
+             value={filterText}
+             onChange={(e) => setFilterText(e.target.value)}
+             placeholder="Search by name, course, category..."
+             className="form-control search-input"
+           />
+         </div>
+       ) : (
+         // Internship: Responsive Search + Filters
+         <div className="d-flex align-items-center justify-content-center flex-wrap gap-2">
+     
+           {/* Search Bar */}
+           <div
+             className="search-container internship-search"
+             style={{ flex: "1 1 250px" }}
+           >
+             <i className="bi bi-search"></i>
+             <input
+               type="text"
+               value={filterText}
+               onChange={(e) => setFilterText(e.target.value)}
+               placeholder="Search internships..."
+               className="form-control search-input"
+             />
+           </div>
+     
+           {/* Filter Buttons */}
+           <div className="internship-filter-buttons d-flex align-items-center gap-2">
+     
+             <Button
+               variant={selectedInternshipType === "All" ? "primary" : "outline-secondary"}
+               size="sm"
+               className="rounded-pill px-3 py-2 fw-semibold"
+               onClick={() => setSelectedInternshipType("All")}
+             >
+               <i className="bi bi-grid me-1"></i>
+               All
+             </Button>
+     
+             <Button
+               variant={selectedInternshipType === "internship" ? "primary" : "outline-secondary"}
+               size="sm"
+               className="rounded-pill px-3 py-2 fw-semibold"
+               onClick={() => setSelectedInternshipType("internship")}
+             >
+               <i className="bi bi-briefcase me-1"></i>
+               Normal
+             </Button>
+     
+             <Button
+               variant={selectedInternshipType === "academic internship" ? "primary" : "outline-secondary"}
+               size="sm"
+               className="rounded-pill px-3 py-2 fw-semibold"
+               onClick={() => setSelectedInternshipType("academic internship")}
+             >
+               <i className="bi bi-mortarboard me-1"></i>
+               Academic
+             </Button>
+     
+           </div>
+         </div>
+       )}
+     </div>
 
       {/* Desktop View: Projects Table */}
       <div className="d-none d-md-block">
@@ -855,7 +1092,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
             <Badge bg={selectedProjectForDetails?.institution === 'nexus' ? 'info' : 'primary'} className="text-uppercase" style={{ fontSize: '0.7rem' }}>
               {selectedProjectForDetails?.institution}
             </Badge>
-            <Badge bg={selectedProjectForDetails?.isDelivered ? 'success' : 'warning'} className="text-dark" style={{ fontSize: '0.7rem' }}>
+            <Badge bg={selectedProjectForDetails?.isDelivered ? 'success' : (selectedProjectForDetails?.projectStatus === 'dropped' ? 'danger' : 'warning')} className="text-dark" style={{ fontSize: '0.7rem' }}>
               {selectedProjectForDetails?.isDelivered ? 'Delivered' : (selectedProjectForDetails?.projectStatus || 'Ongoing')}
             </Badge>
           </div>
@@ -1001,9 +1238,8 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                    const totalPaid = Number(selectedProjectForDetails.paymentInfo?.totalPaid || 0);
                    const totalDiscount = Number(selectedProjectForDetails.paymentInfo?.totalDiscount || 0);
                
-                   const paymentPercentage = fees > 0
-                     ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100))
-                     : 0;
+                  const paymentPercentage = selectedProjectForDetails.isDelivered? 100
+                  : fees > 0 ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100)): 0;
                
                    return (
                      <div className="p-3 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
@@ -1018,7 +1254,8 @@ export default function StaffProjects({ categoryFilter = "project" }) {
                          Status: {selectedProjectForDetails.paymentStatus || "Pending"}
                        </small> */}
                        <Badge bg={paymentPercentage === 100 ? "success" : "warning"} className="text-dark mt-1" style={{ fontSize: '0.7rem' }}>
-                         {selectedProjectForDetails.paymentStatus || (paymentPercentage === 100 ? "Completed" : "Pending")}
+                        {selectedProjectForDetails.isDelivered? "Completed"
+                          : selectedProjectForDetails.paymentStatus || (paymentPercentage === 100 ? "Completed" : "Pending")}
                        </Badge>
                      </div>
                    );

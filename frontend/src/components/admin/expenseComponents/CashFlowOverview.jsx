@@ -44,6 +44,68 @@ const CashFlowOverview = ({
 
   return (
     <>
+    <style>{`
+  /* 320px */
+  @media (max-width: 320px) {
+    .company-breakdown-inner,
+    .liquid-breakdown-inner {
+      flex-direction: column;
+      align-items: flex-start !important;
+    }
+
+    .company-badges {
+      flex-wrap: wrap;
+      gap: 5px !important;
+    }
+
+    .company-badges .badge {
+      font-size: 0.60rem !important;
+    }
+
+    .liquid-pills-container {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+      gap: 5px !important;
+    }
+
+    .liquid-pill {
+      min-width: 0;
+      justify-content: center;
+      padding: 5px 2px !important;
+      gap: 3px !important;
+      font-size: 0.62rem !important;
+    }
+
+    .liquid-pill span,
+    .liquid-pill strong {
+      font-size: 0.62rem !important;
+    }
+  }
+
+  /* 1024px */
+  @media (min-width: 992px) and (max-width: 1199px) {
+    .company-breakdown,
+    .liquid-breakdown {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
+
+    .company-breakdown {
+      border-right: 0 !important;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      padding-bottom: 8px;
+    }
+
+    .liquid-breakdown {
+      padding-top: 4px;
+    }
+
+    .liquid-pills-container {
+      flex-wrap: wrap;
+    }
+  }
+`}</style>
       {/* 1. Sleek 4-Card Financial Metric Strip (Top Row) */}
       <Row className="g-2 g-md-3 mb-3">
         {/* Total Income */}
@@ -196,9 +258,12 @@ const CashFlowOverview = ({
         <Card.Body className="py-2.5 px-3">
           <Row className="g-2 align-items-center">
             {/* Company Breakdown */}
-            <Col xs={12} lg={4} className="border-end-lg border-secondary pe-lg-3">
-              <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                <div className="d-flex align-items-center gap-2">
+            {/* <Col xs={12} lg={4} className="border-end-lg border-secondary pe-lg-3"> */}
+            <Col xs={12} lg={4} className="border-end-lg border-secondary pe-lg-3 company-breakdown">
+              {/* <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap"> */}
+              <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap company-breakdown-inner">
+                {/* <div className="d-flex align-items-center gap-2"> */}
+                <div className="d-flex align-items-center gap-2 company-badges">
                   <Badge bg="success" className="p-1 px-2 fw-semibold" style={{ fontSize: "0.72rem", whiteSpace: "nowrap" }}>
                     TryCode: {cashflowLoading ? "..." : formatINR(cashflowSummary.byCompany?.trycode?.net || 0)}
                   </Badge>
@@ -217,8 +282,10 @@ const CashFlowOverview = ({
             </Col>
 
             {/* Liquid Balances */}
-            <Col xs={12} lg={8} className="ps-lg-3">
-              <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            {/* <Col xs={12} lg={8} className="ps-lg-3"> */}
+            <Col xs={12} lg={8} className="ps-lg-3 liquid-breakdown">
+              {/* <div className="d-flex align-items-center justify-content-between flex-wrap gap-2"> */}
+              <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 liquid-breakdown-inner">
                 <span className="text-light opacity-75 small fw-semibold text-nowrap d-flex align-items-center gap-1" style={{ fontSize: "0.75rem" }}>
                   <i className="bi bi-wallet2 text-warning"></i> Liquid Balances:
                 </span>
