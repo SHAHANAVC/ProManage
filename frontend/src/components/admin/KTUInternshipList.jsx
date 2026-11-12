@@ -3,6 +3,7 @@ import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badg
 import * as XLSX from 'xlsx';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
+import { useTheme } from '../../context/ThemeContext';
 
 const KTUInternshipList = () => {
   // Fetch up to 1000 registrations for comprehensive client-side filtering & export
@@ -17,6 +18,9 @@ const KTUInternshipList = () => {
   const [selectedBatch, setSelectedBatch] = useState('all');
   const [selectedOption, setSelectedOption] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
 
   // Modal states
   const [showEditModal, setShowEditModal] = useState(false);
@@ -566,81 +570,169 @@ const KTUInternshipList = () => {
           </Row>
 
           {/* Row 2: Comprehensive Dropdown Filters */}
-          <Row className="g-2">
-            {/* Option (FYUG / B.Tech / KTU / IV / Diploma) */}
-            <Col xs={6} sm={4} md={2}>
-              <Form.Group>
-                <Form.Label className="small text-light opacity-75 mb-1" style={{ fontSize: '0.72rem' }}>
-                  <i className="bi bi-tag me-1 text-primary"></i>Option
+          <Row className="g-3 align-items-end">
+          
+            {/* Option */}
+            <Col xs={6} sm={6} md={4} lg={4} xl={2}>
+              <Form.Group style={{ minWidth: 0, width: "100%" }}>
+                <Form.Label className="filter-label">
+                  <i className="bi bi-tag text-primary me-1"></i>
+                  Option
                 </Form.Label>
-                <Form.Select
-                  size="sm"
-                  className="bg-dark text-white border-secondary"
-                  value={selectedOption}
-                  onChange={(e) => setSelectedOption(e.target.value)}
-                  style={{ fontSize: '0.8rem' }}
-                >
-                  <option value="all">All Options</option>
-                  {uniqueOptions.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </Form.Select>
+          
+                <Dropdown className="w-100">
+                  <Dropdown.Toggle
+                    size="sm"
+                    variant={isLight ? "light" : "dark"}
+                    className="filter-toggle w-100"
+                    style={{
+                      minWidth: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "6px"
+                    }}
+                  >
+                    <span style={{
+                      flex: 1,
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      textAlign: "center"
+                    }}>
+                      {selectedOption === "all" ? "All Options" : selectedOption}
+                    </span>
+                  </Dropdown.Toggle>
+          
+                  <Dropdown.Menu
+                    data-bs-theme={isLight ? "light" : "dark"}
+                    style={{
+                      width: "max(100%, min(220px, 85vw))",
+                      minWidth: 0,
+                      maxWidth: "calc(100vw - 24px)",
+                      maxHeight: "min(45vh, 300px)",
+                      overflowY: "auto",
+                      overflowX: "hidden",
+                      padding: "5px",
+                      borderRadius: "10px",
+                      boxSizing: "border-box"
+                    }}
+                  >
+                    <Dropdown.Item
+                      active={selectedOption === "all"}
+                      onClick={() => setSelectedOption("all")}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "11px 12px",
+                        borderRadius: "6px",
+                        fontWeight: 600
+                      }}
+                    >
+                      All Options
+                      {selectedOption === "all" && (
+                        <i className="bi bi-check-circle-fill text-success"></i>
+                      )}
+                    </Dropdown.Item>
+          
+                    <Dropdown.Divider />
+          
+                    {uniqueOptions.map((opt) => (
+                      <Dropdown.Item
+                        key={opt}
+                        active={selectedOption === opt}
+                        onClick={() => setSelectedOption(opt)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "8px",
+                          whiteSpace: "normal",
+                          overflowWrap: "anywhere",
+                          padding: "11px 12px",
+                          minHeight: "44px",
+                          borderRadius: "6px",
+                          fontSize: "14px",
+                          lineHeight: 1.4
+                        }}
+                      >
+                        <span style={{ flex: 1, minWidth: 0 }}>{opt}</span>
+                        {selectedOption === opt && (
+                          <i
+                            className="bi bi-check-circle-fill text-success"
+                            style={{ flexShrink: 0 }}
+                          ></i>
+                        )}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown>
               </Form.Group>
             </Col>
-
-            {/* Academic Year / Batch (Editable Input with table datalist + Dropdown) */}
-            <Col xs={6} sm={4} md={2}>
-              <Form.Group>
-                <Form.Label className="small text-light opacity-75 mb-1 d-flex justify-content-between align-items-center" style={{ fontSize: '0.72rem' }}>
-                  <span><i className="bi bi-calendar3 me-1 text-warning"></i>Batch / Year</span>
-                  {selectedBatch && selectedBatch !== 'all' && (
-                    <span 
-                      role="button" 
-                      onClick={() => setSelectedBatch('all')} 
-                      className="text-danger cursor-pointer"
-                      style={{ fontSize: '0.68rem', cursor: 'pointer' }}
-                      title="Clear batch filter"
-                    >
-                      Clear
-                    </span>
-                  )}
+          
+            {/* Batch / Year */}
+            <Col xs={6} sm={6} md={4} lg={4} xl={2}>
+              <Form.Group style={{ minWidth: 0, width: "100%" }}>
+                <Form.Label className="filter-label">
+                  <i className="bi bi-calendar3 text-warning me-1"></i>
+                  Batch / Year
                 </Form.Label>
+          
                 <InputGroup size="sm">
                   <Form.Control
                     type="text"
-                    size="sm"
-                    className="bg-dark text-white border-secondary"
-                    placeholder={uniqueBatches.length > 0 ? "Type or select..." : "e.g. 2025-2030"}
-                    value={selectedBatch === 'all' ? '' : selectedBatch}
-                    onChange={(e) => setSelectedBatch(e.target.value)}
-                    style={{ fontSize: '0.8rem' }}
+                    placeholder="Select batch..."
+                    value={selectedBatch === "all" ? "" : selectedBatch}
+                    onChange={(e) => setSelectedBatch(e.target.value || "all")}
                     list="batch-filter-datalist"
+                    className="filter-input"
+                    style={{ minWidth: 0 }}
                   />
+          
                   <datalist id="batch-filter-datalist">
                     {uniqueBatches.map((b) => (
-                      <option key={b} value={b}>{b}</option>
+                      <option key={b} value={b} />
                     ))}
                   </datalist>
-
+          
                   <Dropdown align="end">
                     <Dropdown.Toggle
-                      variant="outline-secondary"
+                      variant={isLight ? "outline-secondary" : "outline-secondary"}
                       size="sm"
-                      className="border-secondary text-white px-2"
+                      className="border-secondary px-2"
                       id="batch-dropdown-toggle"
                       title="Select batch from table records"
                     />
-                    <Dropdown.Menu className="bg-dark border-secondary shadow dropdown-menu-dark" style={{ maxHeight: '240px', overflowY: 'auto' }}>
+          
+                    <Dropdown.Menu
+                      data-bs-theme={isLight ? "light" : "dark"}
+                      style={{
+                        maxHeight: "min(45vh, 280px)",
+                        overflowY: "auto",
+                        overflowX: "hidden",
+                        minWidth: "170px",
+                        maxWidth: "calc(100vw - 24px)",
+                        borderRadius: "10px",
+                        padding: "5px"
+                      }}
+                    >
                       <Dropdown.Item
-                        active={selectedBatch === 'all' || !selectedBatch}
-                        onClick={() => setSelectedBatch('all')}
-                        className="text-white small"
+                        active={selectedBatch === "all" || !selectedBatch}
+                        onClick={() => setSelectedBatch("all")}
+                        style={{ padding: "10px 12px" }}
                       >
                         All Batches
+                        {(selectedBatch === "all" || !selectedBatch) && (
+                          <i className="bi bi-check-circle-fill text-success ms-2"></i>
+                        )}
                       </Dropdown.Item>
-                      {uniqueBatches.length > 0 && <Dropdown.Divider className="border-secondary" />}
+          
+                      <Dropdown.Divider />
+          
                       {uniqueBatches.length === 0 ? (
-                        <Dropdown.Item disabled className="text-muted small fst-italic">
+                        <Dropdown.Item disabled className="text-muted small">
                           No batches found in table
                         </Dropdown.Item>
                       ) : (
@@ -649,9 +741,16 @@ const KTUInternshipList = () => {
                             key={b}
                             active={selectedBatch === b}
                             onClick={() => setSelectedBatch(b)}
-                            className="text-white small"
+                            style={{
+                              padding: "10px 12px",
+                              whiteSpace: "normal",
+                              overflowWrap: "anywhere"
+                            }}
                           >
-                            {b}
+                            <span>{b}</span>
+                            {selectedBatch === b && (
+                              <i className="bi bi-check-circle-fill text-success ms-2"></i>
+                            )}
                           </Dropdown.Item>
                         ))
                       )}
@@ -660,69 +759,329 @@ const KTUInternshipList = () => {
                 </InputGroup>
               </Form.Group>
             </Col>
-
+          
             {/* Semester */}
-            <Col xs={6} sm={4} md={2}>
-              <Form.Group>
-                <Form.Label className="small text-light opacity-75 mb-1" style={{ fontSize: '0.72rem' }}>
-                  <i className="bi bi-mortarboard me-1 text-info"></i>Semester
+            <Col xs={6} sm={6} md={4} lg={4} xl={2}>
+              <Form.Group style={{ minWidth: 0, width: "100%" }}>
+                <Form.Label className="filter-label">
+                  <i className="bi bi-mortarboard text-info me-1"></i>
+                  Semester
                 </Form.Label>
-                <Form.Select
-                  size="sm"
-                  className="bg-dark text-white border-secondary"
-                  value={selectedSemester}
-                  onChange={(e) => setSelectedSemester(e.target.value)}
-                  style={{ fontSize: '0.8rem' }}
-                >
-                  <option value="all">All Semesters</option>
-                  {uniqueSemesters.map((sem) => (
-                    <option key={sem} value={sem}>{sem}</option>
-                  ))}
-                </Form.Select>
+          
+                <Dropdown className="w-100">
+                  <Dropdown.Toggle
+                    size="sm"
+                    variant={isLight ? "light" : "dark"}
+                    className="filter-toggle w-100"
+                    style={{
+                      minWidth: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "6px"
+                    }}
+                  >
+                    <span style={{
+                      flex: 1,
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      textAlign: "center"
+                    }}>
+                      {selectedSemester === "all" ? "All Semesters" : selectedSemester}
+                    </span>
+                  </Dropdown.Toggle>
+          
+                  <Dropdown.Menu
+                    data-bs-theme={isLight ? "light" : "dark"}
+                    style={{
+                      width: "max(100%, 170px)",
+                      maxWidth: "calc(100vw - 24px)",
+                      maxHeight: "min(45vh, 300px)",
+                      overflowY: "auto",
+                      overflowX: "hidden",
+                      padding: "5px",
+                      borderRadius: "10px",
+                      boxSizing: "border-box"
+                    }}
+                  >
+                    <Dropdown.Item
+                      active={selectedSemester === "all"}
+                      onClick={() => setSelectedSemester("all")}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        padding: "11px 12px",
+                        borderRadius: "6px",
+                        fontWeight: 600
+                      }}
+                    >
+                      All Semesters
+                      {selectedSemester === "all" && (
+                        <i className="bi bi-check-circle-fill text-success"></i>
+                      )}
+                    </Dropdown.Item>
+          
+                    <Dropdown.Divider />
+          
+                    {uniqueSemesters.map((sem) => (
+                      <Dropdown.Item
+                        key={sem}
+                        active={selectedSemester === sem}
+                        onClick={() => setSelectedSemester(sem)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "8px",
+                          whiteSpace: "normal",
+                          padding: "11px 12px",
+                          minHeight: "44px",
+                          borderRadius: "6px",
+                          fontSize: "14px",
+                          lineHeight: 1.4
+                        }}
+                      >
+                        <span style={{ flex: 1, minWidth: 0 }}>{sem}</span>
+          
+                        {selectedSemester === sem && (
+                          <i
+                            className="bi bi-check-circle-fill text-success"
+                            style={{ flexShrink: 0 }}
+                          ></i>
+                        )}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown>
               </Form.Group>
             </Col>
-
+          
             {/* College */}
-            <Col xs={6} sm={6} md={3}>
-              <Form.Group>
-                <Form.Label className="small text-light opacity-75 mb-1" style={{ fontSize: '0.72rem' }}>
-                  <i className="bi bi-building me-1 text-success"></i>College
+            <Col xs={6} sm={6} md={4} lg={4} xl={3}>
+              <Form.Group style={{ minWidth: 0, width: "100%" }}>
+                <Form.Label className="filter-label">
+                  <i className="bi bi-building text-success me-1"></i>
+                  College
+                  <span className="ms-1 opacity-75">
+                    ({uniqueColleges.length})
+                  </span>
                 </Form.Label>
-                <Form.Select
-                  size="sm"
-                  className="bg-dark text-white border-secondary"
-                  value={selectedCollege}
-                  onChange={(e) => setSelectedCollege(e.target.value)}
-                  style={{ fontSize: '0.8rem' }}
-                >
-                  <option value="all">All Colleges ({uniqueColleges.length})</option>
-                  {uniqueColleges.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </Form.Select>
+          
+                <Dropdown className="w-100">
+                  <Dropdown.Toggle
+                    size="sm"
+                    variant={isLight ? "light" : "dark"}
+                    className="filter-toggle w-100"
+                    style={{
+                      minWidth: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                      overflow: "hidden"
+                    }}
+                  >
+                    <span style={{
+                      flex: 1,
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      textAlign: "center"
+                    }}>
+                      {selectedCollege === "all" ? "All Colleges" : selectedCollege}
+                    </span>
+                  </Dropdown.Toggle>
+          
+                  <Dropdown.Menu
+                    data-bs-theme={isLight ? "light" : "dark"}
+                    style={{
+                      width: "max(100%, min(300px, 85vw))",
+                      minWidth: 0,
+                      maxWidth: "calc(100vw - 24px)",
+                      maxHeight: "min(45vh, 300px)",
+                      overflowY: "auto",
+                      overflowX: "hidden",
+                      padding: "5px",
+                      borderRadius: "10px",
+                      boxSizing: "border-box"
+                    }}
+                  >
+                    <Dropdown.Item
+                      active={selectedCollege === "all"}
+                      onClick={() => setSelectedCollege("all")}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "8px",
+                        whiteSpace: "normal",
+                        padding: "11px 12px",
+                        borderRadius: "6px",
+                        fontSize: "14px",
+                        fontWeight: 600
+                      }}
+                    >
+                      <span>All Colleges ({uniqueColleges.length})</span>
+                      {selectedCollege === "all" && (
+                        <i className="bi bi-check-circle-fill text-success"></i>
+                      )}
+                    </Dropdown.Item>
+          
+                    <Dropdown.Divider />
+          
+                    {uniqueColleges.map((c) => (
+                      <Dropdown.Item
+                        key={c}
+                        active={selectedCollege === c}
+                        onClick={() => setSelectedCollege(c)}
+                        title={c}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "8px",
+                          whiteSpace: "normal",
+                          overflowWrap: "anywhere",
+                          padding: "11px 12px",
+                          minHeight: "44px",
+                          borderRadius: "6px",
+                          fontSize: "14px",
+                          lineHeight: 1.4,
+                          fontWeight: selectedCollege === c ? 600 : 500,
+                          boxSizing: "border-box"
+                        }}
+                      >
+                        <span style={{ flex: 1, minWidth: 0 }}>{c}</span>
+          
+                        {selectedCollege === c && (
+                          <i
+                            className="bi bi-check-circle-fill text-success"
+                            style={{ flexShrink: 0 }}
+                          ></i>
+                        )}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown>
               </Form.Group>
             </Col>
-
+          
             {/* Department */}
-            <Col xs={12} sm={6} md={3}>
-              <Form.Group>
-                <Form.Label className="small text-light opacity-75 mb-1" style={{ fontSize: '0.72rem' }}>
-                  <i className="bi bi-diagram-3 me-1 text-danger"></i>Department
+            <Col xs={6} sm={6} md={4} lg={4} xl={3}>
+              <Form.Group style={{ minWidth: 0, width: "100%" }}>
+                <Form.Label className="filter-label">
+                  <i className="bi bi-diagram-3 text-danger me-1"></i>
+                  Department
+                  <span className="ms-1 opacity-75">
+                    ({uniqueDepartments.length})
+                  </span>
                 </Form.Label>
-                <Form.Select
-                  size="sm"
-                  className="bg-dark text-white border-secondary"
-                  value={selectedDepartment}
-                  onChange={(e) => setSelectedDepartment(e.target.value)}
-                  style={{ fontSize: '0.8rem' }}
-                >
-                  <option value="all">All Departments ({uniqueDepartments.length})</option>
-                  {uniqueDepartments.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </Form.Select>
+          
+                <Dropdown className="w-100">
+                  <Dropdown.Toggle
+                    size="sm"
+                    variant={isLight ? "light" : "dark"}
+                    className="filter-toggle w-100"
+                    style={{
+                      minWidth: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                      overflow: "hidden"
+                    }}
+                  >
+                    <span style={{
+                      flex: 1,
+                      minWidth: 0,
+                      textAlign: "center",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap"
+                    }}>
+                      {selectedDepartment === "all"
+                        ? "All Departments"
+                        : selectedDepartment}
+                    </span>
+                  </Dropdown.Toggle>
+          
+                  <Dropdown.Menu
+                    data-bs-theme={isLight ? "light" : "dark"}
+                    style={{
+                      width: "max(100%, min(280px, 85vw))",
+                      minWidth: 0,
+                      maxWidth: "calc(100vw - 24px)",
+                      maxHeight: "min(45vh, 300px)",
+                      overflowY: "auto",
+                      overflowX: "hidden",
+                      padding: "5px",
+                      borderRadius: "10px",
+                      boxSizing: "border-box"
+                    }}
+                  >
+                    <Dropdown.Item
+                      active={selectedDepartment === "all"}
+                      onClick={() => setSelectedDepartment("all")}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "8px",
+                        padding: "11px 12px",
+                        borderRadius: "6px",
+                        fontSize: "14px",
+                        fontWeight: 600
+                      }}
+                    >
+                      <span>All Departments ({uniqueDepartments.length})</span>
+                      {selectedDepartment === "all" && (
+                        <i className="bi bi-check-circle-fill text-success"></i>
+                      )}
+                    </Dropdown.Item>
+          
+                    <Dropdown.Divider />
+          
+                    {uniqueDepartments.map((d) => (
+                      <Dropdown.Item
+                        key={d}
+                        active={selectedDepartment === d}
+                        onClick={() => setSelectedDepartment(d)}
+                        title={d}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "8px",
+                          whiteSpace: "normal",
+                          overflowWrap: "anywhere",
+                          padding: "11px 12px",
+                          minHeight: "44px",
+                          borderRadius: "6px",
+                          fontSize: "14px",
+                          lineHeight: 1.4,
+                          fontWeight: selectedDepartment === d ? 600 : 500,
+                          boxSizing: "border-box"
+                        }}
+                      >
+                        <span style={{ flex: 1, minWidth: 0 }}>{d}</span>
+          
+                        {selectedDepartment === d && (
+                          <i
+                            className="bi bi-check-circle-fill text-success"
+                            style={{ flexShrink: 0 }}
+                          ></i>
+                        )}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown>
               </Form.Group>
             </Col>
+          
           </Row>
 
           {/* Active Filter Badges */}

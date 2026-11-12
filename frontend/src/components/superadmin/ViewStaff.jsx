@@ -18,6 +18,7 @@ import api from '../../api';
 import StaffRegistrationForm from '../admin/StaffRegistraionForm';
 import StaffRegistration from '../StaffRegistration';
 import { SkeletonTable } from '../admin/SkeletonLoader';
+import { useTheme } from '../../context/ThemeContext';
 
 const ViewStaff = () => {
   const [staffList, setStaffList] = useState([]);
@@ -48,6 +49,8 @@ const ViewStaff = () => {
   const storedUser = localStorage.getItem('userData');
 const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
 
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   
 
   useEffect(() => {
@@ -332,8 +335,9 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
   )}
 
   {/* Filters and Search */}
-  <Row className="mb-3 g-1">
-    <Col xs={12} lg={6} className="mb-2">
+  <Card className="bg-dark text-white border-secondary mb-2 p-2">
+  <Row className="mb-2 mt-2 g-1">
+    <Col xs={12} md={7} lg={2} className="mb-1">
       <InputGroup size="sm">
         <InputGroup.Text className="bg-dark text-white border-secondary">
           <i className="bi bi-search"></i>
@@ -343,58 +347,157 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
           placeholder="Search staff..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="bg-dark text-white border-secondary"
+          className="bg-dark text-white border-secondary" 
         />
       </InputGroup>
     </Col>
     
-    <Col xs={6} className="mb-2">
+    {/* <Col xs={12} md={5} lg={3} className="mb-1">
       <Form.Select
         size="sm"
         value={filterDepartment}
         onChange={(e) => setFilterDepartment(e.target.value)}
-        className="bg-dark text-white border-secondary small"
+        className="bg-dark text-white border-secondary small w-100"
+       
       >
         <option value="">All Departments</option>
         {departments.map((dept, i) => (
           <option key={i} value={dept}>{dept}</option>
         ))}
       </Form.Select>
-    </Col>
+    </Col> */}
+    <Col xs={12} md={5} lg={3} className="mb-1">
+  <Dropdown className="w-100">
+    <Dropdown.Toggle
+      variant={isLight ? "light" : "dark"}
+      size="sm"
+      className="w-100 text-start border-secondary d-flex align-items-center justify-content-between "
+    >
+      <span className="text-truncate">
+        {filterDepartment || "All Departments"}
+      </span>
+    </Dropdown.Toggle>
 
-    <Col xs={6} className="mb-2">
-      <Form.Select
-        size="sm"
-        value={filterStatus}
-        onChange={(e) => setFilterStatus(e.target.value)}
-        className="bg-dark text-white border-secondary small"
+    <Dropdown.Menu
+      className="w-100 bg-secondary border-secondary"
+      data-bs-theme={isLight ? "light" : "dark"}
+      style={{
+        maxHeight: "200px",
+        overflowY: "auto",
+        
+      }}
+    >
+      <Dropdown.Item
+        active={filterDepartment === ""}
+        onClick={() => setFilterDepartment("")}
+        className="text-white"
       >
-        <option value="">All Status</option>
-        {statusOptions.map((status, i) => (
-          <option key={i} value={status}>
-            {status.charAt(0).toUpperCase() + status.slice(1)}
-          </option>
-        ))}
-      </Form.Select>
-    </Col>
+        All Departments
+      </Dropdown.Item>
 
-    <Col xs={6} className="mb-2">
-      <Form.Select
-        size="sm"
-        value={filterRole}
-        onChange={(e) => setFilterRole(e.target.value)}
-        className="bg-dark text-white border-secondary small"
-      >
-        <option value="">All Roles</option>
-        {roleOptions.map((role, i) => (
-          <option key={i} value={role}>
-            {role.charAt(0).toUpperCase() + role.slice(1)}
-          </option>
-        ))}
-      </Form.Select>
-    </Col>
+      {departments.map((dept, i) => (
+        <Dropdown.Item
+          key={i}
+          active={filterDepartment === dept}
+          onClick={() => setFilterDepartment(dept)}
+          className="text-white text-wrap"
+        >
+          {dept}
+        </Dropdown.Item>
+      ))}
+    </Dropdown.Menu>
+  </Dropdown>
+</Col>
 
-    <Col xs={6} lg={3} className="mb-2">
+    <Col xs={12} md={5} lg={3} className="mb-1">
+      <Dropdown className="w-100">
+        <Dropdown.Toggle
+          variant={isLight ? "light" : "dark"}
+          size="sm"
+          className="w-100 text-start border-secondary d-flex align-items-center justify-content-between "
+        >
+          <span className="text-truncate">
+            {filterStatus || "All Status"}
+          </span>
+        </Dropdown.Toggle>
+
+        <Dropdown.Menu
+          className="w-100 bg-secondary border-secondary"
+          data-bs-theme={isLight ? "light" : "dark"}
+          style={{
+            maxHeight: "200px",
+            overflowY: "auto",
+            
+          }}
+        >
+          <Dropdown.Item
+            active={filterStatus === ""}
+            onClick={() => setFilterStatus("")}
+            className="text-white"
+          >
+            All Status
+          </Dropdown.Item>
+
+          {statusOptions.map((status, i) => (
+            <Dropdown.Item
+              key={i}
+              active={filterStatus === status}
+              onClick={() => setFilterStatus(status)}
+              className="text-white text-wrap"
+            >
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown>
+    </Col>
+        
+
+    <Col xs={12} md={5} lg={2} className="mb-1">
+      <Dropdown className="w-100">
+        <Dropdown.Toggle
+          variant={isLight ? "light" : "dark"}
+          size="sm"
+          className="w-100 text-start border-secondary d-flex align-items-center justify-content-between "
+        >
+          <span className="text-truncate">
+            {filterRole || "All Roles"}
+          </span>
+        </Dropdown.Toggle>
+
+        <Dropdown.Menu
+          className="w-100 bg-secondary border-secondary"
+          data-bs-theme={isLight ? "light" : "dark"}
+          style={{
+            maxHeight: "200px",
+            overflowY: "auto",
+            
+          }}
+        >
+          <Dropdown.Item
+            active={filterRole === ""}
+            onClick={() => setFilterRole("")}
+            className="text-white"
+          >
+            All Roles
+          </Dropdown.Item>
+
+          {roleOptions.map((role, i) => (
+            <Dropdown.Item
+              key={i}
+              active={filterRole === role}
+              onClick={() => setFilterRole(role)}
+              className="text-white text-wrap"
+            >
+              {role.charAt(0).toUpperCase() + role.slice(1)}
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown>
+    </Col>
+        
+       
+    <Col xs={6} md={2} lg={2} className="mb-1">
       <div className="d-flex gap-1 h-100">
         <Button
           variant="outline-light"
@@ -423,6 +526,7 @@ const currentUserRole = storedUser ? JSON.parse(storedUser) : { role: 'admin' };
       </div>
     </Col>
   </Row>
+  </Card>
 
   {/* Staff Table - Mobile Cards View */}
   <Row>

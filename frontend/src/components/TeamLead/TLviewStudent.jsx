@@ -1460,7 +1460,7 @@ const Adminstudent = () => {
           </Col>
 
           {/* Payment Status */}
-          <Col xs={6} md={6} lg={3}>
+          {/* <Col xs={6} md={6} lg={3}>
             <div className="p-2 p-md-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10 h-100">
               <small className="text-light opacity-75 d-block mb-1">
                 Payment Status
@@ -1478,7 +1478,30 @@ const Adminstudent = () => {
                 {student.paymentStatus || 'Pending'}
               </Badge>
             </div>
-          </Col>
+          </Col> */}
+          {/* Payment Status */}
+<Col xs={6} md={6} lg={3}>
+  <div className="p-2 p-md-3 rounded border border-secondary border-opacity-50 bg-secondary bg-opacity-10 h-100">
+    <small className="text-light opacity-75 d-block mb-1">
+      Payment Status
+    </small>
+
+    <Badge
+      bg={
+        student.isDelivered ||
+        student.paymentStatus === 'completed' ||
+        student.paymentStatus === 'paid'
+          ? 'success'
+          : student.paymentStatus === 'pending'
+            ? 'warning'
+            : 'secondary'
+      }
+      className="text-uppercase"
+    >
+      {student.isDelivered ? 'Completed' : (student.paymentStatus || 'Pending')}
+    </Badge>
+  </div>
+</Col>
 
           {/* Progress Overview */}
           <Col xs={6} md={6} lg={3}>
@@ -1576,9 +1599,12 @@ const Adminstudent = () => {
                  const totalPaid = Number(student.paymentInfo?.totalPaid || 0);
                  const totalDiscount = Number(student.paymentInfo?.totalDiscount || 0);
              
-                 const paymentPercentage = fees > 0
-                   ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100))
-                   : 0;
+                //  const paymentPercentage = fees > 0
+                //    ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100))
+                //    : 0;
+                const paymentPercentage = student.isDelivered
+                 ? 100: fees > 0
+                ? Math.min(100, Math.round(((totalPaid + totalDiscount) / fees) * 100)): 0;
              
                  return (
                    <>
