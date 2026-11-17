@@ -530,50 +530,75 @@ const KTUInternshipList = () => {
       <Card className="bg-dark text-white mb-3 border-secondary border-opacity-50 shadow-sm">
         <Card.Body className="p-3">
           {/* Row 1: Search & Quick Reset */}
-          <Row className="g-2 mb-2 align-items-center">
-            <Col xs={12} md={6}>
-              <InputGroup size="sm">
-                <InputGroup.Text className="bg-dark text-light border-secondary">
-                  <i className="bi bi-search"></i>
-                </InputGroup.Text>
-                <Form.Control
-                  type="text"
-                  placeholder="Search name, college, dept, phone, reg no, form id..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="bg-dark text-white border-secondary"
-                  style={{fontSize: '0.85rem'}}
-                />
-                {searchTerm && (
-                  <Button variant="outline-secondary" size="sm" className="border-secondary text-light" onClick={() => setSearchTerm('')}>
-                    <i className="bi bi-x"></i>
-                  </Button>
-                )}
-              </InputGroup>
-            </Col>
-            <Col xs={12} md={6} className="d-flex justify-content-md-end align-items-center gap-2">
-              <span className="small text-light opacity-75">
-                Showing <strong className="text-white">{filteredStudents.length}</strong> of {students.length} students
-              </span>
-              {hasActiveFilters && (
-                <Button 
-                  variant="outline-danger" 
-                  size="sm" 
-                  onClick={handleResetFilters}
-                  className="py-0 px-2 d-flex align-items-center gap-1"
-                  style={{ fontSize: '0.75rem' }}
-                >
-                  <i className="bi bi-arrow-counterclockwise"></i> Reset Filters
-                </Button>
-              )}
-            </Col>
-          </Row>
+    
+<Row className="g-2 mb-2 align-items-center">
+
+  {/* Search */}
+  <Col xs={8} md={6}>
+   
+  </Col>
+
+  {/* Student Count & Reset */}
+  <Col xs={4} md={6}
+    className="d-flex justify-content-end align-items-center gap-2">
+
+    <span className="small text-light opacity-75 text-nowrap"
+      style={{ fontSize: '11px' }}>
+      Showing <strong className="text-white">
+        {filteredStudents.length}
+      </strong> of {students.length}
+    </span>
+
+    {hasActiveFilters && (
+      <Button
+        variant="outline-danger"
+        size="sm"
+        onClick={handleResetFilters}
+        className="py-0 px-2 d-flex align-items-center gap-1"
+        style={{ fontSize: '0.75rem' }}
+      >
+        <i className="bi bi-arrow-counterclockwise"></i>
+        <span className="d-none d-md-inline">Reset Filters</span>
+      </Button>
+    )}
+  </Col>
+
+</Row>
+
 
           {/* Row 2: Comprehensive Dropdown Filters */}
           <Row className="g-3 align-items-end">
+            <Col xs={12} sm={6} md={4} lg={4} xl={2}>
+            <div>  <InputGroup size="sm">
+      <InputGroup.Text className="bg-dark text-light border-secondary">
+        <i className="bi bi-search"></i>
+      </InputGroup.Text>
+
+      <Form.Control
+        type="text"
+        placeholder="Search name, college, dept, phone, reg no, form id..."
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        className="bg-dark text-white border-secondary"
+        style={{ fontSize: '0.85rem', minWidth: 0 }}
+      />
+
+      {searchTerm && (
+        <Button
+          variant="outline-secondary"
+          size="sm"
+          className="border-secondary text-light"
+          onClick={() => setSearchTerm('')}
+        >
+          <i className="bi bi-x"></i>
+        </Button>
+      )}
+    </InputGroup></div>
+            </Col>
+           
           
             {/* Option */}
-            <Col xs={6} sm={6} md={4} lg={4} xl={2}>
+            <Col xs={12} sm={6} md={4} lg={4} xl={2}>
               <Form.Group style={{ minWidth: 0, width: "100%" }}>
                 <Form.Label className="filter-label">
                   <i className="bi bi-tag text-primary me-1"></i>
@@ -673,7 +698,7 @@ const KTUInternshipList = () => {
             </Col>
           
             {/* Batch / Year */}
-            <Col xs={6} sm={6} md={4} lg={4} xl={2}>
+            <Col xs={12} sm={6} md={4} lg={4} xl={2}>
               <Form.Group style={{ minWidth: 0, width: "100%" }}>
                 <Form.Label className="filter-label">
                   <i className="bi bi-calendar3 text-warning me-1"></i>
@@ -761,7 +786,7 @@ const KTUInternshipList = () => {
             </Col>
           
             {/* Semester */}
-            <Col xs={6} sm={6} md={4} lg={4} xl={2}>
+            <Col xs={12} sm={6} md={4} lg={4} xl={2}>
               <Form.Group style={{ minWidth: 0, width: "100%" }}>
                 <Form.Label className="filter-label">
                   <i className="bi bi-mortarboard text-info me-1"></i>
@@ -860,7 +885,7 @@ const KTUInternshipList = () => {
             </Col>
           
             {/* College */}
-            <Col xs={6} sm={6} md={4} lg={4} xl={3}>
+            <Col xs={12} sm={6} md={4} lg={4} xl={2}>
               <Form.Group style={{ minWidth: 0, width: "100%" }}>
                 <Form.Label className="filter-label">
                   <i className="bi bi-building text-success me-1"></i>
@@ -971,7 +996,7 @@ const KTUInternshipList = () => {
             </Col>
           
             {/* Department */}
-            <Col xs={6} sm={6} md={4} lg={4} xl={3}>
+            <Col xs={12} sm={6} md={4} lg={4} xl={2}>
               <Form.Group style={{ minWidth: 0, width: "100%" }}>
                 <Form.Label className="filter-label">
                   <i className="bi bi-diagram-3 text-danger me-1"></i>

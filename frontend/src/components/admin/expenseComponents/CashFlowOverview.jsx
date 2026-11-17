@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Row, Col, Card, Table, Form, InputGroup, Button, Badge, Spinner } from "react-bootstrap";
+import { Row, Col, Card, Table, Form, InputGroup, Button, Badge, Spinner, Dropdown } from "react-bootstrap";
 import PaginationBar from "../../common/PaginationBar";
 import { formatINR } from "./expenseUtils";
 import TransferModal from "../TransferModal";
@@ -44,7 +44,9 @@ const CashFlowOverview = ({
 
   return (
     <>
-    <style>{`
+   
+   
+<style>{`
   /* 320px */
   @media (max-width: 320px) {
     .company-breakdown-inner,
@@ -83,7 +85,7 @@ const CashFlowOverview = ({
     }
   }
 
-  /* 1024px */
+  /* 1024px - Company & Liquid Breakdown */
   @media (min-width: 992px) and (max-width: 1199px) {
     .company-breakdown,
     .liquid-breakdown {
@@ -105,7 +107,209 @@ const CashFlowOverview = ({
       flex-wrap: wrap;
     }
   }
+
+  /* Desktop - Company Breakdown */
+  @media (min-width: 1200px) {
+    .company-breakdown-inner {
+      flex-direction: column;
+      align-items: flex-start !important;
+    }
+
+    .company-net-label {
+      margin-top: 2px;
+    }
+  }
+
+  /* ==================================
+     CASHFLOW FILTER TOOLBAR
+     ================================== */
+
+ /* Desktop - All Six Sections in One Line */
+  @media (min-width: 992px) {
+    .cashflow-toolbar-grid {
+      display: grid !important;
+      grid-template-columns:
+        minmax(0, 1.5fr)
+        minmax(0, 1fr)
+        minmax(0, 1fr)
+        minmax(0, 1fr)
+        minmax(0, 1.7fr)
+        minmax(0, 1.1fr);
+      gap: 6px;
+      align-items: end;
+      width: 100%;
+    }
+
+    .cashflow-toolbar-grid > div {
+      min-width: 0 !important;
+      grid-column: auto !important;
+    }
+
+    .toolbar-search .form-control {
+      min-width: 0;
+      font-size: 11px !important;
+      padding-left: 5px;
+    }
+
+    .cashflow-toolbar-grid .dropdown-toggle {
+      min-width: 0;
+      padding-left: 5px !important;
+      padding-right: 5px !important;
+      font-size: 11px !important;
+    }
+
+    .toolbar-date .d-flex {
+      gap: 3px !important;
+    }
+
+    .toolbar-date .btn {
+      min-width: 0;
+      padding: 0 3px !important;
+      font-size: 11px !important;
+      white-space: nowrap;
+    }
+
+    .toolbar-actions .d-flex {
+      gap: 4px !important;
+    }
+
+    .toolbar-actions .btn {
+      min-width: 0;
+      padding: 0 5px !important;
+      font-size: 11px !important;
+      white-space: nowrap;
+    }
+  }
+
+ 
+/* ==================================
+   TABLET - OPTION 2 LAYOUT
+   ================================== */
+@media (min-width: 576px) and (max-width: 991px) {
+
+  .cashflow-toolbar-grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: center;
+    width: 100%;
+  }
+
+  .cashflow-toolbar-grid > div {
+    min-width: 0 !important;
+  }
+
+  /* Search - Full Width */
+  .toolbar-search {
+    grid-column: 1 / -1 !important;
+    width: 100%;
+  }
+
+  /* Three Dropdowns - One Row */
+  .toolbar-flow,
+  .toolbar-company,
+  .toolbar-mode {
+    grid-column: span 2 !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .cashflow-toolbar-grid .dropdown-toggle {
+    width: 100%;
+    height: 38px !important;
+    min-width: 0 !important;
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+  }
+
+  /* Date Presets - Four Equal Buttons */
+  .toolbar-date {
+    grid-column: 1 / -1 !important;
+    width: 100%;
+  }
+
+  .toolbar-date .d-flex {
+    display: flex !important;
+    gap: 6px !important;
+    width: 100%;
+  }
+
+  .toolbar-date .btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 6px 3px !important;
+    height: 38px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+
+  /* Refresh & Reset - Left Aligned */
+  .toolbar-actions {
+    grid-column: 1 / -1 !important;
+    width: 100%;
+  }
+
+  .toolbar-actions .d-flex {
+    display: flex !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+
+  .toolbar-actions .btn.flex-grow-1 {
+    flex: 0 0 90px !important;
+    width: 90px !important;
+    min-width: 90px !important;
+    max-width: 90px !important;
+    height: 38px !important;
+    padding: 4px 6px !important;
+    font-size: 11px !important;
+  }
+}
+
+  /* Mobile - Dropdowns One by One */
+@media (max-width: 575px) {
+  .cashflow-toolbar-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .cashflow-toolbar-grid > div {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .toolbar-search,
+  .toolbar-flow,
+  .toolbar-company,
+  .toolbar-mode,
+  .toolbar-date,
+  .toolbar-actions {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+
+  .toolbar-actions .d-flex {
+    justify-content: center !important;
+  }
+}
+  /* Tablet - Reduce Refresh Button Size */
+@media (min-width: 576px) and (max-width: 991px) {
+  .toolbar-actions .btn.flex-grow-1 {
+    flex: 0 0 90px !important;
+    width: 90px !important;
+    min-width: 90px !important;
+    max-width: 90px !important;
+    padding: 3px 6px !important;
+    font-size: 11px !important;
+    height: 30px !important;
+  }
+}
+    
+
 `}</style>
+
       {/* 1. Sleek 4-Card Financial Metric Strip (Top Row) */}
       <Row className="g-2 g-md-3 mb-3">
         {/* Total Income */}
@@ -258,11 +462,8 @@ const CashFlowOverview = ({
         <Card.Body className="py-2.5 px-3">
           <Row className="g-2 align-items-center">
             {/* Company Breakdown */}
-            {/* <Col xs={12} lg={4} className="border-end-lg border-secondary pe-lg-3"> */}
             <Col xs={12} lg={4} className="border-end-lg border-secondary pe-lg-3 company-breakdown">
-              {/* <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap"> */}
               <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap company-breakdown-inner">
-                {/* <div className="d-flex align-items-center gap-2"> */}
                 <div className="d-flex align-items-center gap-2 company-badges">
                   <Badge bg="success" className="p-1 px-2 fw-semibold" style={{ fontSize: "0.72rem", whiteSpace: "nowrap" }}>
                     TryCode: {cashflowLoading ? "..." : formatINR(cashflowSummary.byCompany?.trycode?.net || 0)}
@@ -321,205 +522,383 @@ const CashFlowOverview = ({
         </Card.Body>
       </Card>
 
-      {/* 3. Compact & Streamlined Filter & Search Toolbar ("filter and serch option korch cherthakit") */}
+    
+{/* 3. Compact Cashflow Filter & Search Toolbar */}
+
+<div className="hub-filter-toolbar p-2 p-md-3 mb-3 shadow-sm rounded-3">
+
+  <div className="cashflow-toolbar-grid">
+
+    {/* Search */}
+    <div className="toolbar-search">
+      <InputGroup size="sm" style={{ height: "38px" }}>
+        <InputGroup.Text className="px-2">
+          <i className="bi bi-search"></i>
+        </InputGroup.Text>
+
+        <Form.Control
+          type="text"
+          placeholder="Search statement, member, category..."
+          value={cashflowSearch}
+          onChange={(e) => {
+            setCashflowSearch(e.target.value);
+            setCashflowPage(1);
+          }}
+          style={{ fontSize: "0.82rem", height: "38px" }}
+        />
+
+        {cashflowSearch && (
+          <Button
+            variant="outline-secondary"
+            size="sm"
+            onClick={() => {
+              setCashflowSearch("");
+              setCashflowPage(1);
+            }}
+          >
+            <i className="bi bi-x-lg"></i>
+          </Button>
+        )}
+      </InputGroup>
+    </div>
+
+    {/* Flow Type Dropdown */}
+    <div className="toolbar-flow">
+      <Form.Group>
+       
+        <Dropdown className="w-100">
+          <Dropdown.Toggle
+            size="sm"
+            className="w-100 d-flex justify-content-between align-items-center"
+            style={{
+              height: "38px",
+              background: isLight ? "#f8f9fa" : "#292f36",
+              color: isLight ? "#212529" : "#fff",
+              border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+              borderRadius: "8px",
+              fontSize: "12px"
+            }}
+          >
+            <span className="text-truncate">
+              <i className="bi bi-funnel text-info me-2"></i>
+              {{
+                all: "Flow: All",
+                income: "Income Only",
+                expense: "Expenses Only",
+                transfer: "Transfers Only",
+                refund: "Refunds Only"
+              }[cashflowType] || "Flow: All"}
+            </span>
+          </Dropdown.Toggle>
+
+          <Dropdown.Menu
+            className="w-100 shadow"
+            style={{
+              maxHeight: "250px",
+              overflowY: "auto",
+              background: isLight ? "#fff" : "#292f36",
+              border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+              borderRadius: "9px"
+            }}
+          >
+            {[
+              { value: "all", label: "Flow: All" },
+              { value: "income", label: "Income Only (+)" },
+              { value: "expense", label: "Expenses Only (-)" },
+              { value: "transfer", label: "Transfers Only (⇄)" },
+              { value: "refund", label: "Refunds Only (↩)" }
+            ].map(item => (
+              <Dropdown.Item
+                key={item.value}
+                onClick={() => {
+                  setCashflowType(item.value);
+                  setCashflowPage(1);
+                }}
+                className="d-flex justify-content-between align-items-center"
+                style={{
+                  fontSize: "12px",
+                  color: isLight ? "#212529" : "#fff",
+                  background:
+                    cashflowType === item.value
+                      ? isLight ? "#e7f1ff" : "#354454"
+                      : "transparent"
+                }}
+              >
+                <span>{item.label}</span>
+                {cashflowType === item.value && (
+                  <i className="bi bi-check2 text-info"></i>
+                )}
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown>
+      </Form.Group>
+    </div>
+
+    {/* Company Dropdown */}
+    <div className="toolbar-company">
+      <Form.Group>
+       
+
+        <Dropdown className="w-100">
+          <Dropdown.Toggle
+            size="sm"
+            className="w-100 d-flex justify-content-between align-items-center"
+            style={{
+              height: "38px",
+              background: isLight ? "#f8f9fa" : "#292f36",
+              color: isLight ? "#212529" : "#fff",
+              border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+              borderRadius: "8px",
+              fontSize: "12px"
+            }}
+          >
+            <span className="text-truncate">
+              <i className="bi bi-buildings text-primary me-2"></i>
+              {{
+                all: "Company: All",
+                trycode: "TryCode",
+                nexus: "Nexus"
+              }[cashflowCompany] || "Company: All"}
+            </span>
+          </Dropdown.Toggle>
+
+          <Dropdown.Menu
+            className="w-100 shadow"
+            style={{
+              background: isLight ? "#fff" : "#292f36",
+              border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+              borderRadius: "9px"
+            }}
+          >
+            {[
+              { value: "all", label: "Company: All" },
+              { value: "trycode", label: "TryCode" },
+              { value: "nexus", label: "Nexus" }
+            ].map(item => (
+              <Dropdown.Item
+                key={item.value}
+                onClick={() => {
+                  setCashflowCompany(item.value);
+                  setCashflowPage(1);
+                }}
+                className="d-flex justify-content-between align-items-center"
+                style={{
+                  fontSize: "12px",
+                  color: isLight ? "#212529" : "#fff",
+                  background:
+                    cashflowCompany === item.value
+                      ? isLight ? "#e7f1ff" : "#354454"
+                      : "transparent"
+                }}
+              >
+                <span>{item.label}</span>
+                {cashflowCompany === item.value && (
+                  <i className="bi bi-check2 text-info"></i>
+                )}
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown>
+      </Form.Group>
+    </div>
+
+    {/* Payment Mode Dropdown */}
+    <div className="toolbar-mode">
+      <Form.Group>
+        
+        <Dropdown className="w-100">
+          <Dropdown.Toggle
+            size="sm"
+            className="w-100 d-flex justify-content-between align-items-center"
+            style={{
+              height: "38px",
+              background: isLight ? "#f8f9fa" : "#292f36",
+              color: isLight ? "#212529" : "#fff",
+              border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+              borderRadius: "8px",
+              fontSize: "12px"
+            }}
+          >
+            <span className="text-truncate">
+              <i className="bi bi-credit-card text-warning me-2"></i>
+              {{
+                all: "Mode: All",
+                cash: "Cash Only",
+                gpay: "GPay",
+                nsib: "NSIB Bank",
+                tsib: "TSIB Bank",
+                other: "Other Account"
+              }[cashflowPaymentFilter || "all"] || "Mode: All"}
+            </span>
+          </Dropdown.Toggle>
+
+          <Dropdown.Menu
+            className="w-100 shadow"
+            style={{
+              background: isLight ? "#fff" : "#292f36",
+              border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+              borderRadius: "9px"
+            }}
+          >
+            {[
+              { value: "all", label: "Mode: All" },
+              { value: "cash", label: "Cash Only" },
+              { value: "gpay", label: "GPay (All)" },
+              { value: "nsib", label: "NSIB Bank" },
+              { value: "tsib", label: "TSIB Bank" },
+              { value: "other", label: "Other Account" }
+            ].map(item => (
+              <Dropdown.Item
+                key={item.value}
+                onClick={() => {
+                  setCashflowPaymentFilter(item.value);
+                  setCashflowPage(1);
+                }}
+                className="d-flex justify-content-between align-items-center"
+                style={{
+                  fontSize: "12px",
+                  color: isLight ? "#212529" : "#fff",
+                  background:
+                    (cashflowPaymentFilter || "all") === item.value
+                      ? isLight ? "#e7f1ff" : "#354454"
+                      : "transparent"
+                }}
+              >
+                <span>{item.label}</span>
+                {(cashflowPaymentFilter || "all") === item.value && (
+                  <i className="bi bi-check2 text-info"></i>
+                )}
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown>
+      </Form.Group>
+    </div>
+
+    {/* Date Presets - Buttons (NOT Dropdown) */}
+    <div className="toolbar-date">
+     
+
+      <div className="d-flex align-items-center gap-1 w-100">
+        {[
+          { key: "all", label: "All" },
+          { key: "today", label: "Today" },
+          { key: "week", label: "Week" },
+          { key: "month", label: "Month" }
+        ].map(p => (
+          <Button
+            key={p.key}
+            size="sm"
+            variant={
+              cashflowPreset === p.key
+                ? "primary"
+                : "outline-secondary"
+            }
+            onClick={() => applyCashflowPreset(p.key)}
+            className="flex-fill px-1 text-nowrap fw-medium"
+            style={{
+              fontSize: "0.72rem",
+              height: "38px",
+              borderRadius: "7px"
+            }}
+          >
+            {p.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+
+    {/* Refresh & Reset */}
+    <div className="toolbar-actions">
       
-       <div className="hub-filter-toolbar p-2 p-md-3 mb-3 shadow-sm rounded-3">
-         {/* Search Row */}
-         <Row className="g-2 align-items-center mb-2">
-           <Col xs={12}>
-             <InputGroup size="sm">
-               <InputGroup.Text className="px-2">
-                 <i className="bi bi-search"></i>
-               </InputGroup.Text>
-       
-               <Form.Control
-                 type="text"
-                 placeholder="Search statement, member, category..."
-                 value={cashflowSearch}
-                 onChange={(e) => {
-                   setCashflowSearch(e.target.value);
-                   setCashflowPage(1);
-                 }}
-                 style={{ fontSize: "0.85rem" }}
-               />
-       
-               {cashflowSearch && (
-                 <Button
-                   variant="outline-secondary"
-                   size="sm"
-                   onClick={() => setCashflowSearch("")}
-                 >
-                   <i className="bi bi-x-lg"></i>
-                 </Button>
-               )}
-             </InputGroup>
-           </Col>
-         </Row>
-       
-         {/* Filter Row */}
-         <Row className="g-2 align-items-center">
-           {/* Flow Type */}
-           <Col xs={6} md={4} lg={2}>
-             <Form.Select
-               size="sm"
-               value={cashflowType}
-               onChange={(e) => {
-                 setCashflowType(e.target.value);
-                 setCashflowPage(1);
-               }}
-               style={{ fontSize: "0.82rem" }}
-             >
-               <option value="all">Flow: All</option>
-               <option value="income">Income Only (+)</option>
-               <option value="expense">Expenses Only (-)</option>
-               <option value="transfer">Transfers Only (⇄)</option>
-               <option value="refund">Refunds Only (↩)</option>
-             </Form.Select>
-           </Col>
-       
-           {/* Company */}
-           <Col xs={6} md={4} lg={2}>
-             <Form.Select
-               size="sm"
-               value={cashflowCompany}
-               onChange={(e) => {
-                 setCashflowCompany(e.target.value);
-                 setCashflowPage(1);
-               }}
-               style={{ fontSize: "0.82rem" }}
-             >
-               <option value="all">Company: All</option>
-               <option value="trycode">TryCode</option>
-               <option value="nexus">Nexus</option>
-             </Form.Select>
-           </Col>
-       
-           {/* Payment Account */}
-           <Col xs={12} md={4} lg={2}>
-             <Form.Select
-               size="sm"
-               value={cashflowPaymentFilter || "all"}
-               onChange={(e) => {
-                 setCashflowPaymentFilter(e.target.value);
-                 setCashflowPage(1);
-               }}
-               style={{ fontSize: "0.82rem" }}
-             >
-               <option value="all">Mode: All</option>
-               <option value="cash">Cash Only</option>
-               <option value="gpay">GPay (All)</option>
-               <option value="nsib">NSIB Bank</option>
-               <option value="tsib">TSIB Bank</option>
-               <option value="other">Other Account</option>
-             </Form.Select>
-           </Col>
-       
-           {/* Date Presets */}
-           <Col xs={12} lg={4}>
-             <div className="d-flex align-items-center gap-1 w-100">
-               {[
-                 { key: "all", label: "All" },
-                 { key: "today", label: "Today" },
-                 { key: "week", label: "Week" },
-                 { key: "month", label: "Month" },
-               ].map((p) => (
-                 <Button
-                   key={p.key}
-                   size="sm"
-                   variant={
-                     cashflowPreset === p.key
-                       ? "primary"
-                       : "outline-secondary"
-                   }
-                   onClick={() => applyCashflowPreset(p.key)}
-                   className="flex-fill px-1 text-nowrap fw-medium"
-                   style={{
-                     fontSize: "0.75rem",
-                     height: "32px",
-                     borderRadius: "6px",
-                   }}
-                 >
-                   {p.label}
-                 </Button>
-               ))}
-             </div>
-           </Col>
-       
-           {/* Refresh & Reset */}
-           <Col xs={12} lg={2}>
-             <div className="d-flex justify-content-end gap-2">
-               <Button
-                 variant={isLight ? "outline-primary" : "outline-info"}
-                 size="sm"
-                 onClick={() => {
-                   if (onRefreshCashflow) onRefreshCashflow();
-                 }}
-                 disabled={cashflowLoading}
-                 title="Refresh live data"
-                 className="d-flex align-items-center justify-content-center gap-1 flex-grow-1"
-                 style={{ height: "32px", borderRadius: "6px" }}
-               >
-                 <i className={`bi bi-arrow-repeat ${cashflowLoading ? "spin" : ""}`}></i>
-                 <span>Refresh</span>
-               </Button>
-       
-               <Button
-                 variant="outline-secondary"
-                 size="sm"
-                 onClick={() => {
-                   resetCashflowFilters();
-                   if (onRefreshCashflow) onRefreshCashflow();
-                 }}
-                 title="Reset Filters & Reload"
-                 style={{ height: "32px", borderRadius: "6px" }}
-               >
-                 <i className="bi bi-arrow-counterclockwise"></i>
-               </Button>
-             </div>
-           </Col>
-         </Row>
-       
-         {/* Custom Date Range */}
-         {(cashflowStartDate ||
-           cashflowEndDate ||
-           cashflowPreset === "custom") && (
-           <Row className="g-2 align-items-center mt-2 pt-2 border-top border-secondary">
-             <Col xs={6} sm={4} md={3}>
-               <InputGroup size="sm">
-                 <InputGroup.Text className="px-2">
-                   From
-                 </InputGroup.Text>
-                 <Form.Control
-                   type="date"
-                   value={cashflowStartDate}
-                   onChange={(e) => {
-                     setCashflowStartDate(e.target.value);
-                     setCashflowPage(1);
-                   }}
-                   style={{ fontSize: "0.78rem" }}
-                 />
-               </InputGroup>
-             </Col>
-       
-             <Col xs={6} sm={4} md={3}>
-               <InputGroup size="sm">
-                 <InputGroup.Text className="px-2">
-                   To
-                 </InputGroup.Text>
-                 <Form.Control
-                   type="date"
-                   value={cashflowEndDate}
-                   onChange={(e) => {
-                     setCashflowEndDate(e.target.value);
-                     setCashflowPage(1);
-                   }}
-                   style={{ fontSize: "0.78rem" }}
-                 />
-               </InputGroup>
-             </Col>
-           </Row>
-         )}
-       </div>
+      <div className="d-flex align-items-center gap-2">
+        <Button
+          variant={isLight ? "outline-primary" : "outline-info"}
+          size="sm"
+          onClick={() => {
+            if (onRefreshCashflow) onRefreshCashflow();
+          }}
+          disabled={cashflowLoading}
+          title="Refresh live data"
+          className="d-flex align-items-center justify-content-center gap-1 flex-grow-1"
+          style={{
+            height: "38px",
+            borderRadius: "8px"
+          }}
+        >
+          <i className={`bi bi-arrow-repeat ${cashflowLoading ? "spin" : ""}`}></i>
+          <span>Refresh</span>
+        </Button>
+
+        <Button
+          variant="outline-secondary"
+          size="sm"
+          onClick={() => {
+            resetCashflowFilters();
+            if (onRefreshCashflow) onRefreshCashflow();
+          }}
+          title="Reset Filters & Reload"
+          style={{
+            height: "38px",
+            width: "38px",
+            borderRadius: "8px"
+          }}
+        >
+          <i className="bi bi-arrow-counterclockwise"></i>
+        </Button>
+      </div>
+    </div>
+
+  </div>
+
+  {/* Custom Date Range */}
+  {(cashflowStartDate ||
+    cashflowEndDate ||
+    cashflowPreset === "custom") && (
+    <Row className="g-2 align-items-center mt-2 pt-2 border-top border-secondary">
+
+      <Col xs={6} sm={4} md={3}>
+        <InputGroup size="sm">
+          <InputGroup.Text className="px-2">
+            From
+          </InputGroup.Text>
+
+          <Form.Control
+            type="date"
+            value={cashflowStartDate}
+            onChange={(e) => {
+              setCashflowStartDate(e.target.value);
+              setCashflowPage(1);
+            }}
+            style={{ fontSize: "0.78rem" }}
+          />
+        </InputGroup>
+      </Col>
+
+      <Col xs={6} sm={4} md={3}>
+        <InputGroup size="sm">
+          <InputGroup.Text className="px-2">
+            To
+          </InputGroup.Text>
+
+          <Form.Control
+            type="date"
+            value={cashflowEndDate}
+            onChange={(e) => {
+              setCashflowEndDate(e.target.value);
+              setCashflowPage(1);
+            }}
+            style={{ fontSize: "0.78rem" }}
+          />
+        </InputGroup>
+      </Col>
+
+    </Row>
+  )}
+
+</div>
+
 
 
       {/* Unified Transactions Table */}
