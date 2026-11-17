@@ -13,11 +13,15 @@ import {
   Spinner,
   ProgressBar,
   InputGroup,
+  Dropdown,
 } from "react-bootstrap";
 import api from "../../api";
 import { formatISTDate } from "../../utils/dateUtils";
 import PaginationBar from "../common/PaginationBar";
 import { dispatchFinancialSync } from "../../utils/syncEvents";
+import { useTheme } from "../../context/ThemeContext";
+
+
 
 const formatINR = (val) => {
   const num = Number(val) || 0;
@@ -32,6 +36,9 @@ const CreditManager = ({ userData }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
 
   const [stats, setStats] = useState({
     trycode: { totalBorrowed: 0, totalRepaid: 0, pendingBalance: 0, count: 0 },
@@ -554,7 +561,7 @@ const CreditManager = ({ userData }) => {
         <Card.Body className="p-3">
           <Row className="g-2 align-items-center">
             {/* Search */}
-            <Col lg={4} md={6}>
+            <Col lg={4} md={4}>
               <InputGroup>
                 <InputGroup.Text style={{ background: "transparent", borderColor: "var(--card-border, rgba(255,255,255,0.15))" }}>
                   <i className="bi bi-search text-muted"></i>
@@ -585,50 +592,114 @@ const CreditManager = ({ userData }) => {
                 )}
               </InputGroup>
             </Col>
-
-            {/* Institution Filter */}
-            <Col lg={3} md={3} sm={6}>
-              <Form.Select
-                value={institutionFilter}
-                onChange={(e) => {
-                  setInstitutionFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                style={{
-                  background: "transparent",
-                  color: "inherit",
-                  borderColor: "var(--card-border, rgba(255,255,255,0.15))",
-                }}
-              >
-                <option value="all" style={{ background: "#222" }}>All Institutions</option>
-                <option value="trycode" style={{ background: "#222" }}>TryCode</option>
-                <option value="nexus" style={{ background: "#222" }}>Nexus</option>
-              </Form.Select>
-            </Col>
-
-            {/* Status Filter */}
-            <Col lg={3} md={3} sm={6}>
-              <Form.Select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                style={{
-                  background: "transparent",
-                  color: "inherit",
-                  borderColor: "var(--card-border, rgba(255,255,255,0.15))",
-                }}
-              >
-                <option value="all" style={{ background: "#222" }}>All Statuses</option>
-                <option value="active" style={{ background: "#222" }}>Active / Pending</option>
-                <option value="partially_repaid" style={{ background: "#222" }}>Partially Repaid</option>
-                <option value="settled" style={{ background: "#222" }}>Settled</option>
-              </Form.Select>
-            </Col>
+           {/* Institution Filter */}
+           <Col lg={3} md={3} sm={6} xs={6}>
+             <Dropdown className="w-100">
+               <Dropdown.Toggle
+                 variant={isLight ? "light" : "dark"}
+                 size="sm"
+                 className="w-100 d-flex align-items-center justify-content-between"
+                 style={{
+                   minHeight: "36px",
+                   fontSize: "12px",
+                   borderColor: "var(--card-border, rgba(255,255,255,0.15))",
+                   minWidth: 0,
+                 }}
+               >
+                 <span className="d-flex align-items-center gap-2 text-truncate">
+                   <i className="bi bi-building text-primary"></i>
+                   {institutionFilter === "all"
+                     ? "All Institutions"
+                     : institutionFilter === "trycode"
+                     ? "TryCode"
+                     : "Nexus"}
+                 </span>
+               </Dropdown.Toggle>
+           
+               <Dropdown.Menu
+                 data-bs-theme={isLight ? "light" : "dark"}
+                 style={{ minWidth: "100%", maxWidth: "85vw" }}
+               >
+                 {[
+                   { value: "all", label: "All Institutions" },
+                   { value: "trycode", label: "TryCode" },
+                   { value: "nexus", label: "Nexus" },
+                 ].map((item) => (
+                   <Dropdown.Item
+                     key={item.value}
+                     active={institutionFilter === item.value}
+                     onClick={() => {
+                       setInstitutionFilter(item.value);
+                       setCurrentPage(1);
+                     }}
+                     className="d-flex align-items-center justify-content-between"
+                   >
+                     {item.label}
+                     {institutionFilter === item.value && (
+                       <i className="bi bi-check-circle-fill text-success ms-2"></i>
+                     )}
+                   </Dropdown.Item>
+                 ))}
+               </Dropdown.Menu>
+             </Dropdown>
+           </Col>
+           
+           {/* Status Filter */}
+           <Col lg={3} md={3} sm={6} xs={6}>
+             <Dropdown className="w-100">
+               <Dropdown.Toggle
+                 variant={isLight ? "light" : "dark"}
+                 size="sm"
+                 className="w-100 d-flex align-items-center justify-content-between"
+                 style={{
+                   minHeight: "36px",
+                   fontSize: "12px",
+                   borderColor: "var(--card-border, rgba(255,255,255,0.15))",
+                   minWidth: 0,
+                 }}
+               >
+                 <span className="d-flex align-items-center gap-2 text-truncate">
+                   <i className="bi bi-circle-half text-warning"></i>
+                   {{
+                     all: "All Statuses",
+                     active: "Active / Pending",
+                     partially_repaid: "Partially Repaid",
+                     settled: "Settled",
+                   }[statusFilter] || "All Statuses"}
+                 </span>
+               </Dropdown.Toggle>
+           
+               <Dropdown.Menu
+                 data-bs-theme={isLight ? "light" : "dark"}
+                 style={{ minWidth: "100%", maxWidth: "85vw" }}
+               >
+                 {[
+                   { value: "all", label: "All Statuses" },
+                   { value: "active", label: "Active / Pending" },
+                   { value: "partially_repaid", label: "Partially Repaid" },
+                   { value: "settled", label: "Settled" },
+                 ].map((item) => (
+                   <Dropdown.Item
+                     key={item.value}
+                     active={statusFilter === item.value}
+                     onClick={() => {
+                       setStatusFilter(item.value);
+                       setCurrentPage(1);
+                     }}
+                     className="d-flex align-items-center justify-content-between"
+                   >
+                     {item.label}
+                     {statusFilter === item.value && (
+                       <i className="bi bi-check-circle-fill text-success ms-2"></i>
+                     )}
+                   </Dropdown.Item>
+                 ))}
+               </Dropdown.Menu>
+             </Dropdown>
+           </Col>
 
             {/* Reset / Refresh */}
-            <Col lg={2} md={12} className="text-end">
+            <Col lg={2} md={2} xl={1}className="text-end">
               <Button
                 variant="outline-secondary"
                 className="w-100 d-flex align-items-center justify-content-center gap-1"
@@ -642,7 +713,7 @@ const CreditManager = ({ userData }) => {
                 }}
               >
                 <i className="bi bi-arrow-clockwise"></i>
-                <span>Reset Filters</span>
+                <span>Reset </span>
               </Button>
             </Col>
           </Row>

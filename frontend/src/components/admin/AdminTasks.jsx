@@ -13,11 +13,13 @@ import {
   Spinner,
   OverlayTrigger,
   Tooltip,
+  Dropdown,
 } from "react-bootstrap";
 import api from "../../api";
 import { SkeletonStatCards, SkeletonTableRows } from "./SkeletonLoader";
 import DailyStaffUpdatesModal from "../common/DailyStaffUpdatesModal";
 import { getTodayISTDateString, toISTDateInputString } from "../../utils/dateUtils";
+import { useTheme } from "../../context/ThemeContext";
 
 function AdminTasks({userData}) {
   const showTeamColumn = userData?.role === "superAdmin";
@@ -30,7 +32,10 @@ function AdminTasks({userData}) {
   const [showDailyUpdatesModal, setShowDailyUpdatesModal] = useState(false);
   const [alert, setAlert] = useState({ show: false, message: "", type: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
 
+   const { theme } = useTheme();
+   const isLight = theme === 'light';
   // Filters state
   const [selectedStaffFilter, setSelectedStaffFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
@@ -358,102 +363,304 @@ function AdminTasks({userData}) {
         </Col>
       </Row>
 
-      {/* Filters Section */}
-      <Card className="bg-dark text-white border-secondary mb-4">
-        <Card.Body className="py-3 px-3">
-          <Row className="g-3 align-items-end">
-            <Col xs={12} sm={6} md={showTeamColumn ? 3 : 3}>
-              <Form.Group className="mb-0">
-                <Form.Label className="small text-light mb-1">
-                  <i className="bi bi-person-badge me-1"></i>Filter by Staff
-                </Form.Label>
-                <Form.Select
-                  size="sm"
-                  className="bg-secondary bg-opacity-25 text-white border-secondary"
-                  value={selectedStaffFilter}
-                  onChange={(e) => setSelectedStaffFilter(e.target.value)}
-                >
-                  <option value="">All Staff Members</option>
-                  {staffList.map((staff) => (
-                    <option key={staff._id} value={staff._id}>
-                      {staff.name}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-            {showTeamColumn && (
-              <Col xs={12} sm={6} md={2}>
-                <Form.Group className="mb-0">
-                  <Form.Label className="small text-light mb-1">
-                    <i className="bi bi-people me-1"></i>Filter by Team
-                  </Form.Label>
-                  <Form.Select
-                    size="sm"
-                    className="bg-secondary bg-opacity-25 text-white border-secondary"
-                    value={departmentFilter}
-                    onChange={(e) => setDepartmentFilter(e.target.value)}
-                  >
-                    <option value="">All Teams</option>
-                    <option value="Marketing">Marketing</option>
-                    <option value="Technical">Technical</option>
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-            )}
-            <Col xs={12} sm={6} md={showTeamColumn ? 2 : 3}>
-              <Form.Group className="mb-0">
-                <Form.Label className="small text-light mb-1">
-                  <i className="bi bi-calendar-event me-1"></i>Filter by Date
-                </Form.Label>
-                <Form.Control
-                  type="date"
-                  size="sm"
-                  className="bg-secondary bg-opacity-25 text-white border-secondary"
-                  value={dateFilter}
-                  onChange={(e) => setDateFilter(e.target.value)}
-                />
-              </Form.Group>
-            </Col>
-            <Col xs={12} sm={6} md={showTeamColumn ? 2 : 3}>
-              <Form.Group className="mb-0">
-                <Form.Label className="small text-light mb-1">
-                  <i className="bi bi-funnel me-1"></i>Filter by Status
-                </Form.Label>
-                <Form.Select
-                  size="sm"
-                  className="bg-secondary bg-opacity-25 text-white border-secondary"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <option value="">All Statuses</option>
-                  <option value="pending">Pending</option>
-                  <option value="Ongoing">Ongoing</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Overdue">Overdue</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-            <Col xs={12} md={3} className="d-flex align-items-end">
-              {(selectedStaffFilter || departmentFilter || dateFilter || statusFilter) && (
-                <Button
-                  size="sm"
-                  variant="outline-secondary"
-                  onClick={() => {
-                    setSelectedStaffFilter("");
-                    setDepartmentFilter("");
-                    setDateFilter("");
-                    setStatusFilter("");
-                  }}
-                  className="w-100"
-                >
-                  <i className="bi bi-x-circle me-1"></i>Clear Filters
-                </Button>
-              )}
-            </Col>
-          </Row>
-        </Card.Body>
-      </Card>
+   <Card
+     className="mb-4 border-secondary shadow-sm"
+     style={{
+       background: isLight ? "#ffffff" : "#1e2329",
+       borderRadius: "12px"
+     }}
+   >
+     <Card.Body className="p-3">
+   
+       {/* Filter Header */}
+       <div className="d-flex justify-content-between align-items-center mb-3">
+         <div className="d-flex align-items-center gap-2">
+           <div
+             className="d-flex align-items-center justify-content-center rounded-2"
+             style={{
+               width: "32px",
+               height: "32px",
+               background: isLight ? "#e7f1ff" : "#263b52"
+             }}
+           >
+             <i className="bi bi-sliders text-info"></i>
+           </div>
+   
+           <div>
+             <div className="fw-semibold"
+               style={{ fontSize: "14px", color: isLight ? "#212529" : "#fff" }}
+             >
+               Filter Tasks
+             </div>
+           </div>
+         </div>
+   
+         <div className="d-flex align-items-center gap-2">
+           {(selectedStaffFilter || departmentFilter || dateFilter || statusFilter) && (
+             <Button
+               size="sm"
+               variant="outline-danger"
+               onClick={() => {
+                 setSelectedStaffFilter("");
+                 setDepartmentFilter("");
+                 setDateFilter("");
+                 setStatusFilter("");
+               }}
+               style={{
+                 borderRadius: "7px",
+                 fontSize: "11px",
+                 padding: "5px 9px",
+                 whiteSpace: "nowrap"
+               }}
+             >
+               <i className="bi bi-arrow-counterclockwise me-1"></i>
+               Reset All
+             </Button>
+           )}
+         </div>
+       </div>
+   
+       {/* Filter Controls */}
+       <Row className="g-2 align-items-end">
+   
+         {/* Staff */}
+         <Col xs={12} sm={6} md={showTeamColumn ? 3 : 3}>
+           <Form.Group>
+             <Form.Label className="small mb-1 text-secondary fw-semibold">
+               <i className="bi bi-person-badge-fill text-info me-1"></i>
+               STAFF MEMBER
+             </Form.Label>
+   
+             <Dropdown className="w-100">
+               <Dropdown.Toggle
+                 size="sm"
+                 className="w-100 d-flex justify-content-between align-items-center"
+                 style={{
+                   height: "38px",
+                   background: isLight ? "#f8f9fa" : "#292f36",
+                   color: isLight ? "#212529" : "#fff",
+                   border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+                   borderRadius: "8px",
+                   fontSize: "12px"
+                 }}
+               >
+                 <span className="text-truncate">
+                   <i className="bi bi-person-circle text-info me-2"></i>
+                   {selectedStaffFilter
+                     ? staffList.find(s => s._id === selectedStaffFilter)?.name || "All Staff"
+                     : "All Staff Members"}
+                 </span>
+               </Dropdown.Toggle>
+   
+               <Dropdown.Menu
+                 className="w-100 shadow"
+                 style={{
+                   maxHeight: "250px",
+                   overflowY: "auto",
+                   background: isLight ? "#fff" : "#292f36",
+                   border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+                   borderRadius: "9px"
+                 }}
+               >
+                 {[
+                   { value: "", label: "All Staff Members" },
+                   ...staffList.map(s => ({ value: s._id, label: s.name }))
+                 ].map(item => (
+                   <Dropdown.Item
+                     key={item.value || "all-staff"}
+                     onClick={() => setSelectedStaffFilter(item.value)}
+                     className="d-flex justify-content-between align-items-center"
+                     style={{
+                       fontSize: "12px",
+                       color: isLight ? "#212529" : "#fff",
+                       background:
+                         selectedStaffFilter === item.value
+                           ? isLight ? "#e7f1ff" : "#354454"
+                           : "transparent"
+                     }}
+                   >
+                     <span>
+                       <i className="bi bi-person me-2 text-info"></i>
+                       {item.label}
+                     </span>
+                     {selectedStaffFilter === item.value && (
+                       <i className="bi bi-check2 text-info"></i>
+                     )}
+                   </Dropdown.Item>
+                 ))}
+               </Dropdown.Menu>
+             </Dropdown>
+           </Form.Group>
+         </Col>
+   
+         {/* Team */}
+         {showTeamColumn && (
+           <Col xs={12} sm={6} md={3}>
+             <Form.Group>
+               <Form.Label className="small mb-1 text-secondary fw-semibold">
+                 <i className="bi bi-people-fill text-info me-1"></i>
+                 TEAM
+               </Form.Label>
+   
+               <Dropdown className="w-100">
+                 <Dropdown.Toggle
+                   size="sm"
+                   className="w-100 d-flex justify-content-between align-items-center"
+                   style={{
+                     height: "38px",
+                     background: isLight ? "#f8f9fa" : "#292f36",
+                     color: isLight ? "#212529" : "#fff",
+                     border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+                     borderRadius: "8px",
+                     fontSize: "12px"
+                   }}
+                 >
+                   <span>
+                     <i className="bi bi-people text-info me-2"></i>
+                     {departmentFilter || "All Teams"}
+                   </span>
+                 </Dropdown.Toggle>
+   
+                 <Dropdown.Menu
+                   className="w-100 shadow"
+                   style={{
+                     background: isLight ? "#fff" : "#292f36",
+                     border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+                     borderRadius: "9px"
+                   }}
+                 >
+                   {[
+                     { value: "", label: "All Teams", icon: "bi-grid-fill" },
+                     { value: "Marketing", label: "Marketing", icon: "bi-megaphone-fill" },
+                     { value: "Technical", label: "Technical", icon: "bi-code-slash" }
+                   ].map(item => (
+                     <Dropdown.Item
+                       key={item.value || "all-team"}
+                       onClick={() => setDepartmentFilter(item.value)}
+                       className="d-flex justify-content-between"
+                       style={{
+                         fontSize: "12px",
+                         color: isLight ? "#212529" : "#fff",
+                         background:
+                           departmentFilter === item.value
+                             ? isLight ? "#e7f1ff" : "#354454"
+                             : "transparent"
+                       }}
+                     >
+                       <span>
+                         <i className={`bi ${item.icon} text-info me-2`}></i>
+                         {item.label}
+                       </span>
+                       {departmentFilter === item.value && (
+                         <i className="bi bi-check2 text-info"></i>
+                       )}
+                     </Dropdown.Item>
+                   ))}
+                 </Dropdown.Menu>
+               </Dropdown>
+             </Form.Group>
+           </Col>
+         )}
+   
+         {/* Date */}
+         <Col xs={12} sm={6} md={3}>
+           <Form.Group>
+             <Form.Label className="small mb-1 text-secondary fw-semibold">
+               DATE
+             </Form.Label>
+   
+             <Form.Control
+               type="date"
+               size="sm"
+               value={dateFilter}
+               onChange={e => setDateFilter(e.target.value)}
+               style={{
+                 height: "38px",
+                 background: isLight ? "#f8f9fa" : "#292f36",
+                 color: isLight ? "#212529" : "#fff",
+                 border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+                 borderRadius: "8px",
+                 fontSize: "12px"
+               }}
+             />
+           </Form.Group>
+         </Col>
+   
+         {/* Status */}
+         <Col xs={12} sm={6} md={3}>
+           <Form.Group>
+             <Form.Label className="small mb-1 text-secondary fw-semibold">
+               <i className="bi bi-activity text-info me-1"></i>
+               STATUS
+             </Form.Label>
+   
+             <Dropdown className="w-100">
+               <Dropdown.Toggle
+                 size="sm"
+                 className="w-100 d-flex justify-content-between align-items-center"
+                 style={{
+                   height: "38px",
+                   background: isLight ? "#f8f9fa" : "#292f36",
+                   color: isLight ? "#212529" : "#fff",
+                   border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+                   borderRadius: "8px",
+                   fontSize: "12px"
+                 }}
+               >
+                 <span>
+                   <i className="bi bi-list-check text-info me-2"></i>
+                   {statusFilter.trim() === ""
+                     ? "All Statuses"
+                     : statusFilter.trim().charAt(0).toUpperCase() +
+                       statusFilter.trim().slice(1)}
+                 </span>
+               </Dropdown.Toggle>
+   
+               <Dropdown.Menu
+                 className="w-100 shadow"
+                 style={{
+                   background: isLight ? "#fff" : "#292f36",
+                   border: `1px solid ${isLight ? "#dee2e6" : "#414951"}`,
+                   borderRadius: "9px"
+                 }}
+               >
+                 {[
+                   { value: " ", label: "All Statuses", icon: "bi-list-ul" },
+                   { value: "pending ", label: "Pending", icon: "bi-clock-history" },
+                   { value: "ongoing", label: "Ongoing", icon: "bi-arrow-repeat" },
+                   { value: "completed", label: "Completed", icon: "bi-check-circle-fill" },
+                   { value: "overdue", label: "Overdue", icon: "bi-exclamation-circle-fill" }
+                 ].map(item => (
+                   <Dropdown.Item
+                     key={item.value}
+                     onClick={() => setStatusFilter(item.value)}
+                     className="d-flex justify-content-between"
+                     style={{
+                       fontSize: "12px",
+                       color: isLight ? "#212529" : "#fff",
+                       background:
+                         statusFilter === item.value
+                           ? isLight ? "#e7f1ff" : "#354454"
+                           : "transparent"
+                     }}
+                   >
+                     <span>
+                       <i className={`bi ${item.icon} text-info me-2`}></i>
+                       {item.label}
+                     </span>
+                     {statusFilter === item.value && (
+                       <i className="bi bi-check2 text-info"></i>
+                     )}
+                   </Dropdown.Item>
+                 ))}
+               </Dropdown.Menu>
+             </Dropdown>
+           </Form.Group>
+         </Col>
+   
+       </Row>
+     </Card.Body>
+   </Card>
 
       {/* Tasks Table */}
       <Row>

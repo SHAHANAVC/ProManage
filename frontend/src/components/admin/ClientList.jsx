@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badge, Spinner, OverlayTrigger, Tooltip, ProgressBar } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, Badge, Spinner, OverlayTrigger, Tooltip, ProgressBar, Dropdown } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import api, { fetcher } from '../../api';
 import useSWR from 'swr';
@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import PaginationBar from '../common/PaginationBar';
 import { getTodayISTDateString, toISTDateInputString } from '../../utils/dateUtils';
 import { dispatchFinancialSync } from '../../utils/syncEvents';
-
+import { useTheme } from '../../context/ThemeContext';
 
 const ClientList = () => {
   const navigate = useNavigate();
@@ -24,6 +24,9 @@ const ClientList = () => {
 
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   
   const [formData, setFormData] = useState({
     _id: '',
@@ -449,7 +452,7 @@ const ClientList = () => {
 
       {/* KPI Stats Cards */}
       <Row className="g-3 mb-4">
-        <Col xs={12} sm={6} lg={3}>
+        <Col xl={3} xs={12} sm={6} lg={6}>
           <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
             <Card.Body className="p-3">
               <div className="d-flex justify-content-between align-items-start">
@@ -475,7 +478,7 @@ const ClientList = () => {
           </Card>
         </Col>
 
-        <Col xs={12} sm={6} lg={3}>
+        <Col xl={3} xs={12} sm={6} lg={6}>
           <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
             <Card.Body className="p-3">
               <div className="d-flex justify-content-between align-items-start">
@@ -503,7 +506,7 @@ const ClientList = () => {
 
         {!isTeamLead && (
           <>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xl={3} xs={12} sm={6} lg={6}>
               <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
                 <Card.Body className="p-3">
                   <div className="d-flex justify-content-between align-items-start">
@@ -527,7 +530,7 @@ const ClientList = () => {
               </Card>
             </Col>
 
-            <Col xs={12} sm={6} lg={3}>
+            <Col xl={3} xs={12} sm={6} lg={6}>
               <Card className="bg-dark text-white border-secondary h-100 shadow-sm">
                 <Card.Body className="p-3">
                   <div className="d-flex justify-content-between align-items-start">
@@ -553,86 +556,245 @@ const ClientList = () => {
           </>
         )}
       </Row>
+     
+  {/* Search & Filter Bar */}
+     <Card className="bg-dark text-white border-secondary mb-4 shadow-sm">
+      <Card.Body className="p-3">
 
-      {/* Search & Filter Bar */}
-      <Card className="bg-dark text-white border-secondary mb-4 shadow-sm">
-        <Card.Body className="p-3">
-          <Row className="g-2 align-items-center">
-            <Col xs={12} md={4} lg={4}>
-              <InputGroup size="sm">
-                <InputGroup.Text className="bg-secondary bg-opacity-20 text-muted border-secondary">
-                  <i className="bi bi-search"></i>
-                </InputGroup.Text>
-                <Form.Control
-                  type="text"
-                  placeholder="Search by client, project or phone..."
-                  className="bg-dark text-white border-secondary"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                {searchTerm && (
-                  <Button
-                    variant="outline-secondary"
-                    className="border-secondary"
-                    onClick={() => setSearchTerm('')}
-                    title="Clear Search"
-                  >
-                    <i className="bi bi-x"></i>
-                  </Button>
-                )}
-              </InputGroup>
-            </Col>
-            <Col xs={6} md={3} lg={3}>
-              <Form.Select 
+  {/* Client Count */}
+        <Row className="mb-2">
+          <Col xs={12} className="d-flex justify-content-end">
+            <span
+              className={`badge ${
+                isLight
+                  ? 'text-dark border border-secondary'
+                  : 'bg-secondary bg-opacity-25 text-light border border-secondary'
+              } px-2 py-1 text-nowrap`}
+              style={{
+                minHeight: "16px",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: "8px",
+                fontSize: "12px",
+                backgroundColor: isLight ? "#e9ecef" : undefined
+              }}
+            >
+              {filteredClients.length} {filteredClients.length === 1 ? 'client' : 'clients'}
+            </span>
+          </Col>
+        </Row>
+      
+        <Row className="g-2 align-items-center">
+                 
+           {/* Search */}
+           <Col xs={12} sm={12} md={3} lg={3} xl={4}>
+             <InputGroup size="sm">
+               <InputGroup.Text className="bg-secondary bg-opacity-20 text-muted border-secondary">
+                 <i className="bi bi-search"></i>
+               </InputGroup.Text>
+     
+               <Form.Control
+                 type="text"
+                 placeholder="Search by client, project or phone..."
+                 className="bg-dark text-white border-secondary"
+                 value={searchTerm}
+                 onChange={(e) => setSearchTerm(e.target.value)}
+               />
+     
+               {searchTerm && (
+                 <Button
+                   variant="outline-secondary"
+                   className="border-secondary"
+                   onClick={() => setSearchTerm('')}
+                   title="Clear Search"
+                 >
+                   <i className="bi bi-x"></i>
+                 </Button>
+               )}
+             </InputGroup>
+           </Col>
+     
+           {/* Project Type */}
+           <Col xs={12} sm={12} md={4} lg={4} xl={3}>
+             <Dropdown className="w-100">
+               <Dropdown.Toggle
+                 size="sm"
+                 className="w-100 d-flex align-items-center justify-content-between shadow-sm"
+                 style={{
+                   minHeight: "38px",
+                   backgroundColor: isLight ? "#ffffff" : "#212529",
+                   color: isLight ? "#212529" : "#ffffff",
+                   border: `1px solid ${isLight ? "#ced4da" : "#495057"}`,
+                   borderRadius: "8px",
+                   fontSize: "13px"
+                 }}
+               >
+                 <span className="d-flex align-items-center gap-2 text-truncate">
+                   <i className="bi bi-grid-3x3-gap-fill text-info"></i>
+                   {typeFilter === "All"
+                     ? "All Project Types"
+                     : typeFilter === "Digital Marketing Service"
+                     ? "Digital Marketing"
+                     : typeFilter}
+                 </span>
+               </Dropdown.Toggle>
+     
+               <Dropdown.Menu
+                 className="w-100 shadow-lg"
+                 style={{
+                   backgroundColor: isLight ? "#ffffff" : "#212529",
+                   border: `1px solid ${isLight ? "#dee2e6" : "#495057"}`,
+                   borderRadius: "8px",
+                   padding: "5px"
+                 }}
+               >
+                 {[
+                   { value: "All", label: "All Project Types", icon: "bi-grid-fill", color: "#0dcaf0" },
+                   { value: "Digital Marketing Service", label: "Digital Marketing", icon: "bi-megaphone-fill", color: "#fd7e14" },
+                   { value: "Software", label: "Software", icon: "bi-code-slash", color: "#0d6efd" },
+                   { value: "SEO", label: "SEO", icon: "bi-search", color: "#20c997" },
+                   { value: "App Development", label: "App Development", icon: "bi-phone-fill", color: "#a78bfa" }
+                 ].map((type) => (
+                   <Dropdown.Item
+                     key={type.value}
+                     active={typeFilter === type.value}
+                     onClick={() => setTypeFilter(type.value)}
+                     className="d-flex align-items-center justify-content-between rounded-2 py-2"
+                     style={{
+                       fontSize: "13px",
+                       color: isLight ? "#212529" : "#ffffff",
+                       backgroundColor:
+                         typeFilter === type.value
+                           ? isLight ? "#cfe2ff" : "#343a40"
+                           : "transparent",
+                       fontWeight: typeFilter === type.value ? "600" : "400",
+                       borderLeft:
+                         typeFilter === type.value
+                           ? "3px solid #0d6efd"
+                           : "3px solid transparent"
+                     }}
+                   >
+                     <span className="d-flex align-items-center gap-2">
+                       <i
+                         className={`bi ${type.icon}`}
+                         style={{ color: type.color }}
+                       ></i>
+                       {type.label}
+                     </span>
+     
+                     {typeFilter === type.value && (
+                       <i className="bi bi-check2 text-info"></i>
+                     )}
+                   </Dropdown.Item>
+                 ))}
+               </Dropdown.Menu>
+             </Dropdown>
+           </Col>
+     
+           {/* Status */}
+           <Col xs={12} sm={12} md={3} lg={3} xl={3}>
+             <Dropdown className="w-100">
+               <Dropdown.Toggle
+                 size="sm"
+                 className="w-100 d-flex align-items-center justify-content-between shadow-sm"
+                 style={{
+                   minHeight: "38px",
+                   backgroundColor: isLight ? "#ffffff" : "#212529",
+                   color: isLight ? "#212529" : "#ffffff",
+                   border: `1px solid ${isLight ? "#ced4da" : "#495057"}`,
+                   borderRadius: "8px",
+                   fontSize: "13px"
+                 }}
+               >
+                 <span className="d-flex align-items-center gap-2">
+                   <i className="bi bi-funnel-fill text-info"></i>
+                   {statusFilter === "All" ? "All Statuses" : statusFilter}
+                 </span>
+               </Dropdown.Toggle>
+     
+               <Dropdown.Menu
+                 className="w-100 shadow-lg"
+                 style={{
+                   backgroundColor: isLight ? "#ffffff" : "#212529",
+                   border: `1px solid ${isLight ? "#dee2e6" : "#495057"}`,
+                   borderRadius: "8px",
+                   padding: "5px"
+                 }}
+               >
+                 {[
+                   { value: "All", label: "All Statuses", icon: "bi-grid-fill", color: "#0dcaf0" },
+                   { value: "Ongoing", label: "Ongoing", icon: "bi-arrow-repeat", color: "#0d6efd" },
+                   { value: "Completed", label: "Completed", icon: "bi-check-circle-fill", color: "#198754" },
+                   { value: "Paused", label: "Paused", icon: "bi-pause-circle-fill", color: "#ffc107" },
+                   { value: "Dropped", label: "Dropped", icon: "bi-x-circle-fill", color: "#dc3545" }
+                 ].map((status) => (
+                   <Dropdown.Item
+                     key={status.value}
+                     active={statusFilter === status.value}
+                     onClick={() => setStatusFilter(status.value)}
+                     className="d-flex align-items-center justify-content-between rounded-2 py-2"
+                     style={{
+                       fontSize: "13px",
+                       color: isLight ? "#212529" : "#ffffff",
+                       backgroundColor:
+                         statusFilter === status.value
+                           ? isLight ? "#cfe2ff" : "#343a40"
+                           : "transparent",
+                       fontWeight: statusFilter === status.value ? "600" : "400",
+                       borderLeft:
+                         statusFilter === status.value
+                           ? "3px solid #0d6efd"
+                           : "3px solid transparent"
+                     }}
+                   >
+                     <span className="d-flex align-items-center gap-2">
+                       <i
+                         className={`bi ${status.icon}`}
+                         style={{ color: status.color }}
+                       ></i>
+                       {status.label}
+                     </span>
+     
+                     {statusFilter === status.value && (
+                       <i className="bi bi-check2 text-primary"></i>
+                     )}
+                   </Dropdown.Item>
+                 ))}
+               </Dropdown.Menu>
+             </Dropdown>
+           </Col>
+     
+           {/* Reset  */}
+         <Col xs={12} sm={12} md={2} lg={2} xl={2}
+          className="d-flex justify-content-center justify-content-md-end align-items-center gap-1 flex-nowrap"
+          >
+            {(searchTerm || statusFilter !== 'All' || typeFilter !== 'All') && (
+              <Button
+                variant="outline-danger"
                 size="sm"
-                className="bg-dark text-white border-secondary"
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
+                className="py-1 px-2 text-nowrap"
+                style={{
+                  minHeight: "25px",
+                  borderRadius: "7px",
+                  fontSize: "12px"
+                }}
+                onClick={() => {
+                  setSearchTerm('');
+                  setStatusFilter('All');
+                  setTypeFilter('All');
+                }}
+                title="Reset Filters"
               >
-                <option value="All">All Project Types</option>
-                <option value="Digital Marketing Service">Digital Marketing</option>
-                <option value="Software">Software</option>
-                <option value="SEO">SEO</option>
-                <option value="App Development">App Development</option>
-              </Form.Select>
-            </Col>
-            <Col xs={6} md={3} lg={3}>
-              <Form.Select 
-                size="sm"
-                className="bg-dark text-white border-secondary"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="All">All Statuses</option>
-                <option value="Ongoing">Ongoing</option>
-                <option value="Completed">Completed</option>
-                <option value="Paused">Paused</option>
-                <option value="Dropped">Dropped</option>
-              </Form.Select>
-            </Col>
-            <Col xs={12} md={2} lg={2} className="d-flex justify-content-md-end align-items-center gap-2">
-              {(searchTerm || statusFilter !== 'All' || typeFilter !== 'All') && (
-                <Button
-                  variant="outline-danger"
-                  size="sm"
-                  className="py-1 px-2 text-nowrap"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setStatusFilter('All');
-                    setTypeFilter('All');
-                  }}
-                  title="Reset Filters"
-                >
-                  <i className="bi bi-arrow-counterclockwise me-1"></i>Reset
-                </Button>
-              )}
-              <span className="badge bg-secondary bg-opacity-25 text-light border border-secondary px-2 py-1 text-nowrap">
-                {filteredClients.length} {filteredClients.length === 1 ? 'client' : 'clients'}
-              </span>
-            </Col>
-          </Row>
-        </Card.Body>
-      </Card>
+                <i className="bi bi-arrow-counterclockwise me-1"></i>
+                Reset
+              </Button>
+            )}
+           </Col>
+     
+         </Row>
+       </Card.Body>
+     </Card>
 
       {/* Main Table Card */}
       <Card className="bg-dark text-white border-secondary shadow-sm rounded-3">
