@@ -271,6 +271,8 @@ export const updateStudent = async (req, res) => {
                 .json({ success: false, message: "Student not found" });
 
         const oldData = existing.toObject();
+
+        console.log("Tracking changes for student update:", { oldData, updatedData });
         const changes = getChangedFields(oldData, updatedData);
 
         if (Object.keys(changes).length === 0) {

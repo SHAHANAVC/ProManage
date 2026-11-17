@@ -40,11 +40,21 @@ export const formatStudentPayload = (data) => {
     formatted.age = Number(formatted.age);
   }
 
-  if (formatted.fees === "" || formatted.fees === null || formatted.fees === undefined || isNaN(formatted.fees)) {
-    formatted.fees = 0;
-  } else {
-    formatted.fees = Number(formatted.fees);
+  // if (formatted.fees === "" || formatted.fees === null || formatted.fees === undefined || isNaN(formatted.fees)) {
+  //   formatted.fees = 0;
+  // } else {
+  //   formatted.fees = Number(formatted.fees);
+  // }
+
+  // Fees: Only format when fees is included in the request
+  if (formatted.fees !== undefined) {
+    if (formatted.fees === "" || formatted.fees === null || isNaN(formatted.fees)) {
+      delete formatted.fees;
+    } else {
+      formatted.fees = Number(formatted.fees);
+    }
   }
+
 
   if (formatted.studentCount === "" || formatted.studentCount === null || formatted.studentCount === undefined || isNaN(formatted.studentCount)) {
     formatted.studentCount = 1;

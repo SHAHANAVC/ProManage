@@ -1091,7 +1091,7 @@ const fetchData = async ()=>{
           setEditingStudent(null);
           setSelectedType('');
         }}
-        size="lg"
+        size="xl"
         centered
         contentClassName={isLight ? "bg-white text-dark border-0 shadow-lg" : "bg-dark"}
         scrollable
@@ -1435,15 +1435,27 @@ const fetchData = async ()=>{
                   <div className={`p-3 rounded h-100 ${isLight ? "bg-light border border-light-subtle shadow-sm" : "bg-secondary bg-opacity-10 border border-secondary border-opacity-30"}`}>
                     <small className="text-secondary d-block mb-1">Payment Status</small>
                     <div className="d-flex flex-wrap align-items-center gap-1">
-                      <Badge bg={selectedStudentForDetails.paymentStatus === 'completed' ? 'success' : 'warning'} text={selectedStudentForDetails.paymentStatus === 'completed' ? 'white' : 'dark'} className="text-capitalize">
+                      {/* <Badge bg={selectedStudentForDetails.paymentStatus === 'completed' ? 'success' : 'warning'} text={selectedStudentForDetails.paymentStatus === 'completed' ? 'white' : 'dark'} className="text-capitalize">
                         {selectedStudentForDetails.paymentStatus || 'pending'}
+                      </Badge> */}
+                      <Badge
+                        bg={
+                          selectedStudentForDetails.isDelivered ||
+                          selectedStudentForDetails.paymentStatus === "completed"
+                            ? "success"
+                            : "warning"
+                        }
+                      >
+                        {selectedStudentForDetails.isDelivered
+                          ? "completed"
+                          : selectedStudentForDetails.paymentStatus || "pending"}
                       </Badge>
-                      <small className={`${isLight ? "text-muted" : "text-light opacity-75"}`}>
+                      {/* <small className={`${isLight ? "text-muted" : "text-light opacity-75"}`}>
                         Paid: ₹{selectedStudentForDetails.paymentInfo?.totalPaid || 0}
                       </small>
                       <small className={`${isLight ? "text-muted" : "text-light opacity-75"}`}>
                         Bal: ₹{selectedStudentForDetails.paymentInfo?.balance ?? ((selectedStudentForDetails.fees || 0) - (selectedStudentForDetails.paymentInfo?.totalPaid || 0))}
-                      </small>
+                      </small> */}
                     </div>
                   </div>
                 </Col>

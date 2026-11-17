@@ -721,7 +721,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
                 <Col md={12}>
                   <h6 className="text-light">Member {index + 1}</h6>
                 </Col>
-                <Col md={3}>
+                <Col xl={3} md={5}>
                   <Form.Group>
                     <Form.Label>Name *</Form.Label>
                     <Form.Control
@@ -738,7 +738,24 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
                     </Form.Control.Feedback>
                   </Form.Group>
                 </Col>
-                <Col md={3}>
+                 <Col xl={3} md={5}>
+                  <Form.Group>
+                    <Form.Label>Reg Number *</Form.Label>
+                    <Form.Control
+                      type="text"
+                      value={member.regNumber}
+                      onChange={(e) => handleGroupMemberChange(index, 'regNumber', e.target.value)}
+                      isInvalid={!!errors[`memberRegno_${index}`]}
+                      className="bg-dark text-white"
+                      placeholder="Reg number"
+                      disabled={isLoading}
+                    />
+                    <Form.Control.Feedback type="invalid">
+                      {errors[`memberRegno_${index}`]}
+                    </Form.Control.Feedback>
+                  </Form.Group>
+                </Col>
+                <Col xl={3} md={5}>
                   <Form.Group>
                     <Form.Label>Email (Optional)</Form.Label>
                     <Form.Control
@@ -755,7 +772,7 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
                     </Form.Control.Feedback>
                   </Form.Group>
                 </Col>
-                <Col md={3}>
+                <Col xl={2} md={5}>
                   <Form.Group>
                     <Form.Label>Phone *</Form.Label>
                     <Form.Control
@@ -774,24 +791,8 @@ const ProjectForm = ({ student, onSave, onCancel }) => {
                     </Form.Control.Feedback>
                   </Form.Group>
                 </Col>
-                <Col md={2}>
-                  <Form.Group>
-                    <Form.Label>Reg Number *</Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={member.regNumber}
-                      onChange={(e) => handleGroupMemberChange(index, 'regNumber', e.target.value)}
-                      isInvalid={!!errors[`memberRegno_${index}`]}
-                      className="bg-dark text-white"
-                      placeholder="Reg number"
-                      disabled={isLoading}
-                    />
-                    <Form.Control.Feedback type="invalid">
-                      {errors[`memberRegno_${index}`]}
-                    </Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={1} className="d-flex align-items-end">
+               
+                <Col xl={1} lg={1}md={4} className="d-flex align-items-end">
                   {formData.groupMembers.length > 1 && (
                     <Button
                       variant="outline-danger"
