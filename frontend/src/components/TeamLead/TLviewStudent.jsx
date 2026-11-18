@@ -1892,7 +1892,7 @@ const Adminstudent = () => {
               <i className="bi bi-clock-history me-2"></i>
               Progress History
             </h6>
-
+              
             <div className="d-flex flex-wrap align-items-center gap-1">
               <Badge bg="info">
                 Student: {student.progressHistory ? student.progressHistory.length : 0}
@@ -1903,7 +1903,7 @@ const Adminstudent = () => {
               </Badge>
             </div>
           </Card.Header>
-
+              
           <Card.Body className="p-2">
             <Accordion alwaysOpen className="custom-dark-accordion">
 
@@ -1956,7 +1956,7 @@ const Adminstudent = () => {
                             <th className="border-secondary text-center" style={{ width: '85px' }}>
                               Progress
                             </th>
-                            <th className="border-secondary">Message</th>
+                            <th className="border-secondary" style={{width:'200px'}}>Message</th>
                             <th className="border-secondary" style={{ width: '120px' }}>
                               Updated By
                             </th>
@@ -1995,7 +1995,7 @@ const Adminstudent = () => {
                           ))}
                         </tbody>
                       </Table>
-                    </div>
+                     </div>
                   )}
                 </Accordion.Body>
               </Accordion.Item>
@@ -2049,7 +2049,7 @@ const Adminstudent = () => {
                             <th className="border-secondary text-center" style={{ width: '85px' }}>
                               Progress
                             </th>
-                            <th className="border-secondary">Message</th>
+                            <th className="border-secondary"style={{width:'200px'}}>Message</th>
                             <th className="border-secondary" style={{ width: '120px' }}>
                               Updated By
                             </th>
