@@ -43,7 +43,8 @@ export const generateRobotsTxt = (baseUrl = DEFAULT_DOMAIN) => {
 export const getRobotsTxt = (req, res) => {
   const host = req.get("host");
   const protocol = req.protocol || "https";
-  const baseUrl = process.env.BASE_URL || (host ? `${protocol}://${host}` : DEFAULT_DOMAIN);
+  const isLoopback = !host || host.includes("localhost") || host.startsWith("127.0.0.1") || host.startsWith("::1");
+  const baseUrl = process.env.BASE_URL || (!isLoopback ? `${protocol}://${host}` : DEFAULT_DOMAIN);
 
   const content = generateRobotsTxt(baseUrl);
   res.type("text/plain; charset=utf-8").send(content);
