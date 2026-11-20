@@ -269,8 +269,26 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
   }, [globalData]);
 
   const getCompletionInfo = (payment) => {
+    // If student/client registered info is available in globalData, check latest balance/status
+    let latestBalance = payment.balance;
+    if (globalData && globalData.success && Array.isArray(globalData.data)) {
+      const match = globalData.data.find(s => 
+        (payment.formId && s.formId === payment.formId) ||
+        (payment.groupNo && s.groupNo === payment.groupNo) ||
+        (payment.clientId && (String(s._id) === String(payment.clientId) || String(s.clientId) === String(payment.clientId)))
+      );
+      if (match) {
+        if (match.isDelivered || (match.paymentStatus && ['completed', 'paid'].includes(match.paymentStatus.toLowerCase()))) {
+          return { percentage: 100, variant: 'success' };
+        }
+        if (match.paymentInfo && match.paymentInfo.balance !== undefined) {
+          latestBalance = match.paymentInfo.balance;
+        }
+      }
+    }
+
     const totalFees = Number(payment.fees) || 0;
-    const balance = (payment.balance !== undefined && payment.balance !== null) ? Number(payment.balance) : totalFees;
+    const balance = (latestBalance !== undefined && latestBalance !== null) ? Number(latestBalance) : totalFees;
     const paidAmount = Math.max(totalFees - balance, 0);
     const percentage = totalFees > 0 ? Math.round((paidAmount / totalFees) * 100) : (balance === 0 ? 100 : 0);
 
@@ -327,18 +345,23 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
     if (currentFilters.paymentPercentage && currentFilters.paymentPercentage !== 'all') {
       filteredData = filteredData.filter(payment => {
         const { percentage } = getCompletionInfo(payment);
+        const isPaid100 = percentage >= 100;
 
         switch (currentFilters.paymentPercentage) {
+          case '0-20':
           case '0-25':
-            return percentage >= 0 && percentage <= 25;
+            return percentage >= 0 && percentage <= 20 && !isPaid100;
+          case '20-50':
           case '25-50':
-            return percentage >= 25 && percentage <= 50;
+            return percentage > 20 && percentage <= 50 && !isPaid100;
+          case '50-80':
           case '50-75':
-            return percentage >= 50 && percentage <= 75;
+            return percentage > 50 && percentage <= 80 && !isPaid100;
           case '75-90':
-            return percentage >= 75 && percentage <= 90;
+            return percentage > 75 && percentage <= 90 && !isPaid100;
           case '90-100':
-            return percentage >= 90 && percentage <= 100;
+          case '100':
+            return isPaid100 || (percentage >= 90 && percentage <= 100);
           default:
             return true;
         }
@@ -1850,11 +1873,10 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
               style={{ fontSize: "0.82rem" }}
             >
               <option value="all">Completion: All</option>
-              <option value="0-25">0% - 25% Paid</option>
-              <option value="25-50">25% - 50% Paid</option>
-              <option value="50-75">50% - 75% Paid</option>
-              <option value="75-90">75% - 90% Paid</option>
-              <option value="90-100">90% - 100% Paid</option>
+              <option value="0-20">0% - 20% Paid</option>
+              <option value="20-50">20% - 50% Paid</option>
+              <option value="50-80">50% - 80% Paid</option>
+              <option value="100">100% Paid</option>
             </Form.Select>
           </Col>
 
