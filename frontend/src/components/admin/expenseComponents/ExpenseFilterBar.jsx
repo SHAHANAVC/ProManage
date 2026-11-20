@@ -1,6 +1,7 @@
 import React from "react";
-import { Row, Col, Form, InputGroup, Button } from "react-bootstrap";
+import { Row, Col, Form, InputGroup, Button, Dropdown } from "react-bootstrap";
 import { PRESET_CATEGORIES } from "./expenseUtils";
+import { useTheme } from "../../../context/ThemeContext";
 
 const ExpenseFilterBar = ({
   searchTerm,
@@ -22,11 +23,14 @@ const ExpenseFilterBar = ({
   onRefresh,
   loading = false,
 }) => {
+  const { theme } = useTheme()
+  const isLight = theme === "light";
   return (
+    
     <div className="hub-filter-toolbar p-2.5 p-md-3 mb-3 shadow-sm">
       <Row className="g-2 align-items-center">
         {/* Search */}
-        <Col xs={12} sm={6} md={3}>
+        <Col xl={3} xs={12} sm={6} md={5}>
           <InputGroup size="sm">
             <InputGroup.Text style={{ padding: "4px 8px" }}>
               <i className="bi bi-search"></i>
@@ -56,65 +60,130 @@ const ExpenseFilterBar = ({
           </InputGroup>
         </Col>
 
-        {/* Company Filter */}
-        <Col xs={6} sm={3} md={2}>
-          <Form.Select
-            size="sm"
-            value={companyFilter}
-            onChange={(e) => {
-              setCompanyFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-            style={{ fontSize: "0.82rem" }}
-          >
-            <option value="all">Company: All</option>
-            <option value="trycode">TryCode</option>
-            <option value="nexus">Nexus</option>
-          </Form.Select>
-        </Col>
+       {/* Company Filter */}
+       <Col xl={2} xs={6} sm={3} md={3}>
+         <Dropdown>
+           <Dropdown.Toggle
+             variant="outline-secondary"
+             size="sm"
+             className="w-100 text-start d-flex justify-content-between align-items-center"
+             style={{ fontSize: "0.82rem" }}
+           >
+             {[
+               { value: 'all', label: 'Company: All' },
+               { value: 'trycode', label: 'TryCode' },
+               { value: 'nexus', label: 'Nexus' },
+             ].find(item => item.value === companyFilter)?.label || 'Company: All'}
+           </Dropdown.Toggle>
+       
+           <Dropdown.Menu className="w-100 shadow-sm" data-bs-theme={isLight ? "light" : "dark"}>
+             {[
+               { value: 'all', label: 'Company: All' },
+               { value: 'trycode', label: 'TryCode' },
+               { value: 'nexus', label: 'Nexus' },
+             ].map(item => (
+               <Dropdown.Item
+                 key={item.value}
+                 active={companyFilter === item.value}
+                 onClick={() => {
+                   setCompanyFilter(item.value);
+                   setCurrentPage(1);
+                 }}
+                 style={{ fontSize: "0.82rem" }}
+               >
+                 {item.label}
+               </Dropdown.Item>
+             ))}
+           </Dropdown.Menu>
+         </Dropdown>
+       </Col>
 
         {/* Payment Mode / Account Filter */}
-        <Col xs={6} sm={3} md={2}>
-          <Form.Select
-            size="sm"
-            value={paymentFilter}
-            onChange={(e) => {
-              setPaymentFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-            style={{ fontSize: "0.82rem" }}
-          >
-            <option value="all">Payment: All</option>
-            <option value="cash">Cash Only</option>
-            <option value="gpay">All GPay / UPI</option>
-            <option value="gpay_nsib">GPay — NSIB</option>
-            <option value="gpay_tsib">GPay — TSIB</option>
-            <option value="gpay_other">GPay — Other</option>
-          </Form.Select>
-        </Col>
+       <Col xl={2} xs={6} sm={3} md={3}>
+         <Dropdown>
+           <Dropdown.Toggle
+             variant="outline-secondary"
+             size="sm"
+             className="w-100 text-start d-flex justify-content-between align-items-center"
+             style={{ fontSize: "0.82rem" }}
+           >
+             {[
+               { value: 'all', label: 'Payment: All' },
+               { value: 'cash', label: 'Cash Only' },
+               { value: 'gpay', label: 'All GPay / UPI' },
+               { value: 'gpay_nsib', label: 'GPay — NSIB' },
+               { value: 'gpay_tsib', label: 'GPay — TSIB' },
+               { value: 'gpay_other', label: 'GPay — Other' },
+             ].find(item => item.value === paymentFilter)?.label || 'Payment: All'}
+           </Dropdown.Toggle>
+       
+           <Dropdown.Menu className="w-100 shadow-sm" data-bs-theme={isLight ? "light" : "dark"}>
+             {[
+               { value: 'all', label: 'Payment: All' },
+               { value: 'cash', label: 'Cash Only' },
+               { value: 'gpay', label: 'All GPay / UPI' },
+               { value: 'gpay_nsib', label: 'GPay — NSIB' },
+               { value: 'gpay_tsib', label: 'GPay — TSIB' },
+               { value: 'gpay_other', label: 'GPay — Other' },
+             ].map(item => (
+               <Dropdown.Item
+                 key={item.value}
+                 active={paymentFilter === item.value}
+                 onClick={() => {
+                   setPaymentFilter(item.value);
+                   setCurrentPage(1);
+                 }}
+                 style={{ fontSize: "0.82rem" }}
+               >
+                 {item.label}
+               </Dropdown.Item>
+             ))}
+           </Dropdown.Menu>
+         </Dropdown>
+       </Col>
 
-        {/* Category Filter */}
-        <Col xs={12} sm={4} md={2}>
-          <Form.Select
-            size="sm"
-            value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-            style={{ fontSize: "0.82rem" }}
-          >
-            <option value="all">Category: All</option>
-            {PRESET_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </Form.Select>
-        </Col>
-
+       {/* Category Filter */}
+       <Col xl={2} xs={12} sm={4} md={3}>
+         <Dropdown>
+           <Dropdown.Toggle
+             variant="outline-secondary"
+             size="sm"
+             className="w-100 text-start d-flex justify-content-between align-items-center"
+             style={{ fontSize: "0.82rem" }}
+           >
+             {categoryFilter === 'all' ? 'Category: All' : categoryFilter}
+           </Dropdown.Toggle>
+       
+           <Dropdown.Menu className="w-100% shadow-sm" data-bs-theme={isLight ? "light" : "dark"}>
+             <Dropdown.Item
+               active={categoryFilter === 'all'}
+               onClick={() => {
+                 setCategoryFilter('all');
+                 setCurrentPage(1);
+               }}
+               style={{ fontSize: "0.82rem" }}
+             >
+               Category: All
+             </Dropdown.Item>
+       
+             {PRESET_CATEGORIES.map((cat) => (
+               <Dropdown.Item
+                 key={cat}
+                 active={categoryFilter === cat}
+                 onClick={() => {
+                   setCategoryFilter(cat);
+                   setCurrentPage(1);
+                 }}
+                 style={{ fontSize: "0.82rem" }}
+               >
+                 {cat}
+               </Dropdown.Item>
+             ))}
+           </Dropdown.Menu>
+         </Dropdown>
+       </Col>
         {/* Quick Date Chips + Reset Button */}
-        <Col xs={12} sm={8} md={3} className="d-flex align-items-center gap-1">
+        <Col xl={3} xs={12} sm={8} md={8} className="d-flex align-items-center gap-1">
           <div className="d-flex gap-1 flex-grow-1">
             {[
               { key: "all", label: "All" },

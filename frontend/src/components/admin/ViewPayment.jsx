@@ -1486,7 +1486,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
       {/* Category & Institution Breakdown (Row 2 - 7 Cards, Fully Balanced with Discounts) */}
       <Row className="mb-2 g-1 g-sm-2 row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-xl-7">
         {/* Project Card */}
-        <Col>
+        <Col xl={3} md={4} lg={3} xs={12}>
           <Card 
             className={`bg-dark text-white h-100 ${filters.category === 'project' ? 'border-warning shadow' : 'border-secondary'}`}
             style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
@@ -1530,7 +1530,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         </Col>
 
         {/* Internship Card */}
-        <Col>
+         <Col xl={3} md={4} lg={3} xs={12}>
           <Card 
             className={`bg-dark text-white h-100 ${filters.category === 'internship' ? 'border-primary shadow' : 'border-secondary'}`}
             style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
@@ -1574,7 +1574,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         </Col>
 
         {/* Academic Internship Card */}
-        <Col>
+         <Col xl={3} md={4} lg={3} xs={12}>
           <Card 
             className={`bg-dark text-white h-100 ${filters.category === 'academic internship' ? 'border-info shadow' : 'border-secondary'}`}
             style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
@@ -1618,7 +1618,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         </Col>
 
         {/* Client Card */}
-        <Col>
+         <Col xl={3} md={4} lg={3} xs={12}>
           <Card 
             className={`bg-dark text-white h-100 ${filters.category === 'client' ? 'border-success shadow' : 'border-secondary'}`}
             style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
@@ -1662,7 +1662,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         </Col>
 
         {/* Third Party / Direct Income Card */}
-        <Col>
+        <Col xl={3} md={4} lg={3} xs={12}>
           <Card 
             className={`bg-dark text-white h-100 ${filters.category === 'third_party' ? 'shadow' : 'border-secondary'}`}
             style={{ 
@@ -1706,7 +1706,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         </Col>
 
         {/* Nexus Card */}
-        <Col>
+         <Col xl={3} md={4} lg={3} xs={12}>
           <Card 
             className={`bg-dark text-white h-100 ${filters.institution === 'nexus' ? 'border-info shadow' : 'border-secondary'}`}
             style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
@@ -1737,7 +1737,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         </Col>
 
         {/* Trycode Card */}
-        <Col>
+         <Col xl={3} md={4} lg={3} xs={12}>
           <Card 
             className={`bg-dark text-white h-100 ${filters.institution === 'trycode' ? 'border-info shadow' : 'border-secondary'}`}
             style={{ cursor: 'pointer', transition: 'all 0.2s ease-in-out' }}
@@ -1772,7 +1772,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
       <div className="hub-filter-toolbar p-2 p-md-2.5 mb-2 mb-md-3 shadow-sm">
         <Row className="g-2 align-items-center">
           {/* Search */}
-          <Col xs={12} sm={6} md={3}>
+          <Col xl={2} xs={12} sm={12} md={5}>
             <InputGroup size="sm">
               <InputGroup.Text style={{ padding: "4px 8px" }}>
                 <i className="bi bi-search"></i>
@@ -1806,74 +1806,160 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
           </Col>
 
           {/* Category Filter */}
-          <Col xs={6} sm={3} md={2}>
-            <Form.Select
-              value={filters.category}
-              onChange={(e) => handleFilterChange('category', e.target.value)}
-              size="sm"
-              style={{ fontSize: "0.82rem" }}
-            >
-              <option value="all">Category: All</option>
-              <option value="project">Project</option>
-              <option value="internship">Internship</option>
-              <option value="academic internship">Academic Intern</option>
-              <option value="client">Client Only</option>
-              <option value="third_party">Third Party</option>
-            </Form.Select>
-          </Col>
+         <Col xl={2} xs={6} sm={3} md={4}>
+           <Dropdown>
+             <Dropdown.Toggle
+               variant="outline-secondary"
+               size="sm"
+               className="w-100"
+             >
+               {filters.category === 'all'
+                 ? 'Category: All'
+                 : filters.category}
+             </Dropdown.Toggle>         
+
+             <Dropdown.Menu className="w-100"data-bs-theme={isLight ? "light" : "dark"}>
+               {[
+                 { value: 'all', label: 'Category: All' },
+                 { value: 'project', label: 'Project' },
+                 { value: 'internship', label: 'Internship' },
+                 { value: 'academic internship', label: 'Academic Intern' },
+                 { value: 'client', label: 'Client Only' },
+                 { value: 'third_party', label: 'Third Party' },
+               ].map((item) => (
+                 <Dropdown.Item
+                   key={item.value}
+                   active={filters.category === item.value}
+                   onClick={() => handleFilterChange('category', item.value)}
+                 >
+                   {item.label}
+                 </Dropdown.Item>
+               ))}
+             </Dropdown.Menu>
+           </Dropdown>
+         </Col>
 
           {/* Payment Method / Account Filter */}
-          <Col xs={6} sm={3} md={2}>
-            <Form.Select
-              value={filters.paymentMethod}
-              onChange={(e) => handleFilterChange('paymentMethod', e.target.value)}
-              size="sm"
-              style={{ fontSize: "0.82rem" }}
-            >
-              <option value="all">Mode: All</option>
-              <option value="cash">Cash Only</option>
-              <option value="gpay">GPay (All)</option>
-              <option value="nsib">NSIB Bank</option>
-              <option value="tsib">TSIB Bank</option>
-              <option value="bank">Bank Transfer</option>
-              <option value="other">Other Account</option>
-              <option value="split">Split (Dual)</option>
-            </Form.Select>
-          </Col>
+          <Col xl={2} xs={6} sm={3} md={3}>
+            <Dropdown>
+              <Dropdown.Toggle
+                variant="outline-secondary"
+                size="sm"
+                className="w-100 text-start d-flex justify-content-between align-items-center"
+                style={{ fontSize: "0.82rem" }}
+              >
+                {[
+                  { value: 'all', label: 'Mode: All' },
+                  { value: 'cash', label: 'Cash Only' },
+                  { value: 'gpay', label: 'GPay (All)' },
+                  { value: 'nsib', label: 'NSIB Bank' },
+                  { value: 'tsib', label: 'TSIB Bank' },
+                  { value: 'bank', label: 'Bank Transfer' },
+                  { value: 'other', label: 'Other Account' },
+                  { value: 'split', label: 'Split (Dual)' },
+                ].find(item => item.value === filters.paymentMethod)?.label || 'Mode: All'}
+              </Dropdown.Toggle>          
 
+              <Dropdown.Menu className="w-100 shadow-sm" data-bs-theme={isLight ? "light" : "dark"}>
+                {[
+                  { value: 'all', label: 'Mode: All' },
+                  { value: 'cash', label: 'Cash Only' },
+                  { value: 'gpay', label: 'GPay (All)' },
+                  { value: 'nsib', label: 'NSIB Bank' },
+                  { value: 'tsib', label: 'TSIB Bank' },
+                  { value: 'bank', label: 'Bank Transfer' },
+                  { value: 'other', label: 'Other Account' },
+                  { value: 'split', label: 'Split (Dual)' },
+                ].map(item => (
+                  <Dropdown.Item
+                    key={item.value}
+                    active={filters.paymentMethod === item.value}
+                    onClick={() => handleFilterChange('paymentMethod', item.value)}
+                    style={{ fontSize: "0.82rem" }}
+                  >
+                    {item.label}
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown>
+          </Col>
           {/* Completion Percentage Filter */}
-          <Col xs={6} sm={3} md={2}>
-            <Form.Select
-              value={filters.paymentPercentage || 'all'}
-              onChange={(e) => handleFilterChange('paymentPercentage', e.target.value)}
-              size="sm"
-              style={{ fontSize: "0.82rem" }}
-            >
-              <option value="all">Completion: All</option>
-              <option value="0-25">0% - 25% Paid</option>
-              <option value="25-50">25% - 50% Paid</option>
-              <option value="50-75">50% - 75% Paid</option>
-              <option value="75-90">75% - 90% Paid</option>
-              <option value="90-100">90% - 100% Paid</option>
-            </Form.Select>
-          </Col>
-
-          {/* Institution Filter */}
-          <Col xs={6} sm={3} md={1}>
-            <Form.Select
-              value={filters.institution}
-              onChange={(e) => handleFilterChange('institution', e.target.value)}
-              size="sm"
-              style={{ fontSize: "0.82rem" }}
-            >
-              <option value="all">Inst: All</option>
-              <option value="nexus">Nexus</option>
-              <option value="trycode">Trycode</option>
-            </Form.Select>
-          </Col>
+         <Col xl={2} xs={6} sm={3} md={3}>
+           <Dropdown>
+             <Dropdown.Toggle
+               variant="outline-secondary"
+               size="sm"
+               className="w-100 text-start d-flex justify-content-between align-items-center"
+               style={{ fontSize: "0.82rem" }}
+             >
+               {[
+                 { value: 'all', label: 'Completion: All' },
+                 { value: '0-25', label: '0% - 25% Paid' },
+                 { value: '25-50', label: '25% - 50% Paid' },
+                 { value: '50-75', label: '50% - 75% Paid' },
+                 { value: '75-90', label: '75% - 90% Paid' },
+                 { value: '90-100', label: '90% - 100% Paid' },
+               ].find(item => item.value === (filters.paymentPercentage || 'all'))?.label}
+             </Dropdown.Toggle>
+         
+             <Dropdown.Menu className="w-100 shadow-sm"data-bs-theme={isLight ? "light" : "dark"}>
+               {[
+                 { value: 'all', label: 'Completion: All' },
+                 { value: '0-25', label: '0% - 25% Paid' },
+                 { value: '25-50', label: '25% - 50% Paid' },
+                 { value: '50-75', label: '50% - 75% Paid' },
+                 { value: '75-90', label: '75% - 90% Paid' },
+                 { value: '90-100', label: '90% - 100% Paid' },
+               ].map(item => (
+                 <Dropdown.Item
+                   key={item.value}
+                   active={(filters.paymentPercentage || 'all') === item.value}
+                   onClick={() => handleFilterChange('paymentPercentage', item.value)}
+                   style={{ fontSize: "0.82rem" }}
+                 >
+                   {item.label}
+                 </Dropdown.Item>
+               ))}
+             </Dropdown.Menu>
+           </Dropdown>
+         </Col>
+         {/* Institution Filter */}
+         <Col xl={2} xs={6} sm={3} md={3}>
+           <Dropdown>
+             <Dropdown.Toggle
+               variant="outline-secondary"
+               size="sm"
+               className="w-100 text-start d-flex justify-content-between align-items-center"
+               style={{ fontSize: "0.82rem" }}
+             >
+               {[
+                 { value: 'all', label: 'Inst: All' },
+                 { value: 'nexus', label: 'Nexus' },
+                 { value: 'trycode', label: 'Trycode' },
+               ].find(item => item.value === filters.institution)?.label || 'Inst: All'}
+             </Dropdown.Toggle>
+         
+             <Dropdown.Menu className="w-100 shadow-sm"data-bs-theme={isLight ? "light" : "dark"}>
+               {[
+                 { value: 'all', label: 'Inst: All' },
+                 { value: 'nexus', label: 'Nexus' },
+                 { value: 'trycode', label: 'Trycode' },
+               ].map(item => (
+                 <Dropdown.Item
+                   key={item.value}
+                   active={filters.institution === item.value}
+                   onClick={() => handleFilterChange('institution', item.value)}
+                   style={{ fontSize: "0.82rem" }}
+                 >
+                   {item.label}
+                 </Dropdown.Item>
+               ))}
+             </Dropdown.Menu>
+           </Dropdown>
+         </Col>
 
           {/* Quick Date Chips & Date Range */}
-          <Col xs={12} md={2} className="d-flex align-items-center gap-1 justify-content-md-end flex-wrap">
+          <Col xl={2} xs={12} md={5} className="d-flex align-items-center gap-1 justify-content-md-end flex-wrap">
             <div className="btn-group btn-group-sm" role="group">
               <Button
                 variant={!filters.startDate && !filters.endDate ? "primary" : "outline-secondary"}
@@ -2618,4 +2704,4 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
   );
 };
 
-export default PaymentView;
+export default PaymentView;

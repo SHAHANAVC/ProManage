@@ -550,7 +550,7 @@ const ExpenseTracker = ({
             )}
           </div>
 
-          <div className="d-flex align-items-center gap-1.5 flex-wrap w-100 w-sm-auto justify-content-start justify-content-sm-end">
+          <div className="d-flex align-items-center gap-1 flex-wrap w-100 w-sm-auto justify-content-start justify-content-sm-end">
             {activeTab === "expenses" ? (
               <>
                 <Button

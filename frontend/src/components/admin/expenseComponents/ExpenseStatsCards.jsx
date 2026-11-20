@@ -10,7 +10,7 @@ const ExpenseStatsCards = ({ stats, statsLoading }) => {
   return (
     <Row className="g-2 g-md-3 mb-3">
       {/* All-Time Total */}
-      <Col xs={6} lg={3}>
+      <Col xs={12} md={6} lg={3}>
         <Card
           className="hub-kpi-card text-white h-100 shadow-sm border-0"
           style={isLight ? { borderRadius: "12px" } : {
@@ -42,7 +42,7 @@ const ExpenseStatsCards = ({ stats, statsLoading }) => {
       </Col>
 
       {/* This Month */}
-      <Col xs={6} lg={3}>
+      <Col xs={12} md={6} lg={3}>
         <Card
           className="hub-kpi-card text-white h-100 shadow-sm border-0"
           style={isLight ? { borderRadius: "12px" } : {
@@ -74,7 +74,7 @@ const ExpenseStatsCards = ({ stats, statsLoading }) => {
       </Col>
 
       {/* TryCode Total */}
-      <Col xs={6} lg={3}>
+      <Col xs={12} md={6} lg={3}>
         <Card
           className="hub-kpi-card text-white h-100 shadow-sm border-0"
           style={isLight ? { borderRadius: "12px" } : {
@@ -106,7 +106,7 @@ const ExpenseStatsCards = ({ stats, statsLoading }) => {
       </Col>
 
       {/* Nexus Total */}
-      <Col xs={6} lg={3}>
+      <Col xs={12} md={6} lg={3}>
         <Card
           className="hub-kpi-card text-white h-100 shadow-sm border-0"
           style={isLight ? { borderRadius: "12px" } : {

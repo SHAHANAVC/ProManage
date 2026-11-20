@@ -12,6 +12,7 @@ import {
   Form,
   InputGroup,
   Pagination,
+  Dropdown,
 } from "react-bootstrap";
 import PaymentView from "./ViewPayment";
 import ExpenseTracker from "./ExpenseTracker";
@@ -446,47 +447,114 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
                   </InputGroup>
                 </Col>
 
-                <Col xs={6} sm={3} md={2}>
-                  <Form.Select
-                    size="sm"
-                    value={trInstitution}
-                    onChange={(e) => setTrInstitution(e.target.value)}
-                    style={{ fontSize: "0.82rem" }}
-                  >
-                    <option value="all">Company: All</option>
-                    <option value="trycode">TryCode</option>
-                    <option value="nexus">Nexus</option>
-                  </Form.Select>
-                </Col>
+               <Col xs={6} sm={3} md={2}>
+                 <Dropdown>
+                   <Dropdown.Toggle
+                     variant="outline-secondary"
+                     size="sm"
+                     className="w-100 text-start d-flex justify-content-between align-items-center"
+                     style={{ fontSize: "0.82rem" }}
+                   >
+                     {trInstitution === 'all'
+                       ? 'Company: All'
+                       : trInstitution === 'trycode'
+                         ? 'TryCode'
+                         : 'Nexus'}
+                   </Dropdown.Toggle>
+               
+                   <Dropdown.Menu className="w-100 shadow-sm" data-bs-theme={isLight ? "light" : "dark"}>
+                     {[
+                       { value: 'all', label: 'Company: All' },
+                       { value: 'trycode', label: 'TryCode' },
+                       { value: 'nexus', label: 'Nexus' },
+                     ].map(item => (
+                       <Dropdown.Item
+                         key={item.value}
+                         active={trInstitution === item.value}
+                         onClick={() => setTrInstitution(item.value)}
+                         style={{ fontSize: "0.82rem" }}
+                       >
+                         {item.label}
+                       </Dropdown.Item>
+                     ))}
+                   </Dropdown.Menu>
+                 </Dropdown>
+               </Col>
+
+               <Col xs={6} sm={3} md={2}>
+                 <Dropdown>
+                   <Dropdown.Toggle
+                     variant="outline-secondary"
+                     size="sm"
+                     className="w-100 text-start d-flex justify-content-between align-items-center"
+                     style={{ fontSize: "0.82rem" }}
+                   >
+                     {[
+                       { value: 'all', label: 'From: All' },
+                       { value: 'cash', label: 'From: Cash' },
+                       { value: 'nsib', label: 'From: NSIB' },
+                       { value: 'tsib', label: 'From: TSIB' },
+                       { value: 'other', label: 'From: Other' },
+                     ].find(item => item.value === trFromAccount)?.label || 'From: All'}
+                   </Dropdown.Toggle>
+               
+                   <Dropdown.Menu className="w-100 shadow-sm" data-bs-theme={isLight ? "light" : "dark"}>
+                     {[
+                       { value: 'all', label: 'From: All' },
+                       { value: 'cash', label: 'From: Cash' },
+                       { value: 'nsib', label: 'From: NSIB' },
+                       { value: 'tsib', label: 'From: TSIB' },
+                       { value: 'other', label: 'From: Other' },
+                     ].map(item => (
+                       <Dropdown.Item
+                         key={item.value}
+                         active={trFromAccount === item.value}
+                         onClick={() => setTrFromAccount(item.value)}
+                         style={{ fontSize: "0.82rem" }}
+                       >
+                         {item.label}
+                       </Dropdown.Item>
+                     ))}
+                   </Dropdown.Menu>
+                 </Dropdown>
+               </Col>
 
                 <Col xs={6} sm={3} md={2}>
-                  <Form.Select
-                    size="sm"
-                    value={trFromAccount}
-                    onChange={(e) => setTrFromAccount(e.target.value)}
-                    style={{ fontSize: "0.82rem" }}
-                  >
-                    <option value="all">From: All</option>
-                    <option value="cash">From: Cash</option>
-                    <option value="nsib">From: NSIB</option>
-                    <option value="tsib">From: TSIB</option>
-                    <option value="other">From: Other</option>
-                  </Form.Select>
-                </Col>
-
-                <Col xs={6} sm={3} md={2}>
-                  <Form.Select
-                    size="sm"
-                    value={trToAccount}
-                    onChange={(e) => setTrToAccount(e.target.value)}
-                    style={{ fontSize: "0.82rem" }}
-                  >
-                    <option value="all">To: All</option>
-                    <option value="nsib">To: NSIB</option>
-                    <option value="tsib">To: TSIB</option>
-                    <option value="cash">To: Cash</option>
-                    <option value="other">To: Other</option>
-                  </Form.Select>
+                  <Dropdown>
+                    <Dropdown.Toggle
+                      variant="outline-secondary"
+                      size="sm"
+                      className="w-100 text-start d-flex justify-content-between align-items-center"
+                      style={{ fontSize: "0.82rem" }}
+                    >
+                      {[
+                        { value: 'all', label: 'To: All' },
+                        { value: 'nsib', label: 'To: NSIB' },
+                        { value: 'tsib', label: 'To: TSIB' },
+                        { value: 'cash', label: 'To: Cash' },
+                        { value: 'other', label: 'To: Other' },
+                      ].find(item => item.value === trToAccount)?.label || 'To: All'}
+                    </Dropdown.Toggle>
+                
+                    <Dropdown.Menu className="w-100 shadow-sm"data-bs-theme={isLight ? "light" : "dark"}>
+                      {[
+                        { value: 'all', label: 'To: All' },
+                        { value: 'nsib', label: 'To: NSIB' },
+                        { value: 'tsib', label: 'To: TSIB' },
+                        { value: 'cash', label: 'To: Cash' },
+                        { value: 'other', label: 'To: Other' },
+                      ].map(item => (
+                        <Dropdown.Item
+                          key={item.value}
+                          active={trToAccount === item.value}
+                          onClick={() => setTrToAccount(item.value)}
+                          style={{ fontSize: "0.82rem" }}
+                        >
+                          {item.label}
+                        </Dropdown.Item>
+                      ))}
+                    </Dropdown.Menu>
+                  </Dropdown>
                 </Col>
 
                 <Col xs={6} sm={9} md={3} className="d-flex gap-1 justify-content-end">
@@ -517,152 +585,251 @@ const IncomeExpenseManager = ({ userData, initialTab = "cashflow" }) => {
             </div>
 
             {/* Transfers Table */}
-            <div
-              className="table-responsive shadow-sm"
-              style={{
-                borderRadius: "12px",
-                border: isLight ? "1px solid rgba(0, 0, 0, 0.1)" : "1px solid rgba(255, 255, 255, 0.08)",
-                background: isLight ? "#ffffff" : "rgba(15, 23, 42, 0.6)",
-              }}
-            >
-              <Table hover variant={isLight ? undefined : "dark"} className="mb-0 align-middle" style={{ fontSize: "0.85rem" }}>
-                <thead style={{ background: isLight ? "#f1f5f9" : "#1e293b" }}>
-                  <tr>
-                    <th style={{ padding: "12px", borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)" }}>Date & Time</th>
-                    <th style={{ padding: "12px", borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)" }}>Institution</th>
-                    <th style={{ padding: "12px", borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)" }}>Transfer Pathway (From ➔ To)</th>
-                    <th style={{ padding: "12px", borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)" }} className="text-end">Amount</th>
-                    <th style={{ padding: "12px", borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)" }}>Transferred By</th>
-                    <th style={{ padding: "12px", borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)" }}>Remarks</th>
-                    {isAdmin && (
-                      <th style={{ padding: "12px", borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)" }} className="text-center">Action</th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {transfersLoading ? (
-                    <tr>
-                      <td colSpan={isAdmin ? 7 : 6} className="text-center py-5 text-light opacity-75">
-                        <Spinner animation="border" size="sm" className="me-2 text-info" />
-                        Loading transfer records...
-                      </td>
-                    </tr>
-                  ) : transfers.length === 0 ? (
-                    <tr>
-                      <td colSpan={isAdmin ? 7 : 6} className="text-center py-5">
-                        <div className="text-light opacity-50 mb-2">
-                          <i className="bi bi-arrow-left-right fs-1 d-block mb-2"></i>
-                          No internal account transfer records found.
-                        </div>
-                        <Button
-                          variant="info"
-                          size="sm"
-                          className="text-white fw-semibold mt-2"
-                          onClick={() => setShowTransferModal(true)}
-                        >
-                          <i className="bi bi-plus-circle me-1"></i>Record First Transfer
-                        </Button>
-                      </td>
-                    </tr>
-                  ) : (
-                    transfers.map((item) => (
-                      <tr
-                        key={item._id}
-                        style={{
-                          borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.06)",
-                          cursor: "pointer",
-                        }}
-                        onClick={() => {
-                          setSelectedTransferForDetail(item);
-                          setShowTransferDetailModal(true);
-                        }}
-                      >
-                        <td style={{ padding: "12px" }}>
-                          <div className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>
-                            {formatISTDate(item.transferDate, {
-                              day: "2-digit",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </div>
-                          <small className={`${isLight ? "text-muted" : "text-light opacity-50"} d-block`} style={{ fontSize: "0.72rem" }}>
-                            {formatISTTime(item.createdAt)}
-                          </small>
-                        </td>
 
-                        <td style={{ padding: "12px" }}>
-                          <Badge
-                            bg={item.institution === "trycode" ? "primary" : "info"}
-                            className="text-uppercase px-2 py-1"
-                            style={{ fontSize: "0.72rem", letterSpacing: "0.5px" }}
-                          >
-                            {item.institution}
-                          </Badge>
-                        </td>
-
-                        <td style={{ padding: "12px" }}>
-                          <div className="d-flex align-items-center gap-1.5 flex-wrap">
-                            <Badge bg="success" className="text-uppercase px-2 py-1" style={{ fontSize: "0.75rem" }}>
-                              {item.fromAccount}
-                            </Badge>
-                            <i className="bi bi-arrow-right text-info mx-1"></i>
-                            <Badge bg="info" className="text-uppercase px-2 py-1" style={{ fontSize: "0.75rem" }}>
-                              {item.toAccount}
-                            </Badge>
-                          </div>
-                        </td>
-
-                        <td style={{ padding: "12px" }} className="text-end">
-                          <div className="fw-bold text-success" style={{ fontSize: "0.95rem" }}>
-                            ₹{Number(item.amount || 0).toLocaleString("en-IN")}
-                          </div>
-                        </td>
-
-                        <td style={{ padding: "12px" }}>
-                          <div className="d-flex align-items-center gap-1.5">
-                            <i className={`bi bi-person-circle ${isLight ? "text-muted" : "text-light opacity-50"}`}></i>
-                            <span className={`fw-medium ${isLight ? "text-dark" : "text-white"}`}>{item.transferredBy || "Staff"}</span>
-                          </div>
-                        </td>
-
-                        <td style={{ padding: "12px" }}>
-                          <span
-                            className={`${isLight ? "text-secondary" : "text-light opacity-75"} d-inline-block text-truncate`}
-                            style={{ maxWidth: "240px", fontSize: "0.82rem" }}
-                            title={item.remarks}
-                          >
-                            {item.remarks || "-"}
-                          </span>
-                        </td>
-
-                        {isAdmin && (
-                          <td style={{ padding: "12px" }} className="text-center" onClick={(e) => e.stopPropagation()}>
-                            <Button
-                              variant="outline-danger"
-                              size="sm"
-                              className="p-1 px-2"
-                              title="Delete Transfer Record"
-                              disabled={deletingTransferId === item._id}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteTransfer(item._id);
-                              }}
-                              style={{ borderRadius: "6px" }}
-                            >
-                              {deletingTransferId === item._id ? (
-                                <Spinner animation="border" size="sm" />
-                              ) : (
-                                <i className="bi bi-trash3"></i>
-                              )}
-                            </Button>
-                          </td>
-                        )}
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </Table>
-            </div>
+           <div
+             className="d-none d-md-block table-responsive shadow-sm"
+             style={{
+               borderRadius: "12px",
+               border: isLight
+                 ? "1px solid rgba(0, 0, 0, 0.1)"
+                 : "1px solid rgba(255, 255, 255, 0.08)",
+               background: isLight ? "#ffffff" : "rgba(15, 23, 42, 0.6)",
+             }}
+           >
+             <Table
+               hover
+               variant={isLight ? undefined : "dark"}
+               className="mb-0 align-middle"
+               style={{ fontSize: "0.85rem", minWidth: "850px" }}
+             >
+               <thead style={{ background: isLight ? "#f1f5f9" : "#1e293b" }}>
+                 <tr>
+                   {["Date & Time", "Institution", "Transfer Pathway (From ➔ To)", "Amount", "Transferred By", "Remarks"].map((heading) => (
+                     <th
+                       key={heading}
+                       className={heading === "Amount" ? "text-end" : ""}
+                       style={{
+                         padding: "12px",
+                         whiteSpace: "nowrap",
+                         borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)",
+                       }}
+                     >
+                       {heading}
+                     </th>
+                   ))}
+                   {isAdmin && (
+                     <th className="text-center" style={{ padding: "12px" }}>Action</th>
+                   )}
+                 </tr>
+               </thead>
+           
+               <tbody>
+                 {transfersLoading ? (
+                   <tr>
+                     <td colSpan={isAdmin ? 7 : 6} className="text-center py-5">
+                       <Spinner animation="border" size="sm" className="me-2 text-info" />
+                       Loading transfer records...
+                     </td>
+                   </tr>
+                 ) : transfers.length === 0 ? (
+                   <tr>
+                     <td colSpan={isAdmin ? 7 : 6} className="text-center py-5">
+                       <i className="bi bi-arrow-left-right fs-1 d-block mb-2 opacity-50"></i>
+                       No internal account transfer records found.
+                       <div>
+                         <Button
+                           variant="info"
+                           size="sm"
+                           className="text-white fw-semibold mt-2"
+                           onClick={() => setShowTransferModal(true)}
+                         >
+                           <i className="bi bi-plus-circle me-1"></i>
+                           Record First Transfer
+                         </Button>
+                       </div>
+                     </td>
+                   </tr>
+                 ) : (
+                   transfers.map((item) => (
+                     <tr
+                       key={item._id}
+                       onClick={() => {
+                         setSelectedTransferForDetail(item);
+                         setShowTransferDetailModal(true);
+                       }}
+                       style={{
+                         borderColor: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.06)",
+                         cursor: "pointer",
+                       }}
+                     >
+                       <td style={{ padding: "12px", whiteSpace: "nowrap" }}>
+                         <div className="fw-semibold">
+                           {formatISTDate(item.transferDate, {
+                             day: "2-digit", month: "short", year: "numeric",
+                           })}
+                         </div>
+                         <small className="text-muted d-block">
+                           {formatISTTime(item.createdAt)}
+                         </small>
+                       </td>
+                       <td style={{ padding: "12px" }}>
+                         <Badge bg={item.institution === "trycode" ? "primary" : "info"}>
+                           {item.institution}
+                         </Badge>
+                       </td>
+                       <td style={{ padding: "12px" }}>
+                         <div className="d-flex align-items-center gap-2 flex-wrap">
+                           <Badge bg="success">{item.fromAccount}</Badge>
+                           <i className="bi bi-arrow-right text-info"></i>
+                           <Badge bg="info">{item.toAccount}</Badge>
+                         </div>
+                       </td>
+                       <td className="text-end" style={{ padding: "12px", whiteSpace: "nowrap" }}>
+                         <span className="fw-bold text-success">
+                           ₹{Number(item.amount || 0).toLocaleString("en-IN")}
+                         </span>
+                       </td>
+                       <td style={{ padding: "12px", whiteSpace: "nowrap" }}>
+                         {item.transferredBy || "Staff"}
+                       </td>
+                       <td style={{ padding: "12px", minWidth: "150px" }}>
+                         <span className="d-inline-block text-truncate" style={{ maxWidth: "200px" }} title={item.remarks}>
+                           {item.remarks || "-"}
+                         </span>
+                       </td>
+                       {isAdmin && (
+                         <td className="text-center" style={{ padding: "12px" }} onClick={(e) => e.stopPropagation()}>
+                           <Button
+                             variant="outline-danger"
+                             size="sm"
+                             disabled={deletingTransferId === item._id}
+                             onClick={(e) => {
+                               e.stopPropagation();
+                               handleDeleteTransfer(item._id);
+                             }}
+                           >
+                             {deletingTransferId === item._id
+                               ? <Spinner animation="border" size="sm" />
+                               : <i className="bi bi-trash3"></i>}
+                           </Button>
+                         </td>
+                       )}
+                     </tr>
+                   ))
+                 )}
+               </tbody>
+             </Table>
+           </div>
+           
+           {/* Mobile - Card View */}
+           <div className="d-md-none">
+             {transfersLoading ? (
+               <div className="text-center py-5">
+                 <Spinner animation="border" size="sm" className="me-2 text-info" />
+                 Loading transfer records...
+               </div>
+             ) : transfers.length === 0 ? (
+               <div className="text-center py-4">
+                 <i className="bi bi-arrow-left-right fs-1 d-block mb-2 opacity-50"></i>
+                 No internal account transfer records found.
+                 <div>
+                   <Button
+                     variant="info"
+                     size="sm"
+                     className="text-white fw-semibold mt-2"
+                     onClick={() => setShowTransferModal(true)}
+                   >
+                     <i className="bi bi-plus-circle me-1"></i>
+                     Record First Transfer
+                   </Button>
+                 </div>
+               </div>
+             ) : (
+               <div className="d-flex flex-column gap-2">
+                 {transfers.map((item) => (
+                   <div
+                     key={item._id}
+                     className="shadow-sm p-3"
+                     onClick={() => {
+                       setSelectedTransferForDetail(item);
+                       setShowTransferDetailModal(true);
+                     }}
+                     style={{
+                       borderRadius: "12px",
+                       border: isLight
+                         ? "1px solid rgba(0,0,0,0.1)"
+                         : "1px solid rgba(255,255,255,0.08)",
+                       background: isLight ? "#ffffff" : "rgba(15, 23, 42, 0.6)",
+                       cursor: "pointer",
+                     }}
+                   >
+                     <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
+                       <div>
+                         <div className={`fw-semibold ${isLight ? "text-dark" : "text-white"}`}>
+                           {formatISTDate(item.transferDate, {
+                             day: "2-digit", month: "short", year: "numeric",
+                           })}
+                         </div>
+                         <small className="text-muted">
+                           {formatISTTime(item.createdAt)}
+                         </small>
+                       </div>
+                       <Badge bg={item.institution === "trycode" ? "primary" : "info"}>
+                         {item.institution}
+                       </Badge>
+                     </div>
+           
+                     <div className="text-center py-2 mb-3 rounded"
+                       style={{ background: isLight ? "#f1f5f9" : "rgba(255,255,255,0.05)" }}>
+                       <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                         <Badge bg="success" className="px-2 py-2">{item.fromAccount}</Badge>
+                         <i className="bi bi-arrow-right text-info"></i>
+                         <Badge bg="info" className="px-2 py-2">{item.toAccount}</Badge>
+                       </div>
+                       <div className="fw-bold text-success mt-2" style={{ fontSize: "1.15rem" }}>
+                         ₹{Number(item.amount || 0).toLocaleString("en-IN")}
+                       </div>
+                     </div>
+           
+                     <div className="d-flex justify-content-between align-items-center gap-2">
+                       <div className="small">
+                         <span className="text-muted">Transferred By</span>
+                         <div className={`fw-medium ${isLight ? "text-dark" : "text-white"}`}>
+                           <i className="bi bi-person-circle me-1"></i>
+                           {item.transferredBy || "Staff"}
+                         </div>
+                       </div>
+           
+                       {isAdmin && (
+                         <Button
+                           variant="outline-danger"
+                           size="sm"
+                           onClick={(e) => {
+                             e.stopPropagation();
+                             handleDeleteTransfer(item._id);
+                           }}
+                           disabled={deletingTransferId === item._id}
+                         >
+                           {deletingTransferId === item._id
+                             ? <Spinner animation="border" size="sm" />
+                             : <i className="bi bi-trash3"></i>}
+                         </Button>
+                       )}
+                     </div>
+           
+                     {item.remarks && (
+                       <div className="mt-2 pt-2 border-top">
+                         <small className="text-muted">Remarks</small>
+                         <div className={`small ${isLight ? "text-secondary" : "text-light opacity-75"}`}>
+                           {item.remarks}
+                         </div>
+                       </div>
+                     )}
+                   </div>
+                 ))}
+               </div>
+             )}
+           </div>
 
             {/* Pagination */}
             {transfersTotalPages > 1 && (
