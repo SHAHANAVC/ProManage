@@ -269,31 +269,15 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
   }, [globalData]);
 
   const getCompletionInfo = (payment) => {
-    // If student/client registered info is available in globalData, check latest balance/status
-    let latestBalance = payment.balance;
-    if (globalData && globalData.success && Array.isArray(globalData.data)) {
-      const match = globalData.data.find(s => 
-        (payment.formId && s.formId === payment.formId) ||
-        (payment.groupNo && s.groupNo === payment.groupNo) ||
-        (payment.clientId && (String(s._id) === String(payment.clientId) || String(s.clientId) === String(payment.clientId)))
-      );
-      if (match) {
-        if (match.isDelivered || (match.paymentStatus && ['completed', 'paid'].includes(match.paymentStatus.toLowerCase()))) {
-          return { percentage: 100, variant: 'success' };
-        }
-        if (match.paymentInfo && match.paymentInfo.balance !== undefined) {
-          latestBalance = match.paymentInfo.balance;
-        }
-      }
-    }
-
     const totalFees = Number(payment.fees) || 0;
-    const balance = (latestBalance !== undefined && latestBalance !== null) ? Number(latestBalance) : totalFees;
+    const balance = (payment.balance !== undefined && payment.balance !== null) ? Number(payment.balance) : totalFees;
     const paidAmount = Math.max(totalFees - balance, 0);
-    const percentage = totalFees > 0 ? Math.round((paidAmount / totalFees) * 100) : (balance === 0 ? 100 : 0);
+    const percentage = totalFees > 0 
+      ? (balance <= 0 ? 100 : Math.min(99, Math.round((paidAmount / totalFees) * 100))) 
+      : (balance <= 0 ? 100 : 0);
 
     let variant = 'danger';
-    if (percentage >= 100) variant = 'success';
+    if (percentage >= 100 || balance <= 0) variant = 'success';
     else if (percentage >= 90) variant = 'info';
     else if (percentage >= 50) variant = 'warning';
     else if (percentage > 0) variant = 'primary';
@@ -360,8 +344,9 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
           case '75-90':
             return percentage > 75 && percentage <= 90 && !isPaid100;
           case '90-100':
-          case '100':
             return isPaid100 || (percentage >= 90 && percentage <= 100);
+          case '100':
+            return isPaid100;
           default:
             return true;
         }
@@ -520,21 +505,57 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
 
   const exportToExcel = () => {
     try {
-      const worksheet = XLSX.utils.json_to_sheet(payments.map(payment => ({
-        'Transaction Date': formatDate(payment.paymentDate),
-        'Transaction Added Date': formatDate(payment.addedDate || payment.createdAt),
-        'Time': formatTime(payment.paymentDate),
-        'Name': payment.memberName || 'N/A',
-        'Category': payment.category,
-        'Form ID': payment.formId || payment.groupNo || 'N/A',
-        'Amount': payment.paidAmount,
-        'Completion %': `${getCompletionInfo(payment).percentage}%`,
-        'Payment Method': payment.paymentMethod === 'gpay'
-          ? `GPay (${payment.gpayAccount === 'other' ? (payment.otherAccount || 'Other') : (payment.gpayAccount || '').toUpperCase()})`
-          : payment.paymentMethod,
-        'Institution': payment.institution,
-        'Remarks': getPaymentRemark(payment)
-      })));
+      const worksheet = XLSX.utils.json_to_sheet(payments.map(payment => {
+        const studentMatch = globalData && globalData.success && Array.isArray(globalData.data)
+          ? globalData.data.find(s => 
+              (payment.formId && s.formId === payment.formId) ||
+              (payment.groupNo && s.groupNo === payment.groupNo) ||
+              (payment.clientId && (String(s._id) === String(payment.clientId) || String(s.clientId) === String(payment.clientId)))
+            )
+          : null;
+
+        const isProject = (payment.category || '').toLowerCase() === 'project';
+        const college = payment.college && payment.college !== 'N/A'
+          ? payment.college
+          : (studentMatch?.college || studentMatch?.qualification || '-');
+        
+        const topicName = payment.projectName && payment.projectName !== 'N/A'
+          ? payment.projectName
+          : (studentMatch?.projectName || studentMatch?.course || studentMatch?.technology || '-');
+          
+        const phone = payment.phoneNumber && payment.phoneNumber !== 'N/A'
+          ? payment.phoneNumber
+          : (studentMatch?.groupMembers?.[0]?.phone || studentMatch?.phone || payment.memberEmail || '-');
+          
+        const projectStatus = payment.projectStatus && payment.projectStatus !== 'N/A'
+          ? payment.projectStatus
+          : (studentMatch?.projectStatus || '-');
+
+        const studentProgress = studentMatch?.completionPercentage !== undefined
+          ? `${studentMatch.completionPercentage}%`
+          : (payment.completionPercentage !== undefined ? `${payment.completionPercentage}%` : '-');
+
+        return {
+          'Transaction Date': formatDate(payment.paymentDate),
+          'Transaction Added Date': formatDate(payment.addedDate || payment.createdAt),
+          'Time': formatTime(payment.paymentDate),
+          'Name': payment.memberName || 'N/A',
+          'Phone Number': phone,
+          'Category': payment.category,
+          'Form ID': payment.formId || payment.groupNo || 'N/A',
+          'Topic Name': topicName,
+          'College': college,
+          'Project Status': projectStatus,
+          'Student Progress': studentProgress,
+          'Amount': payment.paidAmount,
+          'Completion %': `${getCompletionInfo(payment).percentage}%`,
+          'Payment Method': payment.paymentMethod === 'gpay'
+            ? `GPay (${payment.gpayAccount === 'other' ? (payment.otherAccount || 'Other') : (payment.gpayAccount || '').toUpperCase()})`
+            : payment.paymentMethod,
+          'Institution': payment.institution,
+          'Remarks': getPaymentRemark(payment)
+        };
+      }));
 
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Payments');
@@ -547,19 +568,54 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
 
   const exportToCSV = () => {
     try {
-      const worksheet = XLSX.utils.json_to_sheet(payments.map(payment => ({
-        'Transaction Date': formatDate(payment.paymentDate),
-        'Transaction Added Date': formatDate(payment.addedDate || payment.createdAt),
-        'Time': formatTime(payment.paymentDate),
-        'Name': payment.memberName || 'N/A',
-        'Category': payment.category,
-        'Form ID': payment.formId || payment.groupNo || 'N/A',
-        'Amount': payment.paidAmount,
-        'Payment Method': payment.paymentMethod === 'gpay'
-          ? `GPay (${payment.gpayAccount === 'other' ? (payment.otherAccount || 'Other') : (payment.gpayAccount || '').toUpperCase()})`
-          : payment.paymentMethod,
-        'Institution': payment.institution
-      })));
+      const worksheet = XLSX.utils.json_to_sheet(payments.map(payment => {
+        const studentMatch = globalData && globalData.success && Array.isArray(globalData.data)
+          ? globalData.data.find(s => 
+              (payment.formId && s.formId === payment.formId) ||
+              (payment.groupNo && s.groupNo === payment.groupNo) ||
+              (payment.clientId && (String(s._id) === String(payment.clientId) || String(s.clientId) === String(payment.clientId)))
+            )
+          : null;
+
+        const college = payment.college && payment.college !== 'N/A'
+          ? payment.college
+          : (studentMatch?.college || studentMatch?.qualification || '-');
+        
+        const topicName = payment.projectName && payment.projectName !== 'N/A'
+          ? payment.projectName
+          : (studentMatch?.projectName || studentMatch?.course || studentMatch?.technology || '-');
+          
+        const phone = payment.phoneNumber && payment.phoneNumber !== 'N/A'
+          ? payment.phoneNumber
+          : (studentMatch?.groupMembers?.[0]?.phone || studentMatch?.phone || payment.memberEmail || '-');
+          
+        const projectStatus = payment.projectStatus && payment.projectStatus !== 'N/A'
+          ? payment.projectStatus
+          : (studentMatch?.projectStatus || '-');
+
+        const studentProgress = studentMatch?.completionPercentage !== undefined
+          ? `${studentMatch.completionPercentage}%`
+          : (payment.completionPercentage !== undefined ? `${payment.completionPercentage}%` : '-');
+
+        return {
+          'Transaction Date': formatDate(payment.paymentDate),
+          'Transaction Added Date': formatDate(payment.addedDate || payment.createdAt),
+          'Time': formatTime(payment.paymentDate),
+          'Name': payment.memberName || 'N/A',
+          'Phone Number': phone,
+          'Category': payment.category,
+          'Form ID': payment.formId || payment.groupNo || 'N/A',
+          'Topic Name': topicName,
+          'College': college,
+          'Project Status': projectStatus,
+          'Student Progress': studentProgress,
+          'Amount': payment.paidAmount,
+          'Payment Method': payment.paymentMethod === 'gpay'
+            ? `GPay (${payment.gpayAccount === 'other' ? (payment.otherAccount || 'Other') : (payment.gpayAccount || '').toUpperCase()})`
+            : payment.paymentMethod,
+          'Institution': payment.institution
+        };
+      }));
 
       const csv = XLSX.utils.sheet_to_csv(worksheet);
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -979,7 +1035,14 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             {payment.category === 'third_party' ? (
               <span className="text-secondary">-</span>
             ) : (
-              payment.fees ? `₹${payment.fees?.toLocaleString()}` : 'N/A'
+              (() => {
+                const studentMatch = globalData?.data?.find(s => 
+                  (payment.formId && s.formId === payment.formId) ||
+                  (payment.groupNo && s.groupNo === payment.groupNo)
+                );
+                const displayFees = payment.fees || studentMatch?.fees;
+                return displayFees ? `₹${displayFees?.toLocaleString('en-IN')}` : 'N/A';
+              })()
             )}
           </td>
           <td style={{
@@ -2279,7 +2342,10 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
               )}
 
               {(() => {
-                const totalFees = selectedPaymentGroup[0]?.fees || 0;
+                const studentMatch = globalData?.data?.find(s => 
+                  (selectedFormId && (s.formId === selectedFormId || s.groupNo === selectedFormId))
+                );
+                const totalFees = selectedPaymentGroup[0]?.fees || studentMatch?.fees || 0;
                 const totalPaidGross = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.paidAmount) || 0), 0);
                 const totalRefunded = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.refundedAmount) || 0), 0);
                 const netPaid = Math.max(0, totalPaidGross - totalRefunded);

@@ -271,10 +271,22 @@ export const getAllPayments = async (req, res) => {
       
       if (student) {
         paymentObj.projectStatus = student.projectStatus || "N/A";
+        paymentObj.completionPercentage = student.completionPercentage || 0;
+        paymentObj.projectName = student.projectName || student.course || "N/A";
+        paymentObj.college = student.college || student.qualification || "N/A";
+        paymentObj.phoneNumber = student.category === "project"
+          ? (student.groupMembers?.[0]?.phone || student.phone || "N/A")
+          : (student.phone || "N/A");
       } else if (client) {
         paymentObj.projectStatus = client.status || "N/A";
+        paymentObj.projectName = client.projectName || "N/A";
+        paymentObj.college = "N/A";
+        paymentObj.phoneNumber = client.phoneNumber || "N/A";
       } else {
         paymentObj.projectStatus = "N/A";
+        paymentObj.projectName = "N/A";
+        paymentObj.college = "N/A";
+        paymentObj.phoneNumber = "N/A";
       }
 
       return paymentObj;
