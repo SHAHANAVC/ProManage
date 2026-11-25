@@ -14,6 +14,28 @@ import PaginationBar from '../common/PaginationBar';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 
+export const getStudentPaymentPercentage = (student) => {
+  if (!student) return 0;
+  if (student.isDelivered) return 100;
+  const status = (student.paymentStatus || '').toLowerCase().trim();
+  if (status === 'completed' || status === 'paid') return 100;
+
+  const fees = Number(student.fees || 0);
+  const totalPaid = Number(student.paymentInfo?.totalPaid || 0);
+  const totalDiscount = Number(student.paymentInfo?.totalDiscount || 0);
+  const balance = student.paymentInfo?.balance;
+
+  if (balance !== undefined && balance !== null && Number(balance) <= 0 && (totalPaid > 0 || fees > 0)) {
+    return 100;
+  }
+  if (fees > 0) {
+    if ((totalPaid + totalDiscount) >= fees) return 100;
+    return Math.min(100, Math.max(0, Math.round(((totalPaid + totalDiscount) / fees) * 100)));
+  }
+  if (fees <= 0 && totalPaid > 0) return 100;
+  return 0;
+};
+
 const getStatusBadge = (status) => {
   const statusLower = (status || 'joined').toLowerCase();
   let bg = 'rgba(108, 117, 125, 0.15)'; // default secondary
@@ -101,6 +123,7 @@ const Adminstudent = ({ userData }) => {
   const [enrollmentFilter, setEnrollmentFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [pcategoryFilter, setPcategoryFilter] = useState('all');
+  const [paymentFilter, setPaymentFilter] = useState('all');
 
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -158,12 +181,25 @@ const Adminstudent = ({ userData }) => {
       matchesPcategory = pcat === target || (target === 'ec+cs' && pcat === 'cs+ec');
     }
 
-    return matchesSearch && matchesType && matchesPcategory;
+    const payPct = getStudentPaymentPercentage(student);
+    const isPaid100 = payPct >= 100 || (student.paymentStatus || '').toLowerCase() === 'completed' || Boolean(student.isDelivered);
+    let matchesPayment = true;
+    if (paymentFilter === '0-20' || paymentFilter === '0-25') {
+      matchesPayment = payPct >= 0 && payPct <= 20 && !isPaid100;
+    } else if (paymentFilter === '20-50' || paymentFilter === '25-50') {
+      matchesPayment = payPct > 20 && payPct <= 50 && !isPaid100;
+    } else if (paymentFilter === '50-80' || paymentFilter === '50-75') {
+      matchesPayment = payPct > 50 && payPct < 100 && !isPaid100;
+    } else if (paymentFilter === '100') {
+      matchesPayment = isPaid100;
+    }
+
+    return matchesSearch && matchesType && matchesPcategory && matchesPayment;
   });
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, typeFilter, enrollmentFilter, pcategoryFilter]);
+  }, [searchTerm, typeFilter, enrollmentFilter, pcategoryFilter, paymentFilter]);
 
   const totalItems = filteredStudents.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
@@ -420,6 +456,14 @@ const fetchData = async ()=>{
                 <div>{getStatusBadge(student.projectStatus)}</div>
               </Col>
               <Col xs={6} className="min-w-0">
+                <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block mb-0.5`} style={{ fontSize: '0.68rem' }}>Payment</small>
+                <div>
+                  <span className={`badge ${getStudentPaymentPercentage(student) === 100 ? 'bg-success text-white' : 'bg-warning text-dark'}`} style={{ fontSize: '0.72rem' }}>
+                    💰 {getStudentPaymentPercentage(student)}% {getStudentPaymentPercentage(student) === 100 ? 'Paid' : ''}
+                  </span>
+                </div>
+              </Col>
+              <Col xs={6} className="min-w-0">
                 <small className={`${isLight ? "text-secondary" : "text-light opacity-60"} d-block`} style={{ fontSize: '0.68rem' }}>Progress</small>
                 <div className="d-flex align-items-center gap-1.5 mt-0.5">
                   <ProgressBar 
@@ -609,9 +653,14 @@ const fetchData = async ()=>{
           {getStatusBadge(student.projectStatus)}
         </td>
         <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}}>
-          <span className={`fw-semibold ${isLight ? 'text-dark' : ''}`}>
-            {student.completionPercentage || 0}%
-          </span>
+          <div className="d-flex align-items-center gap-1 flex-wrap">
+            <span className={`fw-semibold ${isLight ? 'text-dark' : ''}`} title="Milestone Progress">
+              🎯 {student.completionPercentage || 0}%
+            </span>
+            <span className={`badge ${getStudentPaymentPercentage(student) === 100 ? 'bg-success text-white' : 'bg-info text-dark'}`} style={{ fontSize: '0.7rem' }} title="Payment Percentage">
+              💰 {getStudentPaymentPercentage(student)}%
+            </span>
+          </div>
         </td>
         <td style={{borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.1)'}} className="d-none d-lg-table-cell">
           <span className={`small ${isLight ? 'text-dark' : ''}`}>
@@ -906,6 +955,63 @@ const fetchData = async ()=>{
           </div>
         </div>
       )}
+
+      {/* Payment Percentage Filter Bar */}
+      <div className="d-flex align-items-center gap-2 mb-3 pb-1 overflow-x-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+        <small className="text-light opacity-75 fw-semibold me-1 d-flex align-items-center gap-1" style={{ fontSize: '0.78rem' }}>
+          <i className="bi bi-cash-stack text-success"></i>
+          Payment:
+        </small>
+        <div 
+          className="d-flex align-items-center gap-1.5 p-1 rounded-pill border border-secondary border-opacity-50" 
+          style={{ background: 'rgba(30,30,40,0.85)' }}
+        >
+          <button
+            type="button"
+            onClick={() => setPaymentFilter('all')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
+            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaymentFilter('0-20')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '0-20' ? 'btn-danger text-white fw-bold' : 'text-white'}`}
+            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === '0-20' ? undefined : 'rgba(255,255,255,0.08)' }}
+            title="0% - 20% Paid"
+          >
+            0-20%
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaymentFilter('20-50')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '20-50' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === '20-50' ? undefined : 'rgba(255,255,255,0.08)' }}
+            title="20% - 50% Paid"
+          >
+            20-50%
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaymentFilter('50-80')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '50-80' ? 'btn-primary text-white fw-bold' : 'text-white'}`}
+            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === '50-80' ? undefined : 'rgba(255,255,255,0.08)' }}
+            title="50% - 80% Paid"
+          >
+            50-80%
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaymentFilter('100')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '100' ? 'btn-success text-white fw-bold' : 'text-white'}`}
+            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === '100' ? undefined : 'rgba(255,255,255,0.08)' }}
+            title="100% Fully Paid"
+          >
+            ✅ 100% Paid
+          </button>
+        </div>
+      </div>
 
       {/* Students List - Mobile Card View */}
       <div className="d-block d-md-none">
