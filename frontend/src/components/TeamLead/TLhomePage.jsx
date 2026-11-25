@@ -134,7 +134,30 @@ function TeamLead() {
     { key: "settings", label: "Profile", icon: "person" },
   ];
 
-  return (
+ return (
+  <>
+    <style>{`
+      /* Team Lead Sidebar - Responsive */
+      @media (max-width: 991.98px) {
+        .offcanvas-lg {
+          height: 100vh;
+          max-height: 100vh;
+          overflow-y: auto;
+        }
+      }
+
+      @media (max-width: 575.98px) {
+        .sidebar-link {
+          margin-bottom: 4px;
+        }
+
+        .sidebar-link .nav-link {
+          padding: 8px 12px !important;
+          font-size: 14px;
+        }
+      }
+    `}</style>
+
     <div className="d-flex" style={{
       height: "100vh",
       maxHeight: "100vh",
@@ -166,7 +189,7 @@ function TeamLead() {
           </button>
         </div>
 
-        <Nav className="flex-column px-2 py-3">
+        <Nav className="flex-column px-2 py-3 ">
           {menuItems.map((item) => (
             <div key={item.key} className="sidebar-link mb-2">
               <Nav.Link href="#" className={`text-white d-flex align-items-center gap-2 py-2 px-3 rounded ${activePage === item.key ? "active-nav-link" : ""}`} onClick={(e) => { e.preventDefault(); handleNavigation(item.key); }} >
@@ -242,6 +265,7 @@ function TeamLead() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

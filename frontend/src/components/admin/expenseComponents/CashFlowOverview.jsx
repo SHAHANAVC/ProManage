@@ -313,7 +313,7 @@ const CashFlowOverview = ({
       {/* 1. Sleek 4-Card Financial Metric Strip (Top Row) */}
       <Row className="g-2 g-md-3 mb-3">
         {/* Total Income */}
-        <Col xs={6} lg={3}>
+        <Col xs={12} md={6} lg={3}>
           <Card
             className="hub-kpi-card text-white h-100 shadow-sm border-0"
             style={isLight ? { borderRadius: "12px" } : {
@@ -345,7 +345,7 @@ const CashFlowOverview = ({
         </Col>
 
         {/* Total Expenses */}
-        <Col xs={6} lg={3}>
+        <Col xs={12} md={6} lg={3}>
           <Card
             className="hub-kpi-card text-white h-100 shadow-sm border-0"
             style={isLight ? { borderRadius: "12px" } : {
@@ -377,7 +377,7 @@ const CashFlowOverview = ({
         </Col>
 
         {/* Net Profit / Balance */}
-        <Col xs={6} lg={3}>
+        <Col xs={12} md={6} lg={3}>
           <Card
             className="hub-kpi-card text-white h-100 shadow-sm border-0"
             style={isLight ? { borderRadius: "12px" } : {
@@ -416,7 +416,7 @@ const CashFlowOverview = ({
         </Col>
 
         {/* Account Transfers KPI */}
-        <Col xs={6} lg={3}>
+        <Col xs={12} md={6} lg={3}>
           <Card
             className="hub-kpi-card text-white h-100 shadow-sm border-0"
             style={isLight ? { borderRadius: "12px" } : {

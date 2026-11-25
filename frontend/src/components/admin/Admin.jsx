@@ -150,6 +150,29 @@ function Admin() {
   ];
 
   return (
+  <>
+    <style>{`
+      /* Admin Sidebar - Responsive */
+      @media (max-width: 991.98px) {
+        .offcanvas-lg {
+          height: 100vh;
+          max-height: 100vh;
+          overflow-y: auto;
+        }
+      }
+
+      @media (max-width: 575.98px) {
+        .sidebar-link {
+          margin-bottom: 4px;
+        }
+
+        .sidebar-link .nav-link {
+          padding: 8px 12px !important;
+          font-size: 14px;
+        }
+      }
+    `}</style>
+
     <div className="d-flex" style={{
       height: "100vh",
       maxHeight: "100vh",
@@ -182,14 +205,14 @@ function Admin() {
 
         <Nav className="flex-column px-2 py-3">
           {menuItems.map((item) => (
-            <div key={item.key} className="sidebar-link mb-2">
+            <div key={item.key} className="sidebar-link mb-1">
               <Nav.Link href="#" className={`text-white d-flex align-items-center gap-2 py-2 px-3 rounded ${activePage === item.key ? "active-nav-link" : ""}`} onClick={(e) => { e.preventDefault(); handleNavigation(item.key); }} >
                 <i className={`bi bi-${item.icon}`}></i>
                 {item.label}
               </Nav.Link>
             </div>
           ))}
-          <div className="mt-4 pt-3 border-top border-secondary">
+          <div className="mt-2 pt-2 border-top border-secondary">
             <div className="sidebar-link">
               <Nav.Link href="#" className="text-white d-flex align-items-center gap-2 py-2 px-3 rounded" onClick={handleLogout}>
                 <i className="bi bi-box-arrow-right me-2"></i>
@@ -258,6 +281,7 @@ function Admin() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

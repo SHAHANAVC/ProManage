@@ -136,7 +136,30 @@ function Administrative() {
     { key: "settings", label: "Profile", icon: "person" },
   ];
 
-  return (
+ return (
+  <>
+    <style>{`
+      /* Administrative Sidebar - Responsive */
+      @media (max-width: 991.98px) {
+        .offcanvas-lg {
+          height: 100vh;
+          max-height: 100vh;
+          overflow-y: auto;
+        }
+      }
+
+      @media (max-width: 575.98px) {
+        .sidebar-link {
+          margin-bottom: 4px;
+        }
+
+        .sidebar-link .nav-link {
+          padding: 8px 12px !important;
+          font-size: 14px;
+        }
+      }
+    `}</style>
+
     <div className="d-flex" style={{
       height: "100vh",
       maxHeight: "100vh",
@@ -244,6 +267,7 @@ function Administrative() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

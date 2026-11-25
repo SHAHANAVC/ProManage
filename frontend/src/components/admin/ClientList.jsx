@@ -25,6 +25,14 @@ const ClientList = () => {
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
+  const [paymentstatus,setpaymentstatus]=useState("");
+
+  const payStatus=async()=>{
+    if('Total Agreed Cost' === paidAmount){
+      
+    }
+  }
+
   const { theme } = useTheme();
   const isLight = theme === 'light';
   
@@ -337,16 +345,73 @@ const ClientList = () => {
         return <Badge bg="secondary" className="bg-opacity-20 text-light border border-secondary fw-medium">{type}</Badge>;
     }
   };
+  const getClientBalance = (client) => {
+  const projectCost = Number(client.projectCost) || 0;
+  const totalPaid = Number(client.paymentInfo?.totalPaid) || 0;
+  const totalDiscount = Number(client.paymentInfo?.totalDiscount) || 0;
 
+  return Number(
+    client.paymentInfo?.balance ??
+    (projectCost - totalPaid - totalDiscount)
+  );
+};
+
+const isFixedPaymentCompleted = (client) => {
+  if (client.billingType === 'monthly') return false;
+
+  return (
+    Number(client.projectCost) > 0 &&
+    getClientBalance(client) <= 0
+  );
+};
+
+  // const handleShowPaymentModal = (client) => {
+  //   setPaymentClient(client);
+  //   setPaymentData({ paidAmount: '', paymentMethod: 'cash', gpayAccount: 'tsib', otherAccount: '', discount: '', discountReason: '', remarks: '' });
+  //   setShowPaymentModal(true);
+  // };
   const handleShowPaymentModal = (client) => {
-    setPaymentClient(client);
-    setPaymentData({ paidAmount: '', paymentMethod: 'cash', gpayAccount: 'tsib', otherAccount: '', discount: '', discountReason: '', remarks: '' });
-    setShowPaymentModal(true);
-  };
+  if (isFixedPaymentCompleted(client)) {
+    alert('This client has already completed the full project payment.');
+    return;
+  }
+
+  setPaymentClient(client);
+  setPaymentData({
+    paidAmount: '',
+    paymentMethod: 'cash',
+    gpayAccount: 'tsib',
+    otherAccount: '',
+    discount: '',
+    discountReason: '',
+    remarks: ''
+  });
+  setShowPaymentModal(true);
+};
 
   const handleRecordPayment = async () => {
     if (submittingPayment) return;
+if (isFixedPaymentCompleted(paymentClient)) {
+  alert('Full project payment has already been completed.');
+  setShowPaymentModal(false);
+  return;
+}
 
+if (paymentClient?.billingType !== 'monthly') {
+  const remainingBalance = getClientBalance(paymentClient);
+
+  if (Number(paymentData.paidAmount) > remainingBalance) {
+    alert(`Maximum payable balance is ₹${remainingBalance.toLocaleString('en-IN')}`);
+    return;
+  }
+}
+
+const amount = Number(paymentData.paidAmount);
+
+if (!Number.isFinite(amount) || amount <= 0) {
+  alert("Enter a valid payment amount");
+  return;
+}
     if (!paymentData.paidAmount) {
       alert("Amount is required");
       return;
@@ -998,7 +1063,7 @@ const ClientList = () => {
                           {!isTeamLead && (
                             <>
                               <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-pay-${client._id}`}>Record Payment</Tooltip>}>
-                                <Button
+                                {/* <Button
                                   variant="outline-success"
                                   size="sm"
                                   className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
@@ -1006,6 +1071,18 @@ const ClientList = () => {
                                   onClick={(e) => { e.stopPropagation(); handleShowPaymentModal(client); }}
                                 >
                                   <i className="bi bi-cash-coin"></i>
+                                </Button> */}
+                                <Button
+                                  variant="outline-success"
+                                  size="sm"
+                                  className="py-1 px-2"
+                                  disabled={isFixedPaymentCompleted(client)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleShowPaymentModal(client);
+                                  }}
+                                >
+                                  <i className="bi bi-cash-coin me-1"></i>
                                 </Button>
                               </OverlayTrigger>
 
@@ -1135,8 +1212,21 @@ const ClientList = () => {
                       {!isTeamLead && (
                         <>
                         <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-assign-${client._id}`}>Record Payment</Tooltip>}>
-                          <Button variant="outline-success" size="sm" className=" py-1 px-2 " onClick={(e) => { e.stopPropagation(); handleShowPaymentModal(client); }}>
+                          {/* <Button variant="outline-success" size="sm" className=" py-1 px-2 " onClick={(e) => { e.stopPropagation(); handleShowPaymentModal(client); }}>
                             <i className="bi bi-cash-coin me-1"></i>
+                          </Button> */}
+                          <Button
+                            variant="outline-success"
+                            size="sm"
+                            disabled={isFixedPaymentCompleted(client)}
+                            className="rounded-circle d-inline-flex align-items-center justify-content-center p-0"
+                            style={{ width: 32, height: 32 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleShowPaymentModal(client);
+                            }}
+                          >
+                            <i className="bi bi-cash-coin"></i>
                           </Button>
                         </OverlayTrigger>
                         <OverlayTrigger placement="top" overlay={<Tooltip id={`tt-assign-${client._id}`}>Edit Client</Tooltip>}>
@@ -1670,17 +1760,7 @@ const ClientList = () => {
                     <span className="fw-semibold text-light">{viewClient.gstNumber || 'Not provided'}</span>
                   </div>
                 </Col>
-                <Col md={6}>
-                  <div className="p-2 rounded bg-dark border border-secondary">
-                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Billing Plan</small>
-                    <span className="fw-semibold text-warning">
-                      {viewClient.billingType === 'monthly'
-                        ? `Monthly Retainer (₹${viewClient.monthlyAmount || viewClient.projectCost || 0} / mo)`
-                        : `Fixed Cost (₹${viewClient.projectCost || 0})`}
-                    </span>
-                  </div>
-                </Col>
-                <Col md={6}>
+                 <Col md={6}>
                   <div className="p-2 rounded bg-dark border border-secondary">
                     <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Joining Date</small>
                     <span className="fw-semibold text-light">{viewClient.joiningDate ? new Date(viewClient.joiningDate).toLocaleDateString() : 'N/A'}</span>
@@ -1690,6 +1770,16 @@ const ClientList = () => {
                   <div className="p-2 rounded bg-dark border border-secondary">
                     <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Expected Completion</small>
                     <span className="fw-semibold text-light">{viewClient.expectedCompletionDate ? new Date(viewClient.expectedCompletionDate).toLocaleDateString() : 'N/A'}</span>
+                  </div>
+                </Col>
+                <Col md={6}>
+                  <div className="p-2 rounded bg-dark border border-secondary">
+                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Billing Plan</small>
+                    <span className="fw-semibold text-warning">
+                      {viewClient.billingType === 'monthly'
+                        ? `Monthly Retainer (₹${viewClient.monthlyAmount || viewClient.projectCost || 0} / mo)`
+                        : `Fixed Cost (₹${viewClient.projectCost || 0})`}
+                    </span>
                   </div>
                 </Col>
                 <Col md={12}>

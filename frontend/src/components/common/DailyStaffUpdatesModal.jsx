@@ -60,7 +60,39 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
       setLoading(false);
     }
   };
+//   const handleResetFilters = () => {
+//   setSelectedStaff('');
+//   setDateOption('all');
+//   setCustomDate('');
+//   setCategoryFilter('all');
+// };
+const handleResetFilters = async () => {
+  setSelectedStaff('');
+  setDateOption('today');
+  setCustomDate(getTodayISTDateString());
+  setCategoryFilter('all');
+  setViewMode('grouped');
 
+  setLoading(true);
+
+  try {
+    const res = await api.get('/staff/daily-updates?date=${getTodayISTDateString()}');
+
+    if (res.data && res.data.success) {
+      setUpdates(res.data.updates || []);
+      setTotalCount(res.data.totalUpdates || 0);
+    } else {
+      setUpdates([]);
+      setTotalCount(0);
+    }
+  } catch (error) {
+    console.error('Error refreshing daily staff updates:', error);
+    setUpdates([]);
+    setTotalCount(0);
+  } finally {
+    setLoading(false);
+  }
+};
   const formatDateTime = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -153,10 +185,10 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
       <Modal.Body className="bg-dark p-4">
         {/* Controls Bar */}
         <Card className="bg-secondary bg-opacity-15 border-secondary mb-4">
-          <Card.Body className="py-3 px-3">
+          <Card.Body className="py-3 px-2">
             <Row className="g-3 align-items-end">
               {/* Staff Selector */}
-              <Col xs={12} sm={6} md={3}>
+              <Col xs={12} sm={6} md={3} xl={2}>
                 <Form.Group className="mb-0">
                   <Form.Label className="small text-light mb-1">
                     <i className="bi bi-person me-1"></i>Select Staff
@@ -178,7 +210,7 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
               </Col>
 
               {/* Date Preset */}
-              <Col xs={12} sm={7} md={4}>
+              <Col xs={12} sm={7} md={8} xl={4}>
                 <Form.Group className="mb-0">
                   <Form.Label className="small text-light mb-1">
                     <i className="bi bi-calendar-event me-1"></i>Date Range
@@ -222,7 +254,7 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
 
               {/* Custom Date Input (shown if Custom selected) */}
               {dateOption === 'custom' && (
-                <Col xs={12} sm={6} md={2}>
+                <Col xs={12} sm={6} md={4} xl={3}>
                   <Form.Group className="mb-0">
                     <Form.Label className="small text-light mb-1">
                       Pick Date
@@ -239,7 +271,7 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
               )}
 
               {/* Category Filter */}
-              <Col xs={12} sm={6} md={dateOption === 'custom' ? 3 : 3}>
+              <Col xs={12} sm={6} md={dateOption === 'custom' ? 4 : 3} xl={2}>
                 <Form.Group className="mb-0">
                   <Form.Label className="small text-light mb-1">
                     <i className="bi bi-funnel me-1"></i>Category
@@ -257,6 +289,18 @@ const DailyStaffUpdatesModal = ({ show, onHide, staffList = [] }) => {
                     <option value="client_project">Client Projects</option>
                   </Form.Select>
                 </Form.Group>
+              </Col>
+              {/* Reset Button */}
+              <Col xs={12} sm={6} md={2} xl={1}>
+                <Button
+                  variant="outline-warning"
+                  size="sm"
+                  className="w-100"
+                    onClick={handleResetFilters}
+                >
+                  <i className="bi bi-arrow-counterclockwise me-1"></i>
+                  
+                </Button>
               </Col>
             </Row>
           </Card.Body>

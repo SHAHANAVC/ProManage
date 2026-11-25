@@ -54,9 +54,29 @@ export default function StaffProjects({ categoryFilter = "project" }) {
       status: student.projectStatus || "",
     });
     setShowProgressModal(true);
+    
   };
 
   const saveProgress = async () => {
+     const studentProgressChanged =
+      Number(progressData.percentage) !==
+      Number(selectedStudent?.completionPercentage || 0);
+
+     const staffProgressChanged =
+      Number(progressData.staffPercentage) !==
+      Number(selectedStudent?.staffCompletionPercentage || 0);
+
+  // Student progress changed - Student message required
+  if (studentProgressChanged && !progressData.message.trim()) {
+    alert("Please enter a Student Progress message before updating.");
+    return;
+  }
+
+  // Staff progress changed - Staff message required
+  if (staffProgressChanged && !progressData.staffMessage.trim()) {
+    alert("Please enter a Staff Work/Guidance message before updating.");
+    return;
+  }
     try {
       await api.put(`/registrations/${selectedStudent._id}/progress`, progressData);
       setShowProgressModal(false);
@@ -69,7 +89,7 @@ export default function StaffProjects({ categoryFilter = "project" }) {
   };
 
   // ✅ Filtering safely even if fields don't exist
- const baseFilteredStudents = students.filter((item) => {
+  const baseFilteredStudents = students.filter((item) => {
     const term = filterText.toLowerCase();
 
     // Category strict filtering:
