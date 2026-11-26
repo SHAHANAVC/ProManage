@@ -2094,7 +2094,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
 
           {/* Payment Amount and Dates Input */}
           <Row className="mb-4 g-3">
-            <Col xs={12} md={4}>
+            <Col xs={12} md={6} xl={3}>
               <Form.Group>
                 <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>Amount to Pay</Form.Label>
                 <InputGroup>
@@ -2142,7 +2142,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                 ))}
               </Form.Group>
             </Col>
-            <Col xs={12} sm={6} md={4}>
+            <Col xs={12} sm={6} md={6} xl={4}>
               <Form.Group>
                 <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
                   <i className="bi bi-calendar-event me-1 text-info"></i>Transaction Date
@@ -2166,7 +2166,7 @@ function Payment({staffData, onSuccess, initialStudentId}) {
                 </Form.Text>
               </Form.Group>
             </Col>
-            <Col xs={12} sm={6} md={4}>
+            <Col xs={12} sm={6} md={6} xl={5}>
               <Form.Group>
                 <Form.Label className="labels fw-bold" style={{ color: "var(--text-primary)" }}>
                   <i className="bi bi-clock-history me-1 text-warning"></i>Transaction Adding Date <small className="text-muted fw-normal">(Auto)</small>

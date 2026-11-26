@@ -41,6 +41,10 @@ const KTUInternshipList = () => {
 
   const fetchKTUStudents = () => mutate();
 
+  const handleRefresh = () => {
+  window.location.reload();
+};
+
   // Dynamic filter dropdown options
   const uniqueColleges = useMemo(() => {
     const set = new Set(students.map(s => s.college).filter(Boolean));
@@ -468,7 +472,9 @@ const KTUInternshipList = () => {
               <Button 
                 variant="outline-light" 
                 className="bg-transparent border-white text-white d-flex align-items-center" 
-                onClick={fetchKTUStudents} 
+                // onClick={fetchKTUStudents} 
+                onClick={handleRefresh}
+                
                 size="sm"
               >
                 <i className="bi bi-arrow-clockwise pe-1 pe-sm-2"></i>
@@ -1318,9 +1324,9 @@ const KTUInternshipList = () => {
               </div>
 
               {/* Basic Academic Info */}
-              <Row className="g-2.5">
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+              <Row className="g-2">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>College</small>
                     <span className="fw-bold text-white d-block text-wrap-break" style={{ fontSize: '0.85rem' }}>
                       <i className="bi bi-building text-warning me-1"></i>
@@ -1328,8 +1334,8 @@ const KTUInternshipList = () => {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Course / Stream</small>
                     <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
                       <i className="bi bi-mortarboard text-info me-1"></i>
@@ -1337,8 +1343,8 @@ const KTUInternshipList = () => {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Batch / Academic Year</small>
                     <span className="fw-bold text-warning d-block font-monospace" style={{ fontSize: '0.85rem' }}>
                       <i className="bi bi-calendar3 me-1"></i>
@@ -1346,16 +1352,16 @@ const KTUInternshipList = () => {
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Exam Reg No</small>
                     <span className="fw-bold text-info d-block font-monospace" style={{ fontSize: '0.85rem' }}>
                       {selectedStudentForDetails.examRegistrationNumber || 'N/A'}
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Date of Joining</small>
                     <span className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
                       <i className="bi bi-calendar-check text-success me-1"></i>
@@ -1366,16 +1372,16 @@ const KTUInternshipList = () => {
                   </div>
                 </Col>
 
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Fees</small>
                     <span className="fw-bold text-success d-block" style={{ fontSize: '0.9rem' }}>
                       ₹{selectedStudentForDetails.fees || 0}
                     </span>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Phone</small>
                     <div className="fw-bold text-white d-block" style={{ fontSize: '0.85rem' }}>
                       {selectedStudentForDetails.phone ? (
@@ -1386,8 +1392,8 @@ const KTUInternshipList = () => {
                     </div>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Email</small>
                     <div className="fw-bold text-white d-block text-truncate" style={{ fontSize: '0.85rem' }}>
                       {selectedStudentForDetails.email ? (
@@ -1398,8 +1404,8 @@ const KTUInternshipList = () => {
                     </div>
                   </div>
                 </Col>
-                <Col sm={6} md={3}>
-                  <div className="p-2.5 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
+                <Col xl={3} sm={6} md={3}>
+                  <div className="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-30 h-100">
                     <small className="text-light opacity-60 d-block mb-1" style={{ fontSize: '0.72rem' }}>Gender</small>
                     <span className="fw-bold text-white d-block text-capitalize" style={{ fontSize: '0.85rem' }}>
                       <i className={`bi ${selectedStudentForDetails.gender === 'female' ? 'bi-gender-female text-danger' : selectedStudentForDetails.gender === 'male' ? 'bi-gender-male text-primary' : 'bi-gender-ambiguous text-info'} me-1`}></i>
