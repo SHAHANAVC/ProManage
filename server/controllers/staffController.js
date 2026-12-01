@@ -348,10 +348,13 @@ export const getAuditLogs = async (req, res) => {
             id: edit._id,
             timestamp: edit.timestamp || new Date(),
             type: "payment",
+            action: edit.action || "update",
             targetName: payment.memberName || "Unknown",
             targetId: displayId,
             editedBy: edit.editedByName || "Unknown",
             editedByEmail: edit.editedByEmail || "",
+            editedByRole: edit.editedByRole || "",
+            reason: edit.reason || "",
             changes: edit.changes || {}
           });
         });

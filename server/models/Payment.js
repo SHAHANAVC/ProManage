@@ -68,6 +68,8 @@ const paymentSchema = new Schema({
       editedBy: { type: Schema.Types.ObjectId, ref: 'Staff' },
       editedByName: String,
       editedByEmail: String,
+      editedByRole: String,
+      reason: String,
       changes: Schema.Types.Mixed,
       action: String,
       timestamp: { type: Date, default: Date.now },

@@ -8,6 +8,10 @@ import { calculateClientExpectedTotal } from "../services/paymentService.js";
 import { createTransferSchema } from "../validators/transferValidator.js";
 import { createRefundSchema } from "../validators/refundValidator.js";
 import Task from "../models/Task.js";
+import Payment from "../models/Payment.js";
+import Staff from "../models/staff.js";
+import Notification from "../models/Notification.js";
+import { updatePayment } from "../controllers/paymentController.js";
 import { editTaskProgressUpdate } from "../controllers/taskController.js";
 import { ROBOTS_CONFIG, generateRobotsTxt } from "../routes/robots.js";
 
@@ -106,6 +110,20 @@ describe("ProManage API System & Security Integration Tests", () => {
 
     it("POST /api/payment blocks unauthenticated payment entry with 401", async () => {
       const res = await request(app).post("/api/payment").send({ id: "TRY26001", paidAmount: 500 });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("PUT /api/payment/:id blocks unauthenticated payment update with 401", async () => {
+      const res = await request(app)
+        .put("/api/payment/66d56f000000000000000000")
+        .send({ paidAmount: 500, paymentMethod: "cash", editReason: "Correction" });
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("DELETE /api/payment/:id blocks unauthenticated payment deletion with 401", async () => {
+      const res = await request(app).delete("/api/payment/66d56f000000000000000000");
       assert.equal(res.statusCode, 401);
       assert.ok(res.body.message.includes("Not authorized"));
     });
@@ -380,7 +398,192 @@ describe("ProManage API System & Security Integration Tests", () => {
     });
   });
 
-  describe("8. Task Progress Updates & 24-Hour Edit Window Engine", () => {
+  describe("8. Payment Edit Role Authorization, Mandatory Remark & Audit History Engine", () => {
+    const createMockRes = () => {
+      let status = 0;
+      let jsonResponse = {};
+      const res = {
+        status: (code) => {
+          status = code;
+          return {
+            json: (data) => {
+              jsonResponse = data;
+              return data;
+            },
+          };
+        },
+      };
+      return { res, getStatus: () => status, getJson: () => jsonResponse };
+    };
+
+    const createMockPayment = (onSave = () => {}) => ({
+      _id: "pay123",
+      category: "third_party",
+      institution: "trycode",
+      formId: "",
+      groupNo: "",
+      clientId: null,
+      memberName: "Sponsor Co",
+      memberEmail: "9876543210",
+      paidAmount: 5000,
+      paymentMethod: "cash",
+      gpayAccount: "",
+      otherAccount: "",
+      discount: 0,
+      discountReason: "",
+      remarks: "Initial entry",
+      paymentDate: new Date("2026-11-20T10:00:00.000Z"),
+      editHistory: [],
+      toObject() {
+        return {
+          _id: this._id,
+          category: this.category,
+          institution: this.institution,
+          formId: this.formId,
+          groupNo: this.groupNo,
+          clientId: this.clientId,
+          memberName: this.memberName,
+          memberEmail: this.memberEmail,
+          paidAmount: this.paidAmount,
+          paymentMethod: this.paymentMethod,
+          gpayAccount: this.gpayAccount,
+          otherAccount: this.otherAccount,
+          discount: this.discount,
+          discountReason: this.discountReason,
+          remarks: this.remarks,
+          paymentDate: this.paymentDate,
+        };
+      },
+      async save() {
+        onSave();
+      },
+    });
+
+    it("rejects non-admin roles (staff, administrative, teamlead) with 403", async () => {
+      for (const role of ["staff", "administrative", "teamlead"]) {
+        const req = {
+          params: { id: "pay1" },
+          body: { paidAmount: 5000, paymentMethod: "cash", editReason: "Wrong amount" },
+          user: { _id: "u1", role, name: "User", email: "user@test.com" },
+        };
+        const { res, getStatus, getJson } = createMockRes();
+        await updatePayment(req, res);
+        assert.equal(getStatus(), 403);
+        assert.ok(getJson().message.includes("Only Super Admin and Admin"));
+      }
+    });
+
+    it("rejects admin edit when mandatory editReason / remark is missing or too short with 400", async () => {
+      for (const badReason of ["", "  ", "ab", undefined]) {
+        const req = {
+          params: { id: "pay1" },
+          body: { paidAmount: 5000, paymentMethod: "cash", editReason: badReason },
+          user: { _id: "admin1", role: "admin", name: "Admin User", email: "admin@test.com" },
+        };
+        const { res, getStatus, getJson } = createMockRes();
+        await updatePayment(req, res);
+        assert.equal(getStatus(), 400);
+        assert.ok(getJson().message.includes("Edit remark / reason is mandatory"));
+      }
+    });
+
+    it("allows admin to edit payment when mandatory editReason is provided and logs editor details, role, reason, and changes", async () => {
+      const originalFindById = Payment.findById;
+      const originalStaffFind = Staff.find;
+      const originalNotifCreate = Notification.create;
+
+      try {
+        let saved = false;
+        const sentNotifications = [];
+        const mockPayment = createMockPayment(() => {
+          saved = true;
+        });
+
+        Payment.findById = async () => mockPayment;
+        Staff.find = () => ({ select: async () => [{ _id: "sa1", email: "sa@test.com" }] });
+        Notification.create = async (doc) => {
+          sentNotifications.push(doc);
+          return doc;
+        };
+
+        const req = {
+          params: { id: "pay123" },
+          body: {
+            paidAmount: 7500,
+            paymentMethod: "cash",
+            remarks: "Updated amount per receipt",
+            editReason: "Corrected typo from 5000 to 7500",
+            category: "third_party",
+            institution: "trycode",
+            paymentDate: "2026-11-20",
+          },
+          user: {
+            _id: "admin_obj_1",
+            id: "admin_obj_1",
+            role: "admin",
+            name: "ADITH ADMIN",
+            email: "adith@trycode.com",
+          },
+        };
+        const { res, getStatus, getJson } = createMockRes();
+        await updatePayment(req, res);
+
+        assert.equal(getStatus(), 200);
+        assert.equal(getJson().success, true);
+        assert.equal(saved, true);
+        assert.equal(mockPayment.paidAmount, 7500);
+        assert.equal(mockPayment.editHistory.length, 1);
+
+        const entry = mockPayment.editHistory[0];
+        assert.equal(entry.editedBy, "admin_obj_1");
+        assert.equal(entry.editedByName, "ADITH ADMIN");
+        assert.equal(entry.editedByEmail, "adith@trycode.com");
+        assert.equal(entry.editedByRole, "admin");
+        assert.equal(entry.reason, "Corrected typo from 5000 to 7500");
+        assert.equal(entry.changes.paidAmount.from, 5000);
+        assert.equal(entry.changes.paidAmount.to, 7500);
+
+        assert.equal(sentNotifications.length, 1);
+        assert.ok(sentNotifications[0].message.includes("ADITH ADMIN"));
+        assert.ok(sentNotifications[0].message.includes("Corrected typo from 5000 to 7500"));
+      } finally {
+        Payment.findById = originalFindById;
+        Staff.find = originalStaffFind;
+        Notification.create = originalNotifCreate;
+      }
+    });
+
+    it("rejects edit when no fields were actually modified with 400", async () => {
+      const originalFindById = Payment.findById;
+      try {
+        const mockPayment = createMockPayment();
+        Payment.findById = async () => mockPayment;
+
+        const req = {
+          params: { id: "pay123" },
+          body: {
+            paidAmount: 5000,
+            paymentMethod: "cash",
+            remarks: "Initial entry",
+            editReason: "Testing no-op update",
+            category: "third_party",
+            institution: "trycode",
+            paymentDate: "2026-11-20",
+          },
+          user: { _id: "admin1", role: "admin", name: "Admin", email: "admin@test.com" },
+        };
+        const { res, getStatus, getJson } = createMockRes();
+        await updatePayment(req, res);
+
+        assert.equal(getStatus(), 400);
+        assert.ok(getJson().message.includes("No changes were made"));
+      } finally {
+        Payment.findById = originalFindById;
+      }
+    });
+  });
+
+  describe("9. Task Progress Updates & 24-Hour Edit Window Engine", () => {
     it("rejects edit when message is empty or whitespace", async () => {
       const req = {
         params: { id: "task1", updateId: "up1" },

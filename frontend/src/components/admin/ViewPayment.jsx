@@ -52,7 +52,9 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
   const { auth } = useAuth();
   const { theme } = useTheme();
   const isLight = theme === 'light';
-  const isSuperAdmin = (auth?.user?.role?.toLowerCase() === 'superadmin') || (staffData?.role?.toLowerCase() === 'superadmin');
+  const userRole = (auth?.user?.role || staffData?.role || '').toLowerCase();
+  const isSuperAdmin = userRole === 'superadmin';
+  const canEditPayment = userRole === 'superadmin' || userRole === 'admin';
 
   const navigate = useNavigate();
   const [payments, setPayments] = useState([]);
@@ -84,9 +86,10 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
 
   const { data: clientsData } = useSWR('/clients', fetcher);
 
-  // Edit Payment State (Super Admin)
+  // Edit Payment State (Super Admin & Admin)
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
+  const [editError, setEditError] = useState('');
   const [editFormData, setEditFormData] = useState({
     paidAmount: '',
     paymentMethod: 'cash',
@@ -95,6 +98,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
     discount: 0,
     discountReason: '',
     remarks: '',
+    editReason: '',
     memberName: '',
     memberEmail: '',
     formId: '',
@@ -109,6 +113,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
   const handleOpenEditModal = (payment, e) => {
     if (e) e.stopPropagation();
     setEditingPayment(payment);
+    setEditError('');
     setEditFormData({
       paidAmount: payment.paidAmount || '',
       paymentMethod: payment.paymentMethod || 'cash',
@@ -117,6 +122,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
       discount: payment.discount || 0,
       discountReason: payment.discountReason || '',
       remarks: payment.remarks || '',
+      editReason: '',
       memberName: payment.memberName || '',
       memberEmail: payment.memberEmail || '',
       formId: payment.formId || '',
@@ -132,19 +138,26 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingPayment) return;
+    setEditError('');
 
-    if (!editFormData.paidAmount || editFormData.paidAmount <= 0) {
-      alert("Please enter a valid payment amount.");
+    if (!editFormData.paidAmount || Number(editFormData.paidAmount) <= 0) {
+      setEditError("Please enter a valid payment amount.");
       return;
     }
 
     if (editFormData.paymentMethod === 'gpay' && editFormData.gpayAccount === 'other' && !editFormData.otherAccount?.trim()) {
-      alert("Please specify the account name for 'Other' payment.");
+      setEditError("Please specify the account name for 'Other' payment.");
       return;
     }
 
     if (Number(editFormData.discount) > 0 && !editFormData.discountReason.trim()) {
-      alert("Discount reason is mandatory when discount is applied.");
+      setEditError("Discount reason is mandatory when discount is applied.");
+      return;
+    }
+
+    const trimmedEditReason = (editFormData.editReason || '').trim();
+    if (!trimmedEditReason || trimmedEditReason.length < 3) {
+      setEditError("Edit remark / reason is mandatory (at least 3 characters).");
       return;
     }
 
@@ -168,7 +181,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
       const totalFees = editingPayment.fees || 0;
 
       if (totalFees > 0 && newTotal > totalFees) {
-        alert(`Error: The entered amount exceeds the total fees.\n\nTotal Fees: ₹${totalFees}\nAlready Paid (other installments): ₹${otherPaymentsTotal}\nMaximum allowed now: ₹${totalFees - otherPaymentsTotal}`);
+        setEditError(`Error: The entered amount exceeds the total fees. Total Fees: ₹${totalFees}, Already Paid (other installments): ₹${otherPaymentsTotal}, Maximum allowed now: ₹${totalFees - otherPaymentsTotal}`);
         return;
       }
     }
@@ -181,19 +194,23 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
     try {
       setSavingEdit(true);
       setError('');
-      const res = await api.put(`/payment/${editingPayment._id}`, editFormData);
+      const res = await api.put(`/payment/${editingPayment._id}`, {
+        ...editFormData,
+        editReason: trimmedEditReason
+      });
       if (res.data.success || res.status === 200) {
         setActionSuccess('Payment updated successfully!');
         setTimeout(() => setActionSuccess(''), 4000);
         setShowEditModal(false);
         setEditingPayment(null);
+        setEditError('');
         setShowDetailModal(false);
         mutatePayments();
         dispatchFinancialSync("cashflow-updated");
       }
     } catch (err) {
       console.error("Error updating payment:", err);
-      setError(err.response?.data?.message || "Failed to update payment.");
+      setEditError(err.response?.data?.message || "Failed to update payment.");
     } finally {
       setSavingEdit(false);
     }
@@ -896,7 +913,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
           </div>
         )}
 
-        {isSuperAdmin && (
+        {canEditPayment && (
           <div className="d-flex justify-content-end gap-2 mt-2 pt-2 border-top border-secondary" onClick={(e) => e.stopPropagation()}>
             <Button
               variant="outline-warning"
@@ -906,14 +923,16 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             >
               <i className="bi bi-pencil-square me-1"></i> Edit
             </Button>
-            <Button
-              variant="outline-danger"
-              size="sm"
-              onClick={(e) => handleDeletePayment(payment._id, e)}
-              style={{ fontSize: '0.75rem', padding: '2px 8px' }}
-            >
-              <i className="bi bi-trash me-1"></i> Delete
-            </Button>
+            {isSuperAdmin && (
+              <Button
+                variant="outline-danger"
+                size="sm"
+                onClick={(e) => handleDeletePayment(payment._id, e)}
+                style={{ fontSize: '0.75rem', padding: '2px 8px' }}
+              >
+                <i className="bi bi-trash me-1"></i> Delete
+              </Button>
+            )}
           </div>
         )}
       </Card.Body>
@@ -1131,7 +1150,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         )}
       </td>
 
-      {isSuperAdmin && (
+      {canEditPayment && (
         <td
           style={{
             borderColor: 'rgba(255,255,255,0.1)',
@@ -1141,20 +1160,22 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="d-flex gap-1">
-            <Button
-              variant="outline-info"
-              size="sm"
-              title={payment.refundStatus === "full" ? "Fully Refunded" : "Issue Refund"}
-              disabled={payment.refundStatus === "full"}
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelectedPaymentForRefund(payment);
-                setShowRefundModal(true);
-              }}
-              style={{ padding: '2px 6px', fontSize: '0.75rem' }}
-            >
-              <i className="bi bi-arrow-counterclockwise"></i>
-            </Button>
+            {isSuperAdmin && (
+              <Button
+                variant="outline-info"
+                size="sm"
+                title={payment.refundStatus === "full" ? "Fully Refunded" : "Issue Refund"}
+                disabled={payment.refundStatus === "full"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedPaymentForRefund(payment);
+                  setShowRefundModal(true);
+                }}
+                style={{ padding: '2px 6px', fontSize: '0.75rem' }}
+              >
+                <i className="bi bi-arrow-counterclockwise"></i>
+              </Button>
+            )}
             <Button
               variant="outline-warning"
               size="sm"
@@ -1164,15 +1185,17 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             >
               <i className="bi bi-pencil-square"></i>
             </Button>
-            <Button
-              variant="outline-danger"
-              size="sm"
-              title="Delete Payment"
-              onClick={(e) => handleDeletePayment(payment._id, e)}
-              style={{ padding: '2px 6px', fontSize: '0.75rem' }}
-            >
-              <i className="bi bi-trash"></i>
-            </Button>
+            {isSuperAdmin && (
+              <Button
+                variant="outline-danger"
+                size="sm"
+                title="Delete Payment"
+                onClick={(e) => handleDeletePayment(payment._id, e)}
+                style={{ padding: '2px 6px', fontSize: '0.75rem' }}
+              >
+                <i className="bi bi-trash"></i>
+              </Button>
+            )}
           </div>
         </td>
       )}
@@ -2183,7 +2206,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                       <th className="border-secondary py-2 small">Status</th>
                       <th className="border-secondary py-2 small">Institution</th>
                       <th className="border-secondary py-2 small">Added by</th>
-                      {isSuperAdmin && <th className="border-secondary py-2 small text-center">Actions</th>}
+                      {canEditPayment && <th className="border-secondary py-2 small text-center">Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -2258,7 +2281,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                       <th className="border-secondary bg-dark py-2 small">Method</th>
                       <th className="border-secondary bg-dark py-2 small">Balance Left</th>
                       <th className="border-secondary bg-dark py-2 small">Added By</th>
-                      {isSuperAdmin && <th className="border-secondary bg-dark py-2 small">Actions</th>}
+                      {canEditPayment && <th className="border-secondary bg-dark py-2 small">Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -2333,23 +2356,25 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                             )}
                           </div>
                         </td>
-                        {isSuperAdmin && (
+                        {canEditPayment && (
                           <td className="py-2" onClick={(e) => e.stopPropagation()}>
                             <div className="d-flex justify-content-center gap-1">
-                              <Button
-                                variant="outline-info"
-                                size="sm"
-                                title={pay.refundStatus === "full" ? "Fully Refunded" : "Issue Refund"}
-                                disabled={pay.refundStatus === "full"}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedPaymentForRefund(pay);
-                                  setShowRefundModal(true);
-                                }}
-                                style={{ padding: '1px 5px', fontSize: '0.7rem' }}
-                              >
-                                <i className="bi bi-arrow-counterclockwise"></i>
-                              </Button>
+                              {isSuperAdmin && (
+                                <Button
+                                  variant="outline-info"
+                                  size="sm"
+                                  title={pay.refundStatus === "full" ? "Fully Refunded" : "Issue Refund"}
+                                  disabled={pay.refundStatus === "full"}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedPaymentForRefund(pay);
+                                    setShowRefundModal(true);
+                                  }}
+                                  style={{ padding: '1px 5px', fontSize: '0.7rem' }}
+                                >
+                                  <i className="bi bi-arrow-counterclockwise"></i>
+                                </Button>
+                              )}
                               <Button
                                 variant="outline-warning"
                                 size="sm"
@@ -2359,15 +2384,17 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                               >
                                 <i className="bi bi-pencil-square"></i>
                               </Button>
-                              <Button
-                                variant="outline-danger"
-                                size="sm"
-                                title="Delete Payment"
-                                onClick={(e) => handleDeletePayment(pay._id, e)}
-                                style={{ padding: '1px 5px', fontSize: '0.7rem' }}
-                              >
-                                <i className="bi bi-trash"></i>
-                              </Button>
+                              {isSuperAdmin && (
+                                <Button
+                                  variant="outline-danger"
+                                  size="sm"
+                                  title="Delete Payment"
+                                  onClick={(e) => handleDeletePayment(pay._id, e)}
+                                  style={{ padding: '1px 5px', fontSize: '0.7rem' }}
+                                >
+                                  <i className="bi bi-trash"></i>
+                                </Button>
+                              )}
                             </div>
                           </td>
                         )}
@@ -2405,6 +2432,25 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                   )}
                   {selectedInstallment.remarks && (
                     <div>• <strong>Remarks:</strong> {selectedInstallment.remarks}</div>
+                  )}
+                  {selectedInstallment.editHistory?.length > 0 && (
+                    <div className="mt-2 pt-2 border-top border-secondary">
+                      <div className="fw-semibold text-warning mb-1">
+                        <i className="bi bi-pencil-square me-1"></i>Edit History ({selectedInstallment.editHistory.length}):
+                      </div>
+                      {selectedInstallment.editHistory.map((edit, eIdx) => (
+                        <div key={edit._id || eIdx} className="ps-2 mb-1 small" style={{ borderLeft: '2px solid rgba(245, 158, 11, 0.5)' }}>
+                          <div>
+                            <strong>{edit.editedByName || 'Admin'}</strong>
+                            {edit.editedByRole ? <span className="opacity-75"> ({edit.editedByRole})</span> : null}
+                            {edit.timestamp ? <span className="opacity-75"> — {formatISTDateTime(edit.timestamp)}</span> : null}
+                          </div>
+                          {edit.reason && (
+                            <div className="text-warning fst-italic">Remark: "{edit.reason}"</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   )}
                   {selectedInstallment.refundStatus !== "full" && (
                     <div className="mt-2 pt-2 border-top border-secondary text-end">
@@ -2544,10 +2590,10 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         </Modal.Footer>
       </Modal>
 
-      {/* Edit Payment Modal (Super Admin Only) */}
+      {/* Edit Payment Modal (Super Admin & Admin) */}
       <Modal
         show={showEditModal}
-        onHide={() => { setShowEditModal(false); setEditingPayment(null); }}
+        onHide={() => { setShowEditModal(false); setEditingPayment(null); setEditError(''); }}
         centered
         backdrop="static"
         keyboard={false}
@@ -2557,11 +2603,17 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         <Modal.Header closeButton closeVariant="white" className="border-secondary">
           <Modal.Title className="fs-6 fw-bold">
             <i className="bi bi-pencil-square text-warning me-2"></i>
-            Edit Payment Details (Super Admin)
+            Edit Payment Details
           </Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleSaveEdit}>
           <Modal.Body className="p-3" style={{ fontSize: '0.875rem' }}>
+            {editError && (
+              <Alert variant="danger" className="py-2 small mb-3">
+                <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                {editError}
+              </Alert>
+            )}
             <Row className="g-3">
               <Col xs={12} md={6}>
                 <Form.Group>
@@ -2775,10 +2827,36 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                   />
                 </Form.Group>
               </Col>
+
+              <Col xs={12}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold text-warning">
+                    Edit Remark / Reason <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    required
+                    minLength={3}
+                    placeholder="Explain why this payment is being edited (e.g., Corrected amount, payment mode updated)..."
+                    value={editFormData.editReason}
+                    onChange={(e) => {
+                      setEditFormData({ ...editFormData, editReason: e.target.value });
+                      if (editError) setEditError('');
+                    }}
+                    className="bg-dark text-white border-warning"
+                    size="sm"
+                  />
+                  <Form.Text className="text-warning opacity-75 d-block mt-1" style={{ fontSize: '0.73rem' }}>
+                    <i className="bi bi-shield-check me-1"></i>
+                    Mandatory for audit trail: Your name, modified fields, and this remark will be permanently recorded and sent to Super Admin.
+                  </Form.Text>
+                </Form.Group>
+              </Col>
             </Row>
           </Modal.Body>
           <Modal.Footer className="border-secondary py-2">
-            <Button variant="secondary" size="sm" onClick={() => { setShowEditModal(false); setEditingPayment(null); }} disabled={savingEdit}>
+            <Button variant="secondary" size="sm" onClick={() => { setShowEditModal(false); setEditingPayment(null); setEditError(''); }} disabled={savingEdit}>
               Cancel
             </Button>
             <Button variant="warning" size="sm" type="submit" disabled={savingEdit}>

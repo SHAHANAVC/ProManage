@@ -377,9 +377,16 @@ const SuperadminEditLogs = () => {
                         )}
                       </td>
                       <td className="py-2.5 text-start" style={{ width: '190px', maxWidth: '200px' }}>
-                        <span className="fw-medium text-light text-truncate d-block" title={log.editedBy}>
-                          {log.editedBy}
-                        </span>
+                        <div className="d-flex align-items-center gap-1.5 flex-wrap">
+                          <span className="fw-medium text-light text-truncate" title={log.editedBy}>
+                            {log.editedBy}
+                          </span>
+                          {log.editedByRole && (
+                            <Badge bg={log.editedByRole.toLowerCase() === 'superadmin' ? 'danger' : 'info'} className="text-capitalize" style={{ fontSize: '0.62rem' }}>
+                              {log.editedByRole}
+                            </Badge>
+                          )}
+                        </div>
                         {log.editedByEmail && log.editedByEmail.toLowerCase() !== log.editedBy?.toLowerCase() && (
                           <small className="d-block text-secondary text-truncate" style={{ fontSize: '0.72rem' }} title={log.editedByEmail}>
                             {log.editedByEmail}
@@ -389,12 +396,12 @@ const SuperadminEditLogs = () => {
                       <td className="py-2.5 text-start" style={{ minWidth: '280px' }}>
                         {log.reason && (
                           <div 
-                            className="mb-2 p-2 rounded border border-danger border-opacity-50 text-white shadow-sm" 
-                            style={{ background: 'rgba(220, 53, 69, 0.18)', fontSize: '0.8rem' }}
+                            className={`mb-2 p-2 rounded border border-opacity-50 text-white shadow-sm ${log.action === 'delete' ? 'border-danger' : 'border-warning'}`} 
+                            style={{ background: log.action === 'delete' ? 'rgba(220, 53, 69, 0.18)' : 'rgba(245, 158, 11, 0.15)', fontSize: '0.8rem' }}
                           >
-                            <div className="d-flex align-items-center gap-1.5 text-danger fw-bold mb-1" style={{ fontSize: '0.75rem', letterSpacing: '0.3px' }}>
-                              <i className="bi bi-trash-fill"></i>
-                              <span>DELETION REASON:</span>
+                            <div className={`d-flex align-items-center gap-1.5 fw-bold mb-1 ${log.action === 'delete' ? 'text-danger' : 'text-warning'}`} style={{ fontSize: '0.75rem', letterSpacing: '0.3px' }}>
+                              <i className={`bi ${log.action === 'delete' ? 'bi-trash-fill' : 'bi-chat-square-text-fill'}`}></i>
+                              <span>{log.action === 'delete' ? 'DELETION REASON:' : 'EDIT REMARK / REASON:'}</span>
                             </div>
                             <div className="text-light fw-medium ps-3" style={{ wordBreak: 'break-word', fontStyle: 'italic' }}>
                               "{log.reason}"

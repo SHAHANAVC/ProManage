@@ -13,7 +13,7 @@ const router = express.Router();
 
 router.post("/", protect, authorize("superAdmin", "admin", "administrative"), validate(recordPaymentSchema), recordPayment);
 router.get("/", protect, getAllPayments);
-router.put("/:id", protect, authorize("superAdmin", "admin", "administrative"), updatePayment);
+router.put("/:id", protect, authorize("superAdmin", "admin"), updatePayment);
 router.delete("/:id", protect, authorize("superAdmin", "admin"), deletePayment);
 
 export default router;
