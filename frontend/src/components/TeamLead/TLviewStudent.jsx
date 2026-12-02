@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, ProgressBar, Badge, Accordion } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Table, Form, InputGroup, Modal, ProgressBar, Badge, Accordion, Dropdown } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api';
+import { useTheme } from '../../context/ThemeContext';
 
 export const getStudentPaymentPercentage = (student) => {
   if (!student) return 0;
@@ -35,7 +36,10 @@ const Adminstudent = () => {
   const [deliveredFilter, setDeliveredFilter] = useState('all'); // 'all' | 'delivered' | 'not-delivered'
   
   const [selectedstaffFiltered,setSelectedStaffFiltered]=useState("all");
-
+  const [refreshing, setRefreshing] = useState(false);
+  
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
 
   // Student Details Modal State
   const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -106,6 +110,33 @@ const Adminstudent = () => {
       alert('Failed to update delivery status. Please try again.');
     }
   };
+
+
+const handleRefresh = async () => {
+  try {
+    setRefreshing(true);
+
+    // Reset filters
+    setSearchTerm('');
+    setEnrollmentFilter('project');
+    setPcategoryFilter('all');
+    setViewMode('cards');
+    setProgressFilter('all');
+    setDeliveredFilter('all');
+    setSelectedStaffFiltered('all');
+
+    // Refresh data without reloading the browser
+    await Promise.all([
+      fetchStudents(),
+      fetchStaff()
+    ]);
+
+  } catch (error) {
+    console.error('Refresh failed:', error);
+  } finally {
+    setRefreshing(false);
+  }
+};
 
 
   // States for staff assignment
@@ -762,7 +793,9 @@ const Adminstudent = () => {
               <Button
                 variant="outline-light"
                 className="bg-transparent border-white text-white d-flex align-items-center"
-                onClick={fetchStudents}
+                // onClick={() => window.location.reload()}
+                 onClick={handleRefresh}
+                 disabled={refreshing}
                 size="sm"
               >
                 <i className="bi bi-arrow-clockwise pe-1 pe-sm-2"></i>
@@ -857,36 +890,89 @@ const Adminstudent = () => {
               <i className="bi bi-search"></i>
             </Button>
           </InputGroup>
-           <Form.Select
+          
+           <Dropdown>
+             <Dropdown.Toggle
+               variant="dark"
                size="sm"
-               value={selectedstaffFiltered}
-               onChange={(e) => setSelectedStaffFiltered(e.target.value)}
-               className="bg-dark text-white border-secondary"
+               className="border-secondary shadow-sm d-flex align-items-center justify-content-between"
                style={{
-                 fontSize: "0.85rem",
-                 borderRadius: "8px",
                  width: "180px",
-                 maxWidth: "180px",
+                 maxWidth: "100%",
+                 borderRadius: "10px",
+                 fontSize: "0.85rem",
+                 textAlign: "left",
+                 minHeight: "38px",
+                 backgroundColor: isLight ? "#ffffff" : "#212529",
+                   color: isLight ? "#212529" : "#ffffff",
+                   border: `1px solid ${isLight ? "#ced4da" : "#495057"}`
                }}
              >
-               <option value="all">All Assigned Staff</option>
-             
+               <span className="d-flex align-items-center gap-2 text-truncate">
+                 <i className="bi bi-people-fill text-primary"></i>
+                 {selectedstaffFiltered === "all"
+                   ? "All Assigned Staff"
+                   : (() => {
+                       const staff = staffList.find(
+                         (s) => s._id === selectedstaffFiltered
+                       );
+                       const name =
+                         staff?.name || staff?.staffName || staff?.email || "Unnamed Staff";
+                       return name.length > 18
+                         ? name.substring(0, 18) + "..."
+                         : name;
+                     })()}
+               </span>
+             </Dropdown.Toggle>
+           
+             <Dropdown.Menu
+               variant="dark"
+               className="shadow"
+               style={{
+                 width: "220px",
+                 maxHeight: "250px",
+                 overflowY: "auto",
+                 borderRadius: "10px",
+                 
+               }}
+             >
+               <Dropdown.Item
+                 active={selectedstaffFiltered === "all"}
+                 onClick={() => setSelectedStaffFiltered("all")}
+                 className="py-2"
+               >
+                 <i className="bi bi-people-fill me-2"></i>
+                 All Assigned Staff
+                 {selectedstaffFiltered === "all" && (
+                   <i className="bi bi-check-circle-fill ms-2"></i>
+                 )}
+               </Dropdown.Item>
+           
+               <Dropdown.Divider />
+           
                {staffList.map((staff) => {
                  const staffName =
                    staff.name || staff.staffName || staff.email || "Unnamed Staff";
-             
-                 const displayName =
-                   staffName.length > 18
-                     ? staffName.substring(0, 18) + "..."
-                     : staffName;
-             
+           
+                 const isSelected = selectedstaffFiltered === staff._id;
+           
                  return (
-                   <option key={staff._id} value={staff._id}>
-                     {displayName}
-                   </option>
+                   <Dropdown.Item
+                     key={staff._id}
+                     active={isSelected}
+                     onClick={() => setSelectedStaffFiltered(staff._id)}
+                     className="py-2"
+                   >
+                     <i className="bi bi-person-circle me-2"></i>
+                     {staffName}
+                     {isSelected && (
+                       <i className="bi bi-check-circle-fill ms-2"></i>
+                     )}
+                   </Dropdown.Item>
                  );
                })}
-             </Form.Select>
+             </Dropdown.Menu>
+           </Dropdown>
           </div>
           
         </Col>
@@ -896,11 +982,11 @@ const Adminstudent = () => {
           <div className="d-flex flex-wrap gap-2 justify-content-start justify-content-lg-end align-items-center">
             {/* Category Sub-Filter Pills for Projects */}
             {enrollmentFilter === 'project' && (
-              <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50" style={{ background: 'rgba(30,30,40,0.85)' }}>
+              <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50" >
                 <button
                   type="button"
                   onClick={() => setPcategoryFilter('all')}
-                  className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
+                  className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'all' ? 'btn-primary text-dark' : 'text-white'}`}
                   style={{ fontSize: '0.75rem', padding: '3px 10px', background: pcategoryFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
                 >
                   All
@@ -932,8 +1018,8 @@ const Adminstudent = () => {
               </div>
             )}
 
-            {/* Payment Filter */}
-            <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50" style={{ background: 'rgba(30,30,40,0.85)' }}>
+            {/* Progress Filter */}
+            <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50" >
               <button
                 type="button"
                 onClick={() => setProgressFilter('all')}
@@ -982,11 +1068,11 @@ const Adminstudent = () => {
             </div>
 
             {/* Delivered / Completed Filter */}
-            <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50" style={{ background: 'rgba(30,30,40,0.85)' }}>
+            <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50">
               <button
                 type="button"
                 onClick={() => setDeliveredFilter('all')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${deliveredFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
+                className={`btn btn-xs rounded-pill fw-semibold border-0 ${deliveredFilter === 'all' ? 'btn-primary text-dark' : 'text-white'}`}
                 style={{ fontSize: '0.72rem', padding: '3px 10px', background: deliveredFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
               >
                 {enrollmentFilter === 'project' ? '📦' : '📝'} All
@@ -1379,7 +1465,7 @@ const Adminstudent = () => {
                             {isBlocked
                               ? 'Payment Not Completed'
                               : editFormData.isDelivered
-                                ? (isProject ? 'Project Delivered 🚚' : 'Internship Completed ✅')
+                                ? (isProject ? 'Project Delivered ' : 'Internship Completed ✅')
                                 : (isProject ? 'Not Delivered' : 'Not Completed')}
                           </div>
                           <div className={`${isBlocked ? 'text-danger' : 'text-light'} opacity-75`} style={{ fontSize: '0.72rem' }}>

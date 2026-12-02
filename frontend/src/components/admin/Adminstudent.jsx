@@ -139,6 +139,9 @@ const Adminstudent = ({ userData }) => {
     mutateStudents();
   };
 
+const handleRefresh = () => {
+  window.location.reload();
+};
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
@@ -739,8 +742,11 @@ const fetchData = async ()=>{
             <div className="d-flex gap-2">
               <Button
                 variant="outline-light" 
-                className="border-secondary text-white d-flex align-items-center gap-1"
-                onClick={fetchStudents}
+                className=" bg-transparent border-secondary text-white d-flex align-items-center gap-1"
+                // onClick={fetchStudents}
+                onClick={()=>handleRefresh()}
+                // disabled={refreshing}
+                
                 size="sm"
                 style={{ borderRadius: '8px' }}
               >

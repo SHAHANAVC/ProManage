@@ -982,6 +982,7 @@ const CreditManager = ({ userData }) => {
                   <Form.Label className="small fw-semibold">Lender Contact Phone</Form.Label>
                   <Form.Control
                     type="tel"
+                    maxLength={10}
                     placeholder="e.g. 9876543210"
                     value={createForm.lenderContact}
                     onChange={(e) => setCreateForm({ ...createForm, lenderContact: e.target.value })}

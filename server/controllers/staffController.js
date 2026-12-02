@@ -323,7 +323,7 @@ export const getAuditLogs = async (req, res) => {
             timestamp: edit.updatedAt || new Date(),
             type: "student",
             action: edit.action || "update",
-            targetName: `${isDelete ? '[DELETED] ' : ''}${student.name || 'Unnamed Student'}${student.category ? ` (${student.category.toUpperCase()})` : ''}`,
+            targetName: `${isDelete ? '[DELETED] ' : ''}${student.name || student.projectName || 'Unnamed Student'}${student.category ? ` (${student.category.toUpperCase()})` : ''}`,
             targetId: displayId,
             editedBy: edit.updatedByName || edit.updatedBy || "Unknown",
             editedByEmail: edit.updatedByEmail || ((edit.updatedBy && typeof edit.updatedBy === 'string' && edit.updatedBy.includes("@")) ? edit.updatedBy : ""),
