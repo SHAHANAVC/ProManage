@@ -37,7 +37,7 @@ const CreditManager = ({ userData }) => {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  const { theme } = useTheme();
+  const { theme = 'dark' } = useTheme() || {};
   const isLight = theme === 'light';
 
   const [stats, setStats] = useState({

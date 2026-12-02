@@ -271,10 +271,22 @@ export const getAllPayments = async (req, res) => {
       
       if (student) {
         paymentObj.projectStatus = student.projectStatus || "N/A";
+        paymentObj.completionPercentage = student.completionPercentage || 0;
+        paymentObj.projectName = student.projectName || student.course || "N/A";
+        paymentObj.college = student.college || student.qualification || "N/A";
+        paymentObj.phoneNumber = student.category === "project"
+          ? (student.groupMembers?.[0]?.phone || student.phone || "N/A")
+          : (student.phone || "N/A");
       } else if (client) {
         paymentObj.projectStatus = client.status || "N/A";
+        paymentObj.projectName = client.projectName || "N/A";
+        paymentObj.college = "N/A";
+        paymentObj.phoneNumber = client.phoneNumber || "N/A";
       } else {
         paymentObj.projectStatus = "N/A";
+        paymentObj.projectName = "N/A";
+        paymentObj.college = "N/A";
+        paymentObj.phoneNumber = "N/A";
       }
 
       return paymentObj;
@@ -380,8 +392,9 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
 
 export const updatePayment = async (req, res) => {
   try {
-    if (!req.user || (req.user.role !== "superAdmin" && req.user.role !== "superadmin")) {
-      return res.status(403).json({ message: "Access denied. Only Super Admin can edit payments." });
+    const userRole = (req.user?.role || "").toLowerCase();
+    if (!req.user || !["superadmin", "admin"].includes(userRole)) {
+      return res.status(403).json({ message: "Access denied. Only Super Admin and Admin can edit payments." });
     }
 
     const { id } = req.params;
@@ -393,6 +406,8 @@ export const updatePayment = async (req, res) => {
       discount,
       discountReason,
       remarks,
+      editReason,
+      reason,
       memberName,
       memberEmail,
       formId,
@@ -403,8 +418,13 @@ export const updatePayment = async (req, res) => {
       paymentDate
     } = req.body;
 
-    if (!paidAmount || !paymentMethod) {
-      return res.status(400).json({ message: "Paid amount and payment method are required." });
+    if (!paidAmount || Number(paidAmount) <= 0 || !paymentMethod) {
+      return res.status(400).json({ message: "Valid paid amount and payment method are required." });
+    }
+
+    const trimmedEditReason = String(editReason ?? reason ?? "").trim();
+    if (!trimmedEditReason || trimmedEditReason.length < 3) {
+      return res.status(400).json({ message: "Edit remark / reason is mandatory (at least 3 characters)." });
     }
 
     const discountVal = discount ? Number(discount) : 0;
@@ -442,7 +462,14 @@ export const updatePayment = async (req, res) => {
     if (memberEmail) payment.memberEmail = memberEmail;
     if (institution) payment.institution = institution;
     if (category) payment.category = category;
-    if (paymentDate) payment.paymentDate = normalizeISTDate(paymentDate);
+    if (paymentDate) {
+      const existingISTDate = payment.paymentDate
+        ? new Date(payment.paymentDate).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })
+        : "";
+      if (String(paymentDate).trim() !== existingISTDate) {
+        payment.paymentDate = normalizeISTDate(paymentDate);
+      }
+    }
 
     if (clientId !== undefined) payment.clientId = clientId || null;
     if (formId !== undefined) payment.formId = formId || "";
@@ -454,17 +481,21 @@ export const updatePayment = async (req, res) => {
     }
 
     const changes = getChangedFields(oldData, payment.toObject());
-    if (Object.keys(changes).length > 0) {
-      payment.editHistory = payment.editHistory || [];
-      payment.editHistory.push({
-        editedBy: req.user.id,
-        editedByName: req.user.name || "SuperAdmin",
-        editedByEmail: req.user.email || "",
-        changes,
-        action: "update",
-        timestamp: new Date()
-      });
+    if (Object.keys(changes).length === 0) {
+      return res.status(400).json({ success: false, message: "No changes were made to update." });
     }
+
+    payment.editHistory = payment.editHistory || [];
+    payment.editHistory.push({
+      editedBy: req.user._id || req.user.id,
+      editedByName: req.user.name || (userRole === "admin" ? "Admin" : "SuperAdmin"),
+      editedByEmail: req.user.email || "",
+      editedByRole: req.user.role || "",
+      reason: trimmedEditReason,
+      changes,
+      action: "update",
+      timestamp: new Date()
+    });
 
     await payment.save();
 
@@ -485,12 +516,12 @@ export const updatePayment = async (req, res) => {
       await recalculateTargetPaymentInfo(oldTarget);
     }
 
-    // Notify SuperAdmins about payment update
+    // Notify SuperAdmins about payment update along with editor and reason
     await notifySuperAdmins({
       title: `Payment Updated: ₹${paidAmount} 💳`,
-      message: `${req.user?.name || 'Staff'} updated payment #${id} (New Amount: ₹${paidAmount}, Method: ${paymentMethod}) for ${payment.formId || payment.groupNo || 'Client'}`,
+      message: `${req.user?.name || 'Admin'} (${req.user?.role || userRole}) updated payment #${id} (New Amount: ₹${paidAmount}, Method: ${paymentMethod}) for ${payment.formId || payment.groupNo || payment.memberName || 'Client'}. Remark: "${trimmedEditReason}"`,
       type: "payment",
-      link: "/admin/students"
+      link: "edit-logs"
     });
 
     return res.status(200).json({

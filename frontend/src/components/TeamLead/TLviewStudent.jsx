@@ -4,6 +4,28 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api';
 import { useTheme } from '../../context/ThemeContext';
 
+export const getStudentPaymentPercentage = (student) => {
+  if (!student) return 0;
+  if (student.isDelivered) return 100;
+  const status = (student.paymentStatus || '').toLowerCase().trim();
+  if (status === 'completed' || status === 'paid') return 100;
+
+  const fees = Number(student.fees || 0);
+  const totalPaid = Number(student.paymentInfo?.totalPaid || 0);
+  const totalDiscount = Number(student.paymentInfo?.totalDiscount || 0);
+  const balance = student.paymentInfo?.balance;
+
+  if (balance !== undefined && balance !== null && Number(balance) <= 0 && (totalPaid > 0 || fees > 0)) {
+    return 100;
+  }
+  if (fees > 0) {
+    if ((totalPaid + totalDiscount) >= fees) return 100;
+    return Math.min(100, Math.max(0, Math.round(((totalPaid + totalDiscount) / fees) * 100)));
+  }
+  if (fees <= 0 && totalPaid > 0) return 100;
+  return 0;
+};
+
 const Adminstudent = () => {
   const [students, setStudents] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -265,13 +287,15 @@ const handleRefresh = async () => {
         (pcategoryFilter === 'ec+cs' && student.pcategory.toLowerCase() === 'cs+ec')
       ));
 
-    const pct = student.completionPercentage || 0;
+    const payPct = getStudentPaymentPercentage(student);
+    const isPaid100 = payPct >= 100 || (student.paymentStatus || '').toLowerCase() === 'completed' || Boolean(student.isDelivered);
+
     const matchesProgress =
       progressFilter === 'all' ||
-      (progressFilter === '0-25' && pct >= 0 && pct < 25) ||
-      (progressFilter === '25-75' && pct >= 25 && pct < 75) ||
-      (progressFilter === '75-99' && pct >= 75 && pct < 100) ||
-      (progressFilter === '100' && pct === 100);
+      ((progressFilter === '0-20' || progressFilter === '0-25') && payPct >= 0 && payPct <= 20 && !isPaid100) ||
+      ((progressFilter === '20-50' || progressFilter === '25-50' || progressFilter === '25-75') && payPct > 20 && payPct <= 50 && !isPaid100) ||
+      ((progressFilter === '50-80' || progressFilter === '50-75' || progressFilter === '75-99') && payPct > 50 && payPct < 100 && !isPaid100) ||
+      (progressFilter === '100' && isPaid100);
 
     const matchesDelivered =
       deliveredFilter === 'all' ||
@@ -401,9 +425,12 @@ const handleRefresh = async () => {
             </Col>
 
             <Col xs={6}>
-              <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Progress</small>
-              <div style={{ fontSize: '0.75rem' }} className="fw-semibold">
-                {student.completionPercentage || 0}%
+              <div className="d-flex justify-content-between align-items-center">
+                <small className="text-light opacity-75" style={{ fontSize: '0.7rem' }}>Payment</small>
+                <small className="text-light opacity-50" style={{ fontSize: '0.65rem' }}>Prog: {student.completionPercentage || 0}%</small>
+              </div>
+              <div style={{ fontSize: '0.75rem' }} className={`fw-semibold ${getStudentPaymentPercentage(student) === 100 ? 'text-success' : 'text-warning'}`}>
+                {getStudentPaymentPercentage(student)}% {getStudentPaymentPercentage(student) === 100 ? 'Paid' : ''}
               </div>
             </Col>
             <Col xs={12} className="mt-2 text-info">
@@ -518,8 +545,13 @@ const handleRefresh = async () => {
           </td>
           {/* Student Status */}
           <td style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
-            <div className="d-flex align-items-center gap-1">
-              <span className={`badge ${student.completionPercentage === 100 ? 'bg-success text-white' : 'bg-warning text-dark'}`} style={{ fontSize: '0.725rem' }}>{student.completionPercentage || 0}%</span>
+            <div className="d-flex align-items-center gap-1 flex-wrap">
+              <span className={`badge ${student.completionPercentage === 100 ? 'bg-success text-white' : 'bg-warning text-dark'}`} style={{ fontSize: '0.725rem' }} title="Milestone Progress">
+                🎯 {student.completionPercentage || 0}%
+              </span>
+              <span className={`badge ${getStudentPaymentPercentage(student) === 100 ? 'bg-success text-white' : 'bg-info text-dark'}`} style={{ fontSize: '0.725rem' }} title="Payment Percentage">
+                💰 {getStudentPaymentPercentage(student)}%
+              </span>
             </div>
             <small className="text-light opacity-75 d-block text-truncate mt-0.5" style={{ fontSize: '0.7rem', maxWidth: '130px' }} title={student.progressHistory?.slice(-1)[0]?.message || 'No student update'}>
               {student.progressHistory && student.progressHistory.length > 0
@@ -993,43 +1025,43 @@ const handleRefresh = async () => {
                 onClick={() => setProgressFilter('all')}
                 className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
                 style={{ fontSize: '0.72rem', padding: '3px 10px', background: progressFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="All progress"
+                title="All payments"
               >
-                📊 All
+                💰 All
               </button>
               <button
                 type="button"
-                onClick={() => setProgressFilter('0-25')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '0-25' ? 'btn-danger text-white' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: progressFilter === '0-25' ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="0% - 25%"
+                onClick={() => setProgressFilter('0-20')}
+                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '0-20' || progressFilter === '0-25' ? 'btn-danger text-white' : 'text-white'}`}
+                style={{ fontSize: '0.72rem', padding: '3px 10px', background: (progressFilter === '0-20' || progressFilter === '0-25') ? undefined : 'rgba(255,255,255,0.08)' }}
+                title="0% - 20% Paid"
               >
-                0-25%
+                0-20%
               </button>
               <button
                 type="button"
-                onClick={() => setProgressFilter('25-75')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '25-75' ? 'btn-warning text-dark' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: progressFilter === '25-75' ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="25% - 75%"
+                onClick={() => setProgressFilter('20-50')}
+                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '20-50' || progressFilter === '25-75' ? 'btn-warning text-dark' : 'text-white'}`}
+                style={{ fontSize: '0.72rem', padding: '3px 10px', background: (progressFilter === '20-50' || progressFilter === '25-75') ? undefined : 'rgba(255,255,255,0.08)' }}
+                title="20% - 50% Paid"
               >
-                25-75%
+                20-50%
               </button>
               <button
                 type="button"
-                onClick={() => setProgressFilter('75-99')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '75-99' ? 'btn-primary text-white' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: progressFilter === '75-99' ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="75% - 99%"
+                onClick={() => setProgressFilter('50-80')}
+                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '50-80' || progressFilter === '75-99' ? 'btn-primary text-white' : 'text-white'}`}
+                style={{ fontSize: '0.72rem', padding: '3px 10px', background: (progressFilter === '50-80' || progressFilter === '75-99') ? undefined : 'rgba(255,255,255,0.08)' }}
+                title="50% - 80% Paid"
               >
-                75-99%
+                50-80%
               </button>
               <button
                 type="button"
                 onClick={() => setProgressFilter('100')}
                 className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '100' ? 'btn-success text-white' : 'text-white'}`}
                 style={{ fontSize: '0.72rem', padding: '3px 10px', background: progressFilter === '100' ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="100% Complete"
+                title="100% Fully Paid"
               >
                 ✅ 100%
               </button>
