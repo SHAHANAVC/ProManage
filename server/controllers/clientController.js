@@ -91,7 +91,8 @@ export const createClient = async (req, res) => {
       title: "New Client Registered 🏢",
       message: `${req.user?.name || 'Staff'} registered new client "${clientName}" (${projectName})${email ? ` - Email: ${email}` : ''}`,
       type: "client",
-      link: "clients"
+      link: "clients",
+      excludeUser: req.user?._id
     });
 
     res.status(201).json(createdClient);
@@ -283,7 +284,8 @@ export const updateClient = async (req, res) => {
       title: "Client Details Updated 🏢",
       message: `${req.user?.name || 'Staff'} updated details for client "${updatedClient.clientName}" (${updatedClient.projectName})`,
       type: "client",
-      link: "clients"
+      link: "clients",
+      excludeUser: req.user?._id
     });
 
     res.json(updatedClient);
@@ -313,7 +315,8 @@ export const deleteClient = async (req, res) => {
       title: "Client Deleted 🗑️",
       message: `${req.user?.name || 'Staff'} deleted client "${clientName}" (${projectName})`,
       type: "client",
-      link: "clients"
+      link: "clients",
+      excludeUser: req.user?._id
     });
 
     res.json({ message: "Client removed successfully" });

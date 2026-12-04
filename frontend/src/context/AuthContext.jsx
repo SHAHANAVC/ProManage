@@ -101,6 +101,7 @@
 // src/context/AuthContext.js
 import React, { createContext, useState, useContext, useEffect } from "react";
 import api from "../api";
+import { clearPushSyncCache, unsubscribeBrowserPush } from "../utils/notificationPermission";
 
 const AuthContext = createContext();
 
@@ -131,6 +132,9 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('refreshToken', refreshToken);
       }
       
+      // Clear previous push sync cache so newly signed-in user registers their subscription
+      clearPushSyncCache();
+
       setAuth({ 
         user: staff, 
         token: accessToken, 
@@ -149,6 +153,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
+      await unsubscribeBrowserPush();
       await api.post("/auth/logout");
     } catch (error) {
       console.log('Logout error:', error);
