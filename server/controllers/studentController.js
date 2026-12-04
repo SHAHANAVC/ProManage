@@ -19,7 +19,8 @@ export const createStudent = async (req, res) => {
       title: `New Student Registered: ${savedStudent.name || savedStudent.formId} 🎓`,
       message: `${req.user?.name || 'Staff'} registered student "${savedStudent.name || ''}" (${savedStudent.formId}) - ${(savedStudent.category || 'internship').toUpperCase()}`,
       type: "student",
-      link: "/admin/students"
+      link: "/admin/students",
+      excludeUser: req.user?._id
     });
 
     res.status(201).json({
@@ -347,7 +348,8 @@ export const updateStudent = async (req, res) => {
             title: `Student Updated: ${updated.name || updated.formId} 🎓`,
             message: `${req.user?.name || req.user?.email || 'Staff'} updated student "${updated.name}" (${updated.formId}). Changes: ${changeSummary}`,
             type: "student",
-            link: "/admin/students"
+            link: "/admin/students",
+            excludeUser: req.user?._id
         });
 
         res.status(200).json({
@@ -425,7 +427,8 @@ export const deleteStudent = async (req, res) => {
                 title: `Student Deleted: ${student.name || student.formId} 🗑️`,
                 message: `${staffName} (${staffRole}) deleted student "${student.name || ''}" (${student.formId || student.groupNo || ''}). Reason: "${reason}"`,
                 type: "student",
-                link: "/superadmin/edit-logs"
+                link: "/superadmin/edit-logs",
+                excludeUser: req.user?._id
             });
         } catch (notifErr) {
             console.error("Error dispatching student delete notification:", notifErr);

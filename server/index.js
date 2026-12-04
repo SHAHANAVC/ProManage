@@ -61,6 +61,7 @@ app.use(
         connectSrc: ["'self'", "https:", "http:"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
         scriptSrc: ["'self'", "'unsafe-inline'"],
+        workerSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
       },
@@ -130,7 +131,16 @@ app.use("/robots.txt", robotsRoutes);
 // Serve Frontend in Production (Single Web App Deployment)
 const frontendDistPath = path.join(__dirname, "../frontend/dist");
 if (fs.existsSync(frontendDistPath) && process.env.NODE_ENV !== "test") {
-  app.use(express.static(frontendDistPath));
+  app.use(
+    express.static(frontendDistPath, {
+      setHeaders: (res, filePath) => {
+        if (path.basename(filePath) === "sw.js") {
+          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+          res.setHeader("Service-Worker-Allowed", "/");
+        }
+      },
+    })
+  );
   app.use((req, res, next) => {
     if (req.method === "GET" && !req.originalUrl.startsWith("/api")) {
       return res.sendFile(path.join(frontendDistPath, "index.html"));

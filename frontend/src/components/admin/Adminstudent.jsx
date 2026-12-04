@@ -915,109 +915,198 @@ const fetchData = async ()=>{
         </Col>
       </Row>
 
-      {/* Project Domain / Category Sub-Filter Bar (CS / EC / CE / EC+CS) */}
-      {typeFilter === 'project' && (
-        <div className="d-flex align-items-center gap-2 mb-3 pb-1 overflow-x-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-          <small className="text-light opacity-75 fw-semibold me-1 d-flex align-items-center gap-1" style={{ fontSize: '0.78rem' }}>
-            <i className="bi bi-funnel text-warning"></i>
-            Domain:
-          </small>
-          <div 
-            className="d-flex align-items-center gap-1.5 p-1 rounded-pill border border-secondary border-opacity-50" 
-            style={{ background: 'rgba(30,30,40,0.85)' }}
-          >
-            <button
-              type="button"
-              onClick={() => setPcategoryFilter('all')}
-              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
-              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
-            >
-              All ({students.filter(s => s.category === 'project').length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPcategoryFilter('cs')}
-              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'cs' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
-              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'cs' ? undefined : 'rgba(255,255,255,0.08)' }}
-            >
-              💻 CS ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'cs').length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPcategoryFilter('ec')}
-              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
-              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'ec' ? undefined : 'rgba(255,255,255,0.08)' }}
-            >
-              ⚡ EC ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'ec').length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPcategoryFilter('ec+cs')}
-              className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec+cs' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
-              style={{ fontSize: '0.75rem', padding: '3px 12px', background: pcategoryFilter === 'ec+cs' ? undefined : 'rgba(255,255,255,0.08)' }}
-            >
-              ⚡💻 EC+CS ({students.filter(s => s.category === 'project' && (s.pcategory?.toLowerCase() === 'ec+cs' || s.pcategory?.toLowerCase() === 'cs+ec')).length})
-            </button>
-          </div>
-        </div>
-      )}
+    <div className="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-3 gap-xl-4 mb-2">
 
-      {/* Payment Percentage Filter Bar */}
-      <div className="d-flex align-items-center gap-2 mb-3 pb-1 overflow-x-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-        <small className="text-light opacity-75 fw-semibold me-1 d-flex align-items-center gap-1" style={{ fontSize: '0.78rem' }}>
-          <i className="bi bi-cash-stack text-success"></i>
-          Payment:
-        </small>
-        <div 
-          className="d-flex align-items-center gap-1.5 p-1 rounded-pill border border-secondary border-opacity-50" 
-          style={{ background: 'rgba(30,30,40,0.85)' }}
+  {/* Project Domain / Category Filter */}
+  {typeFilter === 'project' && (
+    <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 mb-0 flex-xl-shrink-0">
+
+      <small
+        className="text-light opacity-75 fw-semibold d-flex align-items-center gap-1 flex-shrink-0"style={{ fontSize: '0.78rem' }}>
+        <i className="bi bi-funnel text-warning"></i>
+        Domain:
+      </small>
+
+      <div
+        className="overflow-x-auto pb-1"
+        style={{scrollbarWidth: 'none',msOverflowStyle: 'none',maxWidth: '100%'}}>
+        <div
+          className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50"
+          style={{
+            background: 'rgba(30,30,40,0.85)',
+            width: 'max-content',
+            minWidth: 'max-content'
+          }}
         >
+
           <button
             type="button"
-            onClick={() => setPaymentFilter('all')}
-            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
-            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
+            onClick={() => setPcategoryFilter('all')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
+            style={{
+              fontSize: '0.75rem',
+              padding: '4px 12px',
+              background: pcategoryFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)',
+              whiteSpace: 'nowrap'
+            }}
           >
-            All
+            All ({students.filter(s => s.category === 'project').length})
           </button>
+
           <button
             type="button"
-            onClick={() => setPaymentFilter('0-20')}
-            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '0-20' ? 'btn-danger text-white fw-bold' : 'text-white'}`}
-            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === '0-20' ? undefined : 'rgba(255,255,255,0.08)' }}
-            title="0% - 20% Paid"
+            onClick={() => setPcategoryFilter('cs')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'cs' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+            style={{
+              fontSize: '0.75rem',
+              padding: '4px 12px',
+              background: pcategoryFilter === 'cs' ? undefined : 'rgba(255,255,255,0.08)',
+              whiteSpace: 'nowrap'
+            }}
           >
-            0-20%
+            💻 CS ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'cs').length})
           </button>
+
           <button
             type="button"
-            onClick={() => setPaymentFilter('20-50')}
-            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '20-50' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
-            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === '20-50' ? undefined : 'rgba(255,255,255,0.08)' }}
-            title="20% - 50% Paid"
+            onClick={() => setPcategoryFilter('ec')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+            style={{
+              fontSize: '0.75rem',
+              padding: '4px 12px',
+              background: pcategoryFilter === 'ec' ? undefined : 'rgba(255,255,255,0.08)',
+              whiteSpace: 'nowrap'
+            }}
           >
-            20-50%
+            ⚡ EC ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'ec').length})
           </button>
+
           <button
             type="button"
-            onClick={() => setPaymentFilter('50-80')}
-            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '50-80' ? 'btn-primary text-white fw-bold' : 'text-white'}`}
-            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === '50-80' ? undefined : 'rgba(255,255,255,0.08)' }}
-            title="50% - 80% Paid"
+            onClick={() => setPcategoryFilter('ec+cs')}
+            className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec+cs' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+            style={{
+              fontSize: '0.75rem',
+              padding: '4px 12px',
+              background: pcategoryFilter === 'ec+cs' ? undefined : 'rgba(255,255,255,0.08)',
+              whiteSpace: 'nowrap'
+            }}
           >
-            50-80%
+            ⚡💻 EC+CS ({students.filter(s => s.category === 'project' && (s.pcategory?.toLowerCase() === 'ec+cs' || s.pcategory?.toLowerCase() === 'cs+ec')).length})
           </button>
-          <button
-            type="button"
-            onClick={() => setPaymentFilter('100')}
-            className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '100' ? 'btn-success text-white fw-bold' : 'text-white'}`}
-            style={{ fontSize: '0.75rem', padding: '3px 12px', background: paymentFilter === '100' ? undefined : 'rgba(255,255,255,0.08)' }}
-            title="100% Fully Paid"
-          >
-            ✅ 100% Paid
-          </button>
+
         </div>
       </div>
+    </div>
+  )}
+
+  {/* Payment Percentage Filter */}
+  <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 mb-0 flex-xl-shrink-0">
+
+    <small
+      className="text-light opacity-75 fw-semibold d-flex align-items-center gap-1 flex-shrink-0"
+      style={{ fontSize: '0.78rem' }}
+    >
+      <i className="bi bi-cash-stack text-success"></i>
+      Payment:
+    </small>
+
+    <div
+      className="overflow-x-auto pb-1"
+      style={{
+        scrollbarWidth: 'none',
+        msOverflowStyle: 'none',
+        maxWidth: '100%'
+      }}
+    >
+      <div
+        className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50"
+        style={{
+          background: 'rgba(30,30,40,0.85)',
+          width: 'max-content',
+          minWidth: 'max-content'
+        }}
+      >
+
+        <button
+          type="button"
+          onClick={() => setPaymentFilter('all')}
+          className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
+          style={{
+            fontSize: '0.75rem',
+            padding: '4px 12px',
+            background: paymentFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          All
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPaymentFilter('0-20')}
+          className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '0-20' ? 'btn-danger text-white fw-bold' : 'text-white'}`}
+          style={{
+            fontSize: '0.75rem',
+            padding: '4px 12px',
+            background: paymentFilter === '0-20' ? undefined : 'rgba(255,255,255,0.08)',
+            whiteSpace: 'nowrap'
+          }}
+          title="0% - 20% Paid"
+        >
+          0-20%
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPaymentFilter('20-50')}
+          className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '20-50' ? 'btn-warning text-dark fw-bold' : 'text-white'}`}
+          style={{
+            fontSize: '0.75rem',
+            padding: '4px 12px',
+            background: paymentFilter === '20-50' ? undefined : 'rgba(255,255,255,0.08)',
+            whiteSpace: 'nowrap'
+          }}
+          title="20% - 50% Paid"
+        >
+          20-50%
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPaymentFilter('50-80')}
+          className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '50-80' ? 'btn-primary text-white fw-bold' : 'text-white'}`}
+          style={{
+            fontSize: '0.75rem',
+            padding: '4px 12px',
+            background: paymentFilter === '50-80' ? undefined : 'rgba(255,255,255,0.08)',
+            whiteSpace: 'nowrap'
+          }}
+          title="50% - 80% Paid"
+        >
+          50-80%
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPaymentFilter('100')}
+          className={`btn btn-xs rounded-pill fw-semibold border-0 ${paymentFilter === '100' ? 'btn-success text-white fw-bold' : 'text-white'}`}
+          style={{
+            fontSize: '0.75rem',
+            padding: '4px 12px',
+            background: paymentFilter === '100' ? undefined : 'rgba(255,255,255,0.08)',
+            whiteSpace: 'nowrap'
+          }}
+          title="100% Fully Paid"
+        >
+          ✅ 100% Paid
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+</div>
 
       {/* Students List - Mobile Card View */}
       <div className="d-block d-md-none">
