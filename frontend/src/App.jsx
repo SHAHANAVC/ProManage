@@ -7,6 +7,7 @@ import { AuthProvider } from "./context/AuthContext";
 import PrivateRoute from "./components/PrivateRoute";
 import { KTUProvider } from "./context/KTUContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import NotificationPermissionModal from "./components/NotificationPermissionModal";
 
 // Lazy-loaded routes for code splitting and instant bundle loading
 const Admin = lazy(() => import("./components/admin/Admin"));
@@ -61,6 +62,7 @@ function App() {
     <ThemeProvider>
       <AuthProvider>
         <KTUProvider>
+          <NotificationPermissionModal />
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path={"/"} element={<Login />} />

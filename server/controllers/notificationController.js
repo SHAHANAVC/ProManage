@@ -1,5 +1,12 @@
 import Notification from "../models/Notification.js";
 import Staff from "../models/staff.js";
+import {
+  getVapidPublicKey,
+  isPushConfigured,
+  removePushSubscription,
+  sendPushNotificationToUser,
+  upsertPushSubscription,
+} from "../services/pushService.js";
 
 // Helper to create notifications internally from backend controllers
 export const createNotificationInternal = async ({ recipient, title, message, type = 'general', link = '' }) => {
@@ -13,6 +20,16 @@ export const createNotificationInternal = async ({ recipient, title, message, ty
       link,
       isRead: false
     });
+
+    // Deliver background Web Push notification (non-blocking for notification creation)
+    await sendPushNotificationToUser(recipient, {
+      notificationId: notification?._id,
+      title,
+      message,
+      type,
+      link
+    });
+
     return notification;
   } catch (error) {
     console.error("Error creating notification:", error);
@@ -21,20 +38,31 @@ export const createNotificationInternal = async ({ recipient, title, message, ty
 };
 
 // Helper to broadcast edit/audit notifications to all SuperAdmins
-export const notifySuperAdmins = async ({ title, message, type = 'general', link = '' }) => {
+export const notifySuperAdmins = async ({ title, message, type = 'general', link = '',  excludeUser =null }) => {
   try {
-    const superAdmins = await Staff.find({
+    // Find all SuperAdmins except the action performer
+    const filter = {
       role: { $in: ['superAdmin', 'superadmin'] }
-    }).select('_id email name');
+    };
+
+    if (excludeUser) {
+      filter._id = { $ne: excludeUser };
+    }
+
+    const superAdmins = await Staff.find(filter).select('_id email name');
+    const seenRecipients = new Set();
 
     for (const sa of superAdmins) {
-      await Notification.create({
+      const recipientId = sa?._id ? String(sa._id) : null;
+      if (!recipientId || seenRecipients.has(recipientId)) continue;
+      seenRecipients.add(recipientId);
+
+      await createNotificationInternal({
         recipient: sa._id,
         title,
         message,
         type,
         link,
-        isRead: false
       });
     }
   } catch (error) {
@@ -104,12 +132,12 @@ export const getNotifications = async (req, res) => {
           });
 
           if (!existingBdayNotif) {
-            await Notification.create({
+            await createNotificationInternal({
               recipient: userId,
               title: notifTitle,
               message: notifMessage,
               type: 'birthday',
-              isRead: false
+              link: ''
             });
           }
         }
@@ -174,5 +202,111 @@ export const clearNotifications = async (req, res) => {
     res.json({ message: "Notifications cleared" });
   } catch (error) {
     res.status(500).json({ message: "Error clearing notifications", error: error.message });
+  }
+};
+
+// @desc    Get VAPID public key for Web Push subscription
+// @route   GET /api/notifications/push/public-key
+// @access  Private
+export const getVapidPublicKeyHandler = async (req, res) => {
+  try {
+    const publicKey = getVapidPublicKey();
+    const configured = isPushConfigured();
+
+    if (!configured || !publicKey) {
+      return res.status(503).json({
+        success: false,
+        configured: false,
+        message: "Web Push notifications are not configured on the server"
+      });
+    }
+
+    res.json({
+      success: true,
+      configured: true,
+      publicKey
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Error retrieving VAPID public key",
+      error: error.message
+    });
+  }
+};
+
+// @desc    Save or update a user's browser push subscription
+// @route   POST /api/notifications/push/subscribe
+// @access  Private
+export const subscribeToPush = async (req, res) => {
+  try {
+    const subscription = req.body?.subscription || req.body;
+
+    if (
+      !subscription ||
+      typeof subscription.endpoint !== "string" ||
+      !subscription.endpoint.trim() ||
+      !subscription.keys?.p256dh ||
+      !subscription.keys?.auth
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid push subscription (endpoint and keys.p256dh / keys.auth) is required"
+      });
+    }
+
+    const saved = await upsertPushSubscription({
+      userId: req.user._id,
+      role: req.user.role,
+      subscription,
+      userAgent: req.headers["user-agent"] || ""
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Push subscription saved",
+      subscriptionId: saved._id
+    });
+  } catch (error) {
+    console.error("Error saving push subscription:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error saving push subscription",
+      error: error.message
+    });
+  }
+};
+
+// @desc    Remove a user's browser push subscription
+// @route   DELETE /api/notifications/push/unsubscribe
+// @access  Private
+export const unsubscribeFromPush = async (req, res) => {
+  try {
+    const endpoint = req.body?.endpoint || req.query?.endpoint;
+
+    if (!endpoint || typeof endpoint !== "string" || !endpoint.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Subscription endpoint is required"
+      });
+    }
+
+    const result = await removePushSubscription({
+      userId: req.user._id,
+      endpoint
+    });
+
+    res.json({
+      success: true,
+      message: "Push subscription removed",
+      deletedCount: result?.deletedCount || 0
+    });
+  } catch (error) {
+    console.error("Error removing push subscription:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error removing push subscription",
+      error: error.message
+    });
   }
 };

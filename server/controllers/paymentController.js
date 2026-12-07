@@ -62,7 +62,9 @@ export const recordPayment = async (req, res) => {
       title: isThirdParty ? `Income Recorded: ₹${paidAmount} 💰` : `Payment Recorded: ₹${paidAmount} 💰`,
       message: `${staffname} recorded ${isThirdParty ? 'income' : 'payment'} of ₹${paidAmount} (${methodDesc}) for ${targetDesc}`,
       type: "payment",
-      link: isThirdParty ? "/admin/payment" : "/admin/students"
+      link: isThirdParty ? "/admin/payment" : "/admin/students",
+      excludeUser: req.user?._id
+
     });
 
     res.status(201).json({
@@ -521,7 +523,9 @@ export const updatePayment = async (req, res) => {
       title: `Payment Updated: ₹${paidAmount} 💳`,
       message: `${req.user?.name || 'Admin'} (${req.user?.role || userRole}) updated payment #${id} (New Amount: ₹${paidAmount}, Method: ${paymentMethod}) for ${payment.formId || payment.groupNo || payment.memberName || 'Client'}. Remark: "${trimmedEditReason}"`,
       type: "payment",
-      link: "edit-logs"
+      link: "edit-logs",
+      excludeUser: req.user?._id
+
     });
 
     return res.status(200).json({
@@ -575,7 +579,9 @@ export const deletePayment = async (req, res) => {
       title: `Payment Deleted: ₹${deletedAmount} ⚠️`,
       message: `${req.user?.name || 'Staff'} deleted payment #${id} of ₹${deletedAmount} for ${targetDesc}`,
       type: "payment",
-      link: "/admin/students"
+      link: "/admin/students",
+      excludeUser: req.user?._id
+
     });
 
     return res.status(200).json({

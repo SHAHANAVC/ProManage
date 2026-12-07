@@ -1,12 +1,25 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Dropdown, Badge, Button, Spinner } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Dropdown, Badge, Button } from 'react-bootstrap';
 import api from '../api';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import {
+  NOTIFICATION_PERMISSION_UPDATED_EVENT,
+  dispatchNotificationPermissionUpdated,
+  getBrowserNotificationPermission,
+  isNotificationSupported,
+  openNotificationPermissionModal,
+  saveNotificationChoice,
+  syncBrowserPushSubscription,
+} from '../utils/notificationPermission';
 
 const NotificationDropdown = ({ onNavigate, className = "" }) => {
+  const { auth } = useAuth();
+  const { theme } = useTheme();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
   const [show, setShow] = useState(false);
+  const [browserPermission, setBrowserPermission] = useState(() => getBrowserNotificationPermission());
 
   const fetchNotifications = async () => {
     try {
@@ -24,6 +37,59 @@ const NotificationDropdown = ({ onNavigate, className = "" }) => {
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    const syncPermission = () => {
+      setBrowserPermission(getBrowserNotificationPermission());
+    };
+
+    window.addEventListener(NOTIFICATION_PERMISSION_UPDATED_EVENT, syncPermission);
+    window.addEventListener('focus', syncPermission);
+
+    return () => {
+      window.removeEventListener(NOTIFICATION_PERMISSION_UPDATED_EVENT, syncPermission);
+      window.removeEventListener('focus', syncPermission);
+    };
+  }, []);
+
+  const handleEnableBrowserNotifications = async (e) => {
+    e.stopPropagation();
+    if (!isNotificationSupported()) return;
+
+    if (Notification.permission === 'denied') {
+      setShow(false);
+      openNotificationPermissionModal('denied');
+      return;
+    }
+
+    if (Notification.permission === 'granted') {
+      setBrowserPermission('granted');
+      saveNotificationChoice(auth?.user, 'granted');
+      await syncBrowserPushSubscription(auth?.user, { force: true });
+      dispatchNotificationPermissionUpdated();
+      return;
+    }
+
+    try {
+      const result = await Notification.requestPermission();
+      setBrowserPermission(result);
+
+      if (result === 'granted') {
+        saveNotificationChoice(auth?.user, 'granted');
+        await syncBrowserPushSubscription(auth?.user, { force: true });
+        dispatchNotificationPermissionUpdated();
+        setShow(false);
+        openNotificationPermissionModal('success');
+      } else if (result === 'denied') {
+        saveNotificationChoice(auth?.user, 'denied');
+        dispatchNotificationPermissionUpdated();
+        setShow(false);
+        openNotificationPermissionModal('denied');
+      }
+    } catch (err) {
+      console.error('Error requesting notification permission:', err);
+    }
+  };
 
   const handleMarkAllRead = async (e) => {
     e.stopPropagation();
@@ -169,6 +235,45 @@ const NotificationDropdown = ({ onNavigate, className = "" }) => {
             </Button>
           )}
         </div>
+
+        {/* Browser Notification Permission Bar (when not granted) */}
+        {isNotificationSupported() && browserPermission !== 'granted' && (
+          <div
+            className="px-3 py-2 border-bottom border-secondary d-flex align-items-center justify-content-between gap-2"
+            style={{
+              background: theme === 'light'
+                ? (browserPermission === 'denied' ? '#fffbeb' : '#eff6ff')
+                : (browserPermission === 'denied' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(37, 99, 235, 0.14)'),
+            }}
+          >
+            <div className="d-flex align-items-center gap-2 overflow-hidden">
+              <i
+                className={`bi ${browserPermission === 'denied' ? 'bi-bell-slash-fill text-warning' : 'bi-bell-fill text-info'}`}
+                style={{ fontSize: '0.9rem', flexShrink: 0 }}
+              ></i>
+              <span
+                className="small text-truncate"
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {browserPermission === 'denied'
+                  ? 'Browser alerts blocked'
+                  : 'Browser alerts are off'}
+              </span>
+            </div>
+            <Button
+              size="sm"
+              variant={browserPermission === 'denied' ? 'outline-warning' : 'primary'}
+              onClick={handleEnableBrowserNotifications}
+              className="py-1 px-2 flex-shrink-0"
+              style={{ fontSize: '0.72rem', fontWeight: 600 }}
+            >
+              {browserPermission === 'denied' ? 'How to enable' : 'Enable'}
+            </Button>
+          </div>
+        )}
 
         {/* Notifications List */}
         <div style={{ maxHeight: '340px', overflowY: 'auto' }}>

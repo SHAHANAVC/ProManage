@@ -869,265 +869,406 @@ const handleRefresh = async () => {
       </Row>
 
       {/* Search and Prominent Filter Controls */}
-      <Row className="mb-3 g-2 align-items-center">
-        <Col xs={12} lg={5}>
-        <div className="d-flex flex-column flex-md-row gap-2">
-          <InputGroup size="sm">
-            <Form.Control
-              type="text"
-              placeholder="Search by student, leader, project, college, phone, dept (BCA/MCA/CS)..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-dark text-white border-secondary"
-              style={{ fontSize: '0.875rem', borderRadius: '8px 0 0 8px' }}
-            />
-            <Button
-              variant="outline-secondary"
-              className="border-secondary text-white"
-              size="sm"
-              style={{ borderRadius: '0 8px 8px 0' }}
-            >
-              <i className="bi bi-search"></i>
-            </Button>
-          </InputGroup>
-          
-           <Dropdown>
-             <Dropdown.Toggle
-               variant="dark"
-               size="sm"
-               className="border-secondary shadow-sm d-flex align-items-center justify-content-between"
-               style={{
-                 width: "180px",
-                 maxWidth: "100%",
-                 borderRadius: "10px",
-                 fontSize: "0.85rem",
-                 textAlign: "left",
-                 minHeight: "38px",
-                 backgroundColor: isLight ? "#ffffff" : "#212529",
-                   color: isLight ? "#212529" : "#ffffff",
-                   border: `1px solid ${isLight ? "#ced4da" : "#495057"}`
-               }}
-             >
-               <span className="d-flex align-items-center gap-2 text-truncate">
-                 <i className="bi bi-people-fill text-primary"></i>
-                 {selectedstaffFiltered === "all"
-                   ? "All Assigned Staff"
-                   : (() => {
-                       const staff = staffList.find(
-                         (s) => s._id === selectedstaffFiltered
-                       );
-                       const name =
-                         staff?.name || staff?.staffName || staff?.email || "Unnamed Staff";
-                       return name.length > 18
-                         ? name.substring(0, 18) + "..."
-                         : name;
-                     })()}
-               </span>
-             </Dropdown.Toggle>
-           
-             <Dropdown.Menu
-               variant="dark"
-               className="shadow"
-               style={{
-                 width: "220px",
-                 maxHeight: "250px",
-                 overflowY: "auto",
-                 borderRadius: "10px",
-                 
-               }}
-             >
-               <Dropdown.Item
-                 active={selectedstaffFiltered === "all"}
-                 onClick={() => setSelectedStaffFiltered("all")}
-                 className="py-2"
-               >
-                 <i className="bi bi-people-fill me-2"></i>
-                 All Assigned Staff
-                 {selectedstaffFiltered === "all" && (
-                   <i className="bi bi-check-circle-fill ms-2"></i>
-                 )}
-               </Dropdown.Item>
-           
-               <Dropdown.Divider />
-           
-               {staffList.map((staff) => {
-                 const staffName =
-                   staff.name || staff.staffName || staff.email || "Unnamed Staff";
-           
-                 const isSelected = selectedstaffFiltered === staff._id;
-           
-                 return (
-                   <Dropdown.Item
-                     key={staff._id}
-                     active={isSelected}
-                     onClick={() => setSelectedStaffFiltered(staff._id)}
-                     className="py-2"
-                   >
-                     <i className="bi bi-person-circle me-2"></i>
-                     {staffName}
-                     {isSelected && (
-                       <i className="bi bi-check-circle-fill ms-2"></i>
-                     )}
-                   </Dropdown.Item>
-                 );
-               })}
-             </Dropdown.Menu>
-           </Dropdown>
-          </div>
-          
-        </Col>
+     
+<Row className="mb-3 g-2 align-items-center">
 
-        {/* Prominent View Switcher Buttons & CS/EC Filters */}
-        <Col xs={12} lg={7}>
-          <div className="d-flex flex-wrap gap-2 justify-content-start justify-content-lg-end align-items-center">
-            {/* Category Sub-Filter Pills for Projects */}
-            {enrollmentFilter === 'project' && (
-              <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50" >
-                <button
-                  type="button"
-                  onClick={() => setPcategoryFilter('all')}
-                  className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'all' ? 'btn-primary text-dark' : 'text-white'}`}
-                  style={{ fontSize: '0.75rem', padding: '3px 10px', background: pcategoryFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPcategoryFilter('cs')}
-                  className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'cs' ? 'btn-info text-dark fw-bold' : 'text-white'}`}
-                  style={{ fontSize: '0.75rem', padding: '3px 10px', background: pcategoryFilter === 'cs' ? undefined : 'rgba(255,255,255,0.08)' }}
-                >
-                  💻 CS ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'cs').length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPcategoryFilter('ec')}
-                  className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec' ? 'btn-info text-dark fw-bold' : 'text-white'}`}
-                  style={{ fontSize: '0.75rem', padding: '3px 10px', background: pcategoryFilter === 'ec' ? undefined : 'rgba(255,255,255,0.08)' }}
-                >
-                  ⚡ EC ({students.filter(s => s.category === 'project' && s.pcategory?.toLowerCase() === 'ec').length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPcategoryFilter('ec+cs')}
-                  className={`btn btn-xs rounded-pill fw-semibold border-0 ${pcategoryFilter === 'ec+cs' ? 'btn-info text-dark fw-bold' : 'text-white'}`}
-                  style={{ fontSize: '0.75rem', padding: '3px 10px', background: pcategoryFilter === 'ec+cs' ? undefined : 'rgba(255,255,255,0.08)' }}
-                >
-                  ⚡💻 EC+CS ({students.filter(s => s.category === 'project' && (s.pcategory?.toLowerCase() === 'ec+cs' || s.pcategory?.toLowerCase() === 'cs+ec')).length})
-                </button>
-              </div>
+  {/* SEARCH + STAFF */}
+  <Col xs={12} lg={5}>
+    <div className="d-flex flex-column flex-sm-row gap-2">
+
+      <InputGroup size="sm" className="flex-grow-1">
+        <Form.Control
+          type="text"
+          placeholder="Search by student, leader, project, college, phone, dept..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="bg-dark text-white border-secondary"
+          style={{
+            fontSize: "0.85rem",
+            minHeight: "40px",
+            borderRadius: "9px 0 0 9px",
+            minWidth: 0
+          }}
+        />
+
+        <Button
+          variant="outline-secondary"
+          className="border-secondary text-white"
+          size="sm"
+          style={{ borderRadius: "0 9px 9px 0" }}
+        >
+          <i className="bi bi-search"></i>
+        </Button>
+      </InputGroup>
+
+      <Dropdown>
+        <Dropdown.Toggle
+          variant="dark"
+          size="sm"
+          className="border-secondary shadow-sm d-flex align-items-center justify-content-between"
+          style={{
+            width: "100%",
+            minWidth: "180px",
+            minHeight: "40px",
+            borderRadius: "9px",
+            fontSize: "0.85rem",
+            backgroundColor: isLight ? "#fff" : "#212529",
+            color: isLight ? "#212529" : "#fff",
+            border: `1px solid ${isLight ? "#ced4da" : "#495057"}`
+          }}
+        >
+          <span className="d-flex align-items-center gap-2 text-truncate">
+            <i className="bi bi-people-fill text-primary"></i>
+
+            {selectedstaffFiltered === "all"
+              ? "All Assigned Staff"
+              : (() => {
+                  const staff = staffList.find(
+                    s => s._id === selectedstaffFiltered
+                  );
+
+                  const name =
+                    staff?.name ||
+                    staff?.staffName ||
+                    staff?.email ||
+                    "Unnamed Staff";
+
+                  return name.length > 18
+                    ? name.substring(0, 18) + "..."
+                    : name;
+                })()}
+          </span>
+        </Dropdown.Toggle>
+
+        <Dropdown.Menu
+          variant="dark"
+          className="shadow"
+          style={{
+            width: "220px",
+            maxHeight: "250px",
+            overflowY: "auto",
+            borderRadius: "10px"
+          }}
+        >
+          <Dropdown.Item
+            active={selectedstaffFiltered === "all"}
+            onClick={() => setSelectedStaffFiltered("all")}
+            className="py-2"
+          >
+            <i className="bi bi-people-fill me-2"></i>
+            All Assigned Staff
+            {selectedstaffFiltered === "all" && (
+              <i className="bi bi-check-circle-fill ms-2"></i>
             )}
+          </Dropdown.Item>
 
-            {/* Progress Filter */}
-            <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50" >
-              <button
-                type="button"
-                onClick={() => setProgressFilter('all')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === 'all' ? 'btn-light text-dark' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: progressFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="All payments"
-              >
-                💰 All
-              </button>
-              <button
-                type="button"
-                onClick={() => setProgressFilter('0-20')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '0-20' || progressFilter === '0-25' ? 'btn-danger text-white' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: (progressFilter === '0-20' || progressFilter === '0-25') ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="0% - 20% Paid"
-              >
-                0-20%
-              </button>
-              <button
-                type="button"
-                onClick={() => setProgressFilter('20-50')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '20-50' || progressFilter === '25-75' ? 'btn-warning text-dark' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: (progressFilter === '20-50' || progressFilter === '25-75') ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="20% - 50% Paid"
-              >
-                20-50%
-              </button>
-              <button
-                type="button"
-                onClick={() => setProgressFilter('50-80')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '50-80' || progressFilter === '75-99' ? 'btn-primary text-white' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: (progressFilter === '50-80' || progressFilter === '75-99') ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="50% - 80% Paid"
-              >
-                50-80%
-              </button>
-              <button
-                type="button"
-                onClick={() => setProgressFilter('100')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${progressFilter === '100' ? 'btn-success text-white' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: progressFilter === '100' ? undefined : 'rgba(255,255,255,0.08)' }}
-                title="100% Fully Paid"
-              >
-                ✅ 100%
-              </button>
-            </div>
+          <Dropdown.Divider />
 
-            {/* Delivered / Completed Filter */}
-            <div className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50">
-              <button
-                type="button"
-                onClick={() => setDeliveredFilter('all')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${deliveredFilter === 'all' ? 'btn-primary text-dark' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: deliveredFilter === 'all' ? undefined : 'rgba(255,255,255,0.08)' }}
-              >
-                {enrollmentFilter === 'project' ? '📦' : '📝'} All
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeliveredFilter('delivered')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${deliveredFilter === 'delivered' ? 'btn-success text-white' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: deliveredFilter === 'delivered' ? undefined : 'rgba(255,255,255,0.08)' }}
-              >
-                {enrollmentFilter === 'project'
-                  ? <><i className="bi bi-box-seam-fill me-1"></i>Delivered</>
-                  : <><i className="bi bi-patch-check-fill me-1"></i>Completed</>}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeliveredFilter('not-delivered')}
-                className={`btn btn-xs rounded-pill fw-semibold border-0 ${deliveredFilter === 'not-delivered' ? 'btn-warning text-dark' : 'text-white'}`}
-                style={{ fontSize: '0.72rem', padding: '3px 10px', background: deliveredFilter === 'not-delivered' ? undefined : 'rgba(255,255,255,0.08)' }}
-              >
-                {enrollmentFilter === 'project'
-                  ? <><i className="bi bi-box-seam me-1"></i>Pending</>
-                  : <><i className="bi bi-clock me-1"></i>Ongoing</>}
-              </button>
-            </div>
+          {staffList.map(staff => {
+            const staffName =
+              staff.name || staff.staffName || staff.email || "Unnamed Staff";
 
-            <div className="d-flex align-items-center gap-1 p-1 bg-dark rounded-pill border border-secondary border-opacity-50 shadow-sm">
-              <button
-                type="button"
-                onClick={() => { setEnrollmentFilter('project'); setPcategoryFilter('all'); }}
-                className={`btn btn-sm rounded-pill px-3 py-1.5 fw-semibold border-0 ${enrollmentFilter === 'project' ? 'btn-warning text-dark shadow-sm' : 'text-white bg-transparent'}`}
-                style={{ fontSize: '0.82rem' }}
+            const isSelected = selectedstaffFiltered === staff._id;
+
+            return (
+              <Dropdown.Item
+                key={staff._id}
+                active={isSelected}
+                onClick={() => setSelectedStaffFiltered(staff._id)}
+                className="py-2"
               >
-                <i className="bi bi-folder2-open me-1.5"></i>Projects List ({students.filter(s => s.category === 'project').length})
-              </button>
-              <button
-                type="button"
-                onClick={() => { setEnrollmentFilter('internship'); setPcategoryFilter('all'); }}
-                className={`btn btn-sm rounded-pill px-3 py-1.5 fw-semibold border-0 ${enrollmentFilter === 'internship' || enrollmentFilter === 'academic internship' ? 'btn-primary text-white shadow-sm' : 'text-white bg-transparent'}`}
-                style={{ fontSize: '0.82rem' }}
-              >
-                <i className="bi bi-mortarboard me-1.5"></i>Internships List ({students.filter(s => s.category === 'internship' || s.category === 'academic internship' || s.category === 'academic').length})
-              </button>
-              <button
-                type="button"
-                onClick={() => { setEnrollmentFilter('all'); setPcategoryFilter('all'); }}
-                className={`btn btn-sm rounded-pill px-3 py-1.5 fw-semibold border-0 ${enrollmentFilter === 'all' ? 'btn-secondary text-white shadow-sm' : 'text-white'}`}
-                style={{ fontSize: '0.82rem', background: enrollmentFilter === 'all' ? undefined : 'rgba(255,255,255,0.06)' }}
-              >
-                <i className="bi bi-people me-1.5"></i>All ({students.length})
-              </button>
-            </div>
-          </div>
-        </Col>
-      </Row>
+                <i className="bi bi-person-circle me-2"></i>
+                {staffName}
+                {isSelected && (
+                  <i className="bi bi-check-circle-fill ms-2"></i>
+                )}
+              </Dropdown.Item>
+            );
+          })}
+        </Dropdown.Menu>
+      </Dropdown>
+
+    </div>
+  </Col>
+
+
+  {/* PROJECT / INTERNSHIP / ALL */}
+  <Col xs={12} lg={7}>
+    <div
+      className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50"
+      style={{
+        background: isLight ? "#e9ecef" : "#17191b",
+        width: "100%"
+      }}
+    >
+
+      <button
+        type="button"
+        onClick={() => {
+          setEnrollmentFilter("project");
+          setPcategoryFilter("all");
+        }}
+        className={`btn btn-sm rounded-pill flex-fill fw-semibold border-0 ${
+          enrollmentFilter === "project"
+            ? "btn-warning text-dark shadow-sm"
+            : "text-white bg-transparent"
+        }`}
+        style={{ fontSize: "clamp(0.65rem, 1vw, 0.82rem)", padding: "8px 3px", whiteSpace: "nowrap" }}
+      >
+        <i className="bi bi-folder2-open me-1"></i>
+        Projects ({students.filter(s => s.category === "project").length})
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          setEnrollmentFilter("internship");
+          setPcategoryFilter("all");
+        }}
+        className={`btn btn-sm rounded-pill flex-fill fw-semibold border-0 ${
+          enrollmentFilter === "internship" ||
+          enrollmentFilter === "academic internship"
+            ? "btn-primary text-white shadow-sm"
+            : "text-white bg-transparent"
+        }`}
+        style={{ fontSize: "clamp(0.65rem, 1vw, 0.82rem)", padding: "8px 3px", whiteSpace: "nowrap" }}
+      >
+        <i className="bi bi-mortarboard me-1"></i>
+        Internships ({students.filter(s =>
+          ["internship", "academic internship", "academic"].includes(s.category)
+        ).length})
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          setEnrollmentFilter("all");
+          setPcategoryFilter("all");
+        }}
+        className={`btn btn-sm rounded-pill flex-fill fw-semibold border-0 ${
+          enrollmentFilter === "all"
+            ? "btn-secondary text-white shadow-sm"
+            : "text-white"
+        }`}
+        style={{
+          fontSize: "clamp(0.65rem, 1vw, 0.82rem)",
+          padding: "8px 3px",
+          whiteSpace: "nowrap",
+          background: enrollmentFilter === "all"
+            ? undefined
+            : "rgba(255,255,255,0.06)"
+        }}
+      >
+        <i className="bi bi-people me-1"></i>
+        All ({students.length})
+      </button>
+
+    </div>
+  </Col>
+
+
+  {/* ALL SECONDARY FILTERS */}
+  <Col xs={12}>
+    <div className="d-flex flex-wrap align-items-center justify-content-end gap-2">
+
+      {/* CATEGORY */}
+      {enrollmentFilter === "project" && (
+        <div
+          className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50 flex-grow-1"
+          style={{
+            flex: "1 1 230px",
+            minWidth: 0,
+            background: isLight ? "#f1f3f5" : "#17191b"
+          }}
+        >
+          {[
+            {
+              key: "all",
+              label: "All",
+              count: students.filter(s => s.category === "project").length
+            },
+            {
+              key: "cs",
+              label: "💻 CS",
+              count: students.filter(s =>
+                s.category === "project" &&
+                s.pcategory?.toLowerCase() === "cs"
+              ).length
+            },
+            {
+              key: "ec",
+              label: "⚡ EC",
+              count: students.filter(s =>
+                s.category === "project" &&
+                s.pcategory?.toLowerCase() === "ec"
+              ).length
+            },
+            {
+              key: "ec+cs",
+              label: "⚡💻 EC+CS",
+              count: students.filter(s =>
+                s.category === "project" &&
+                ["ec+cs", "cs+ec"].includes(s.pcategory?.toLowerCase())
+              ).length
+            }
+          ].map(item => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setPcategoryFilter(item.key)}
+              className={`btn btn-sm rounded-pill flex-fill fw-semibold border-0 ${
+                pcategoryFilter === item.key
+                  ? "btn-primary text-white"
+                  : "text-white"
+              }`}
+              style={{
+                fontSize: "clamp(0.62rem, 0.85vw, 0.75rem)",
+                padding: "6px 3px",
+                whiteSpace: "nowrap",
+                minWidth: 0,
+                background: pcategoryFilter === item.key
+                  ? undefined
+                  : "rgba(255,255,255,0.08)"
+              }}
+            >
+              {item.label} ({item.count})
+            </button>
+          ))}
+        </div>
+      )}
+
+
+      {/* PAYMENT */}
+      <div
+        className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50 flex-grow-1"
+        style={{
+          flex: "2 1 300px",
+          minWidth: 0,
+          background: isLight ? "#f1f3f5" : "#17191b"
+        }}
+      >
+        {[
+          { key: "all", label: "💰 All" },
+          { key: "0-20", label: "0-20%" },
+          { key: "20-50", label: "20-50%" },
+          { key: "50-80", label: "50-80%" },
+          { key: "100", label: "✅ 100%" }
+        ].map(item => {
+          const active =
+            progressFilter === item.key ||
+            (item.key === "0-20" && progressFilter === "0-25") ||
+            (item.key === "20-50" && progressFilter === "25-75") ||
+            (item.key === "50-80" && progressFilter === "75-99");
+
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setProgressFilter(item.key)}
+              className={`btn btn-sm rounded-pill flex-fill fw-semibold border-0 ${
+                active
+                  ? item.key === "0-20"
+                    ? "btn-danger text-white"
+                    : item.key === "20-50"
+                    ? "btn-warning text-dark"
+                    : item.key === "50-80"
+                    ? "btn-primary text-white"
+                    : item.key === "100"
+                    ? "btn-success text-white"
+                    : "btn-light text-dark"
+                  : "text-white"
+              }`}
+              style={{
+                fontSize: "clamp(0.61rem, 0.85vw, 0.73rem)",
+                padding: "6px 2px",
+                whiteSpace: "nowrap",
+                minWidth: 0,
+                background: active
+                  ? undefined
+                  : "rgba(255,255,255,0.08)"
+              }}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+
+      {/* DELIVERY */}
+      <div
+        className="d-flex align-items-center gap-1 p-1 rounded-pill border border-secondary border-opacity-50 flex-grow-1"
+        style={{
+          flex: "1 1 210px",
+          minWidth: 0,
+          background: isLight ? "#f1f3f5" : "#17191b"
+        }}
+      >
+        {[
+          {
+            key: "all",
+            label: (
+              <>
+                {enrollmentFilter === "project" ? "📦" : "📝"} All
+              </>
+            )
+          },
+          {
+            key: "delivered",
+            label: (
+              <>
+                <i className={`bi ${
+                  enrollmentFilter === "project"
+                    ? "bi-box-seam-fill"
+                    : "bi-patch-check-fill"
+                } me-1`}></i>
+                {enrollmentFilter === "project" ? "Delivered" : "Completed"}
+              </>
+            )
+          },
+          {
+            key: "not-delivered",
+            label: (
+              <>
+                <i className="bi bi-clock me-1"></i>
+                {enrollmentFilter === "project" ? "Pending" : "Ongoing"}
+              </>
+            )
+          }
+        ].map(item => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => setDeliveredFilter(item.key)}
+            className={`btn btn-sm rounded-pill flex-fill fw-semibold border-0 ${
+              deliveredFilter === item.key
+                ? item.key === "delivered"
+                  ? "btn-success text-white"
+                  : item.key === "not-delivered"
+                  ? "btn-warning text-dark"
+                  : "btn-primary text-white"
+                : "text-white"
+            }`}
+            style={{
+              fontSize: "clamp(0.62rem, 0.85vw, 0.75rem)",
+              padding: "6px 3px",
+              whiteSpace: "nowrap",
+              minWidth: 0,
+              background: deliveredFilter === item.key
+                ? undefined
+                : "rgba(255,255,255,0.08)"
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+    </div>
+  </Col>
+
+</Row>
+
 
       {/* Students List - Mobile Card View */}
       <div className="d-block d-md-none">
