@@ -27,6 +27,7 @@ import SuperAdminProfile from "./SuperAdminProfile";
 import KTUInternshipList from "../admin/KTUInternshipList";
 import ThemeToggle from "../ThemeToggle";
 import SuperadminEditLogs from "./SuperadminEditLogs";
+import DatabaseBackup from "./DatabaseBackup";
 import NotificationDropdown from "../NotificationDropdown";
 import ClientList from "../admin/ClientList";
 import CalendarView from "../CalendarView";
@@ -54,6 +55,7 @@ const { auth, logout } = useAuth()
       case "expenses": return <IncomeExpenseManager userData={userData} initialTab="expenses"/>
       case "credits": return <CreditManager userData={userData}/>
       case "edit-logs": return <SuperadminEditLogs/>
+      case "backups": return <DatabaseBackup />
       case "clients": return <ClientList/>
       case "calendar": return <CalendarView role={userData?.role} />
         // case "settings":
@@ -113,6 +115,7 @@ const handleLogout = async () => {
     { key: "credits", label: "Liability Ledger", icon: "cash-stack" },
     { key: "calendar", label: "Calendar", icon: "calendar3" },
     { key: "edit-logs", label: "Edit Logs", icon: "journal-text" },
+    { key: "backups", label: "DB Backup", icon: "cloud-arrow-down" },
     { key: "profile", label: "Profile", icon: "person" },
     // { key: "reports", label: "Reports", icon: "graph-up" },
     // { key: "settings", label: "Settings", icon: "gear" },

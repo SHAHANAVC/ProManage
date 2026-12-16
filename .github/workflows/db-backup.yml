@@ -1,0 +1,49 @@
+name: Automated MongoDB Backup
+
+on:
+  schedule:
+    # 18:30 UTC = 12:00 AM IST daily
+    - cron: "30 18 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    name: Daily MongoDB Dump & Upload
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check MONGO_URI Secret
+        id: check_secret
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+        run: |
+          if [ -z "$MONGO_URI" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::MONGO_URI secret is not set. Add it under Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+            echo "::warning::MONGO_URI secret is not configured on this repository; skipping scheduled backup."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run mongodump (gzip archive)
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+        run: |
+          mkdir -p backups
+          export BACKUP_FILE="promanage-backup-$(date -u +'%Y-%m-%d_%H-%M-UTC').archive.gz"
+          docker run --rm -e MONGO_URI -e BACKUP_FILE -v "$PWD/backups:/backups" mongo:7 \
+            sh -c 'mongodump --uri="$MONGO_URI" --archive="/backups/$BACKUP_FILE" --gzip'
+          ls -lh backups/
+
+      - name: Upload Backup Artifact (Auto-deletes after 30 days)
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: promanage-db-backup-${{ github.run_number }}
+          path: backups/*.archive.gz
+          retention-days: 30
+          if-no-files-found: error

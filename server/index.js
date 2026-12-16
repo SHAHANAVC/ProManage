@@ -35,6 +35,7 @@ import expenseRoutes from "./routes/expenseRoutes.js";
 import transferRoutes from "./routes/transferRoutes.js";
 import refundRoutes from "./routes/refundRoutes.js";
 import creditRoutes from "./routes/creditRoutes.js";
+import backupRoutes from "./routes/backupRoutes.js";
 import robotsRoutes from "./routes/robots.js";
 
 // Middleware
@@ -124,6 +125,7 @@ app.use("/api/expenses", expenseRoutes);
 app.use("/api/transfers", transferRoutes);
 app.use("/api/refunds", refundRoutes);
 app.use("/api/credits", creditRoutes);
+app.use("/api/backup", backupRoutes);
 
 // Web Crawler & SEO rules
 app.use("/robots.txt", robotsRoutes);

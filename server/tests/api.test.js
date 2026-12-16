@@ -12,6 +12,13 @@ import Payment from "../models/Payment.js";
 import Staff from "../models/staff.js";
 import Notification from "../models/Notification.js";
 import { updatePayment } from "../controllers/paymentController.js";
+import { authorize } from "../middleware/authMiddleware.js";
+import {
+  BACKUP_COLLECTIONS,
+  formatISTBackupTimestamp,
+  generateJsonBackupPayload,
+  getBackupSummary,
+} from "../services/backupService.js";
 import { editTaskProgressUpdate } from "../controllers/taskController.js";
 import { ROBOTS_CONFIG, generateRobotsTxt } from "../routes/robots.js";
 
@@ -124,6 +131,18 @@ describe("ProManage API System & Security Integration Tests", () => {
 
     it("DELETE /api/payment/:id blocks unauthenticated payment deletion with 401", async () => {
       const res = await request(app).delete("/api/payment/66d56f000000000000000000");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/backup/summary blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/backup/summary");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/backup/download blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/backup/download");
       assert.equal(res.statusCode, 401);
       assert.ok(res.body.message.includes("Not authorized"));
     });
@@ -583,7 +602,79 @@ describe("ProManage API System & Security Integration Tests", () => {
     });
   });
 
-  describe("9. Task Progress Updates & 24-Hour Edit Window Engine", () => {
+  describe("9. SuperAdmin Database Backup Engine", () => {
+    it("restricts backup access strictly to superAdmin via authorize middleware", () => {
+      const guard = authorize("superAdmin", "superadmin");
+      for (const role of ["admin", "staff", "teamlead", "administrative"]) {
+        let status = 0;
+        let calledNext = false;
+        const req = { user: { role } };
+        const res = {
+          status: (code) => {
+            status = code;
+            return { json: () => {} };
+          },
+        };
+        guard(req, res, () => {
+          calledNext = true;
+        });
+        assert.equal(status, 403);
+        assert.equal(calledNext, false);
+      }
+
+      let superAdminAllowed = false;
+      guard({ user: { role: "superAdmin" } }, {}, () => {
+        superAdminAllowed = true;
+      });
+      assert.equal(superAdminAllowed, true);
+    });
+
+    it("formats IST backup filename timestamps consistently", () => {
+      const stamp = formatISTBackupTimestamp(new Date("2026-12-16T08:15:00.000Z"));
+      assert.equal(stamp, "2026-12-16_13-45-IST");
+    });
+
+    it("exports all business collections with metadata while excluding sensitive credentials", async () => {
+      const originals = BACKUP_COLLECTIONS.map(({ model }) => ({
+        model,
+        countDocuments: model.countDocuments,
+        find: model.find,
+      }));
+
+      try {
+        for (const { key, model } of BACKUP_COLLECTIONS) {
+          model.countDocuments = async () => (key === "students" ? 2 : 1);
+          model.find = () => ({
+            select: () => ({
+              lean: async () => [{ _id: `${key}_1`, name: `Sample ${key}` }],
+            }),
+            lean: async () =>
+              key === "students"
+                ? [{ _id: "stu_1" }, { _id: "stu_2" }]
+                : [{ _id: `${key}_1` }],
+          });
+        }
+
+        const summary = await getBackupSummary();
+        assert.equal(summary.collections.length, BACKUP_COLLECTIONS.length);
+        assert.equal(summary.totalDocuments, BACKUP_COLLECTIONS.length + 1);
+
+        const payload = await generateJsonBackupPayload({ exportedBy: "SUPER ADMIN" });
+        assert.equal(payload.metadata.app, "ProManage");
+        assert.equal(payload.metadata.exportedBy, "SUPER ADMIN");
+        assert.equal(payload.metadata.totalDocuments, BACKUP_COLLECTIONS.length + 1);
+        assert.equal(payload.collections.students.length, 2);
+        assert.equal(payload.collections.staff[0].password, undefined);
+      } finally {
+        for (const orig of originals) {
+          orig.model.countDocuments = orig.countDocuments;
+          orig.model.find = orig.find;
+        }
+      }
+    });
+  });
+
+  describe("10. Task Progress Updates & 24-Hour Edit Window Engine", () => {
     it("rejects edit when message is empty or whitespace", async () => {
       const req = {
         params: { id: "task1", updateId: "up1" },
