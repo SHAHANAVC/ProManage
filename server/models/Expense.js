@@ -20,6 +20,12 @@ const expenseSchema = new Schema(
       trim: true,
       lowercase: true,
     },
+    creditId: {
+  type: String,
+  default: "",
+  trim: true,
+  index: true,
+},
     amount: {
       type: Number,
       required: true,
@@ -92,7 +98,11 @@ const expenseSchema = new Schema(
           default: "update",
         },
         changes: Schema.Types.Mixed,
-        timestamp: { type: Date, default: Date.now },
+        reason: {
+        type: String,
+        default: "",
+        },
+        timestamp: { type: Date, default: null },
       },
     ],
   },

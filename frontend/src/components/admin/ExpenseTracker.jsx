@@ -88,6 +88,7 @@ const ExpenseTracker = ({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("");
 
   // Form State: paymentMethod defaults to cash, gpayAccount defaults to tsib for trycode
   const initialFormState = {
@@ -426,6 +427,8 @@ const ExpenseTracker = ({
   // Open Delete Confirmation
   const handleOpenDelete = (expense) => {
     if (!canModify) return;
+    setDeleteReason("");
+    setError("");
     setExpenseToDelete(expense);
     setShowDeleteModal(true);
   };
@@ -510,15 +513,22 @@ const ExpenseTracker = ({
   // Confirm Delete
   const handleConfirmDelete = async () => {
     if (!expenseToDelete) return;
+      const trimmedReason = (deleteReason || "").trim();
+
+  if (trimmedReason.length < 4) {
+    setError("Delete reason must be at least 4 characters.");
+    return;
+  }
     try {
       setDeleting(true);
-      const res = await api.delete(`/expenses/${expenseToDelete._id}`);
+      const res = await api.delete(`/expenses/${expenseToDelete._id}`, {data: {reason: trimmedReason,},});
       if (res.data?.success) {
         setSuccessMessage(
           `Expense of ${formatINR(expenseToDelete.amount)} deleted. Logged to SuperAdmin audit history.`
         );
         setShowDeleteModal(false);
         setExpenseToDelete(null);
+        setDeleteReason("")
         fetchExpenses();
         fetchStats();
         fetchCashflow();
@@ -527,7 +537,7 @@ const ExpenseTracker = ({
     } catch (err) {
       console.error("Delete error:", err);
       setError(err.response?.data?.message || "Failed to delete expense record.");
-      setShowDeleteModal(false);
+      // setShowDeleteModal(false);
     } finally {
       setDeleting(false);
     }
@@ -831,6 +841,8 @@ const ExpenseTracker = ({
         setShowDeleteModal={setShowDeleteModal}
         expenseToDelete={expenseToDelete}
         deleting={deleting}
+        deleteReason={deleteReason}
+        setDeleteReason={setDeleteReason}
         handleConfirmDelete={handleConfirmDelete}
       />
     </Container>

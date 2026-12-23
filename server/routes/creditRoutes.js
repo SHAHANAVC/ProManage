@@ -6,6 +6,7 @@ import {
   repayCredit,
   getLiabilityStats,
   deleteCredit,
+  updateCredit,
 } from "../controllers/creditController.js";
 import { protect, authorize } from "../middleware/authMiddleware.js";
 import { validate } from "../middleware/validateMiddleware.js";
@@ -13,6 +14,7 @@ import {
   createCreditSchema,
   recordRepaymentSchema,
   queryCreditSchema,
+  updateCreditSchema,
 } from "../validators/creditValidator.js";
 
 const router = express.Router();
@@ -48,6 +50,12 @@ router
     protect,
     authorize("superAdmin", "admin", "administrative"),
     getCreditById
+  )
+  .put(
+    protect,
+    authorize("superAdmin", "admin"),
+    validate(updateCreditSchema),
+    updateCredit
   )
   .delete(protect, authorize("superAdmin", "admin"), deleteCredit);
 

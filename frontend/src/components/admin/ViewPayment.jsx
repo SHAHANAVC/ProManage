@@ -53,7 +53,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
   const { theme } = useTheme();
   const isLight = theme === 'light';
   const userRole = (auth?.user?.role || staffData?.role || '').toLowerCase();
-  const isSuperAdmin = userRole === 'superadmin';
+  const isSuperAdmin = userRole === 'superadmin'|| userRole === 'admin';
   const canEditPayment = userRole === 'superadmin' || userRole === 'admin';
 
   const navigate = useNavigate();
@@ -216,53 +216,110 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
     }
   };
 
-  const handleDeletePayment = async (paymentId, e) => {
-    if (e) e.stopPropagation();
-    const confirmMsg = "Are you sure you want to permanently delete this payment record? This action will restore the student's pending balance.";
-    if (!window.confirm(confirmMsg)) return;
 
-    try {
-      setLoading(true);
-      setError('');
-      const res = await api.delete(`/payment/${paymentId}`);
-      if (res.data.success || res.status === 200) {
-        setActionSuccess('Payment deleted successfully!');
-        setTimeout(() => setActionSuccess(''), 4000);
-        setShowDetailModal(false);
-        mutatePayments();
-        dispatchFinancialSync("cashflow-updated");
-      }
-    } catch (err) {
-      console.error("Error deleting payment:", err);
-      setError(err.response?.data?.message || "Failed to delete payment.");
-    } finally {
-      setLoading(false);
+const [showDeleteConformationmodal, setShowDeleteConformationmodal] = useState(false);
+const [selectedPaymentIdForDelete, setSelectedPaymentIdForDelete] = useState(null);
+const [deleteReason, setDeleteReason] = useState('');
+
+
+  // const handleDeletePayment = async (paymentId, e) => {
+  //   if (e) e.stopPropagation();
+  //   const confirmMsg = "Are you sure you want to permanently delete this payment record? This action will restore the student's pending balance.";
+  //   if (!window.confirm(confirmMsg)) return;
+
+  //   try {
+  //     setLoading(true);
+  //     setError('');
+  //     const res = await api.delete(`/payment/${paymentId}`);
+  //     if (res.data.success || res.status === 200) {
+  //       setActionSuccess('Payment deleted successfully!');
+  //       setTimeout(() => setActionSuccess(''), 4000);
+  //       setShowDetailModal(false);
+  //       mutatePayments();
+  //       dispatchFinancialSync("cashflow-updated");
+  //     }
+  //   } catch (err) {
+  //     console.error("Error deleting payment:", err);
+  //     setError(err.response?.data?.message || "Failed to delete payment.");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+const handleDeletePayment = async (paymentId, e,reason) => {
+  if (e) e.stopPropagation();
+
+  try {
+    setLoading(true);
+    setError('');
+
+    const res = await api.delete(`/payment/${paymentId}`, {
+  data: { reason }
+});
+    if (res.data.success || res.status === 200) {
+      setActionSuccess('Payment deleted successfully!');
+      setTimeout(() => setActionSuccess(''), 4000);
+
+      setShowDetailModal(false);
+      setSelectedPaymentGroup([]);
+      setSelectedInstallment(null);
+
+      mutatePayments();
+      dispatchFinancialSync("cashflow-updated");
+
+      return true;
     }
-  };
 
-  const handleViewPaymentDetails = (payment) => {
+    return false;
+  } catch (err) {
+    console.error("Error deleting payment:", err);
+    setError(err.response?.data?.message || "Failed to delete payment.");
+    return false;
+  } finally {
+    setLoading(false);
+  }
+};
+  
+const handleViewPaymentDetails = (payment) => {
 
-    const identifier = payment.clientId || payment.formId || payment.groupNo;
-    if (!identifier) return;
-    
-    // Find all payments with the same identifier in rawPayments
-    const studentPayments = rawPayments
-      .filter(p => p.clientId === identifier || p.formId === identifier || p.groupNo === identifier)
-      .sort((a, b) => {
-        const dateA = new Date(a.paymentDate).toISOString().slice(0, 10);
-        const dateB = new Date(b.paymentDate).toISOString().slice(0, 10);
-        if (dateB !== dateA) return dateB.localeCompare(dateA);
-        const timeA = new Date(a.createdAt || a.addedDate || a.paymentDate).getTime();
-        const timeB = new Date(b.createdAt || b.addedDate || b.paymentDate).getTime();
-        if (timeB !== timeA) return timeB - timeA;
-        return String(b._id || '').localeCompare(String(a._id || ''));
-      });
-       
-    setSelectedPaymentGroup(studentPayments);
-    setSelectedStudentName(payment.memberName || 'N/A');
-    setSelectedFormId(identifier);
+  // Credit payment details
+  if (payment.category === 'credit') {
+    setSelectedPaymentGroup([payment]);
+    setSelectedStudentName(payment.lenderName || payment.memberName || 'N/A');
+    setSelectedFormId(payment.creditId || '');
     setShowDetailModal(true);
-  };
+    return;
+  }
+
+  const identifier = payment.clientId || payment.formId || payment.groupNo;
+  if (!identifier) return;
+
+  // Find all payments with the same identifier in rawPayments
+  const studentPayments = rawPayments
+    .filter(p =>
+      p.clientId === identifier ||
+      p.formId === identifier ||
+      p.groupNo === identifier
+    )
+    .sort((a, b) => {
+      const dateA = new Date(a.paymentDate).toISOString().slice(0, 10);
+      const dateB = new Date(b.paymentDate).toISOString().slice(0, 10);
+
+      if (dateB !== dateA) return dateB.localeCompare(dateA);
+
+      const timeA = new Date(a.createdAt || a.addedDate || a.paymentDate).getTime();
+      const timeB = new Date(b.createdAt || b.addedDate || b.paymentDate).getTime();
+
+      if (timeB !== timeA) return timeB - timeA;
+
+      return String(b._id || '').localeCompare(String(a._id || ''));
+    });
+
+  setSelectedPaymentGroup(studentPayments);
+  setSelectedStudentName(payment.memberName || 'N/A');
+  setSelectedFormId(identifier);
+  setShowDetailModal(true);
+};
+
 
   const { data: globalData, mutate: mutateGlobalData } = useSWR('/registrations', fetcher);
   
@@ -293,6 +350,17 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
       ? (balance <= 0 ? 100 : Math.min(99, Math.round((paidAmount / totalFees) * 100))) 
       : (balance <= 0 ? 100 : 0);
 
+      if (payment.category === 'credit') {
+      const creditTotalRepaid = Number(payment.creditTotalRepaid) || 0;
+      const creditBalance = (payment.creditBalance !== undefined && payment.creditBalance !== null) ? Number(payment.creditBalance) : 0;
+
+      const creditPercentage = creditTotalRepaid > 0 || creditBalance > 0
+        ? (creditBalance <= 0 ? 100 : Math.min(99, Math.round((creditTotalRepaid / (creditTotalRepaid + creditBalance)) * 100)))
+        : (creditBalance <= 0 ? 100 : 0);
+
+      return { percentage: creditPercentage, variant: creditPercentage >= 100 || creditBalance <= 0 ? 'success' : creditPercentage >= 90 ? 'info' : creditPercentage >= 50 ? 'warning' : creditPercentage > 0 ? 'primary' : 'danger' };
+    }
+    
     let variant = 'danger';
     if (percentage >= 100 || balance <= 0) variant = 'success';
     else if (percentage >= 90) variant = 'info';
@@ -813,21 +881,27 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         </div>
 
         <div className="mb-2">
-          <div className="fw-bold text-truncate text-capitalize small">{payment.memberName || 'N/A'}</div>
-          {payment.category === 'third_party' ? (
-            <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
-              {payment.subCategory || 'Direct Income'}
-            </span>
-          ) : (
-            <code className="text-info small" style={{ fontSize: '0.75rem' }}>
-              {payment.formId || payment.groupNo || 'N/A'}
-            </code>
-          )}
-        </div>
+         <div className="fw-bold text-truncate text-capitalize small">
+           {payment.memberName || 'N/A'}
+         </div>
+       
+         {payment.category === 'third_party' ? (
+           <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
+             {payment.subCategory || 'Direct Income'}
+           </span>
+         ) : (
+           <code className="text-info small" style={{ fontSize: '0.75rem' }}>
+             {payment.category === 'credit'
+               ? payment.creditId || 'N/A'
+               : payment.formId || payment.groupNo || 'N/A'}
+           </code>
+         )}
+       </div>
         <div className="row g-2 mb-2">
           <Col xs={4}>
             <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Amount</small>
-            <span className="fw-bold text-success small">{formatAmount(payment.paidAmount)}</span>
+            <span className="fw-bold text-success small">{formatAmount(payment.category === 'credit'
+          ? payment.creditTotalRepaid || 0: payment.paidAmount)}</span>
           </Col>
           <Col xs={4}>
             <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Total Fees</small>
@@ -838,7 +912,10 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
           <Col xs={4}>
             <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Pending</small>
             <span className="fw-bold" style={{ color: payment.category === 'third_party' ? 'inherit' : (payment.balance > 0 ? '#ff6b6b' : '#51cf66') }}>
-              {payment.category === 'third_party' ? '-' : (payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A')}
+              {payment.category === 'credit'
+                ? (payment.creditBalance !== undefined && payment.creditBalance !== null ? (payment.creditBalance === 0 ? '₹00' : `₹${payment.creditBalance.toLocaleString()}`) : 'N/A')
+                :
+              payment.category === 'third_party' ? '-' : (payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A')}
             </span>
           </Col>
         </div>
@@ -874,10 +951,12 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             </div>
           </Col>
           <Col xs={6}>
-            <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Status</small>
-            <span className="text-capitalize small">
-              {payment.projectStatus || 'N/A'}
-            </span>
+           <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>Status</small>
+           <span className="text-capitalize small">
+             {payment.category === 'credit'
+               ? payment.status || 'N/A'
+               : payment.projectStatus || 'N/A'}
+           </span>
           </Col>
         </div>
 
@@ -918,6 +997,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             <Button
               variant="outline-warning"
               size="sm"
+              hidden={payment.createElement === "credit" || payment.category === "credit"}
               onClick={(e) => handleOpenEditModal(payment, e)}
               style={{ fontSize: '0.75rem', padding: '2px 8px' }}
             >
@@ -925,13 +1005,19 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             </Button>
             {isSuperAdmin && (
               <Button
-                variant="outline-danger"
-                size="sm"
-                onClick={(e) => handleDeletePayment(payment._id, e)}
-                style={{ fontSize: '0.75rem', padding: '2px 8px' }}
-              >
-                <i className="bi bi-trash me-1"></i> Delete
-              </Button>
+    variant="outline-danger"
+    size="sm"
+    title="Delete Payment"
+    onClick={(e) => {
+      e.stopPropagation();
+      setSelectedPaymentIdForDelete(payment._id);
+      setDeleteReason('');
+      setShowDeleteConformationmodal(true);
+    }}
+    style={{ padding: '1px 5px', fontSize: '0.7rem' }}
+  >
+    <i className="bi bi-trash"></i>
+  </Button>
             )}
           </div>
         )}
@@ -1022,7 +1108,10 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             {payment.subCategory || 'Direct'}
           </span>
         ) : (
-          <code className="text-info small">{payment.formId || payment.groupNo || 'N/A'}</code>
+          // <code className="text-info small">{payment.formId || payment.groupNo || 'N/A'}</code>
+          <code className="text-info small">{payment.category === "credit"
+       ? payment.creditId || "N/A"
+       : payment.formId || payment.groupNo || "N/A"}</code>
         )}
       </td>
       <td style={{
@@ -1031,9 +1120,16 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             fontSize: '0.8rem'
           }}>
             <div className="d-flex flex-column">
-              <span className={`fw-bold small ${payment.refundStatus === 'full' ? 'text-decoration-line-through text-muted' : 'text-success'}`}>
+              {/* <span className={`fw-bold small ${payment.refundStatus === 'full' ? 'text-decoration-line-through text-muted' : 'text-success'}`}>
                 {formatAmount(payment.paidAmount)}
-              </span>
+              </span> */}
+              <span className="fw-bold small text-success">
+      {formatAmount(
+        payment.category === 'credit'
+          ? payment.creditTotalRepaid || 0
+          : payment.paidAmount
+      )}
+    </span>
               {payment.refundStatus === 'full' && (
                 <Badge bg="danger" style={{ fontSize: '0.62rem', width: 'fit-content' }} className="mt-0.5">
                   <i className="bi bi-arrow-counterclockwise me-1"></i>Refunded
@@ -1046,7 +1142,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
               )}
             </div>
           </td>
-          <td style={{
+          {/* <td style={{
             borderColor: 'rgba(255,255,255,0.1)',
             padding: '8px 6px',
             fontSize: '0.8rem'
@@ -1063,8 +1159,32 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                 return displayFees ? `₹${displayFees?.toLocaleString('en-IN')}` : 'N/A';
               })()
             )}
-          </td>
+          </td> */}
           <td style={{
+  borderColor: 'rgba(255,255,255,0.1)',
+  padding: '8px 6px',
+  fontSize: '0.8rem'
+}}>
+  {payment.category === 'third_party' ? (
+    <span className="text-secondary">-</span>
+  ) : payment.category === 'credit' ? (
+    formatAmount(payment.creditBorrowedAmount || 0)
+  ) : (
+    (() => {
+      const studentMatch = globalData?.data?.find(s =>
+        (payment.formId && s.formId === payment.formId) ||
+        (payment.groupNo && s.groupNo === payment.groupNo)
+      );
+
+      const displayFees = payment.fees || studentMatch?.fees;
+
+      return displayFees
+        ? formatAmount(displayFees)
+        : 'N/A';
+    })()
+  )}
+</td>
+          {/* <td style={{
             borderColor: 'rgba(255,255,255,0.1)',
             padding: '8px 6px',
             fontSize: '0.8rem',
@@ -1075,7 +1195,28 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             ) : (
               payment.balance !== undefined && payment.balance !== null ? (payment.balance === 0 ? '₹00' : `₹${payment.balance.toLocaleString()}`) : 'N/A'
             )}
-          </td>
+          </td> */}
+          <td style={{
+  borderColor: 'rgba(255,255,255,0.1)',
+  padding: '8px 6px',
+  fontSize: '0.8rem',
+  color:
+    payment.category === 'credit'
+      ? (Number(payment.creditBalance) > 0 ? '#ff6b6b' : '#51cf66')
+      : payment.category === 'third_party'
+        ? undefined
+        : (payment.balance > 0 ? '#ff6b6b' : '#51cf66')
+}}>
+  {payment.category === 'third_party' ? (
+    <span className="text-secondary">-</span>
+  ) : payment.category === 'credit' ? (
+    formatAmount(payment.creditBalance || 0)
+  ) : (
+    payment.balance !== undefined && payment.balance !== null
+      ? formatAmount(payment.balance)
+      : 'N/A'
+  )}
+</td>
       <td
         style={{
           borderColor: 'rgba(255,255,255,0.1)',
@@ -1118,7 +1259,9 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
         }}
       >
         <span className="text-capitalize small fw-medium">
-          {payment.projectStatus || 'N/A'}
+          {payment.category === "credit"
+  ? payment.status || "N/A"
+  : payment.projectStatus || "N/A"}
         </span>
       </td>
       <td
@@ -1166,6 +1309,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                 size="sm"
                 title={payment.refundStatus === "full" ? "Fully Refunded" : "Issue Refund"}
                 disabled={payment.refundStatus === "full"}
+                hidden={payment.createElement === "credit" || payment.category === "credit"}
                 onClick={(e) => {
                   e.stopPropagation();
                   setSelectedPaymentForRefund(payment);
@@ -1180,6 +1324,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
               variant="outline-warning"
               size="sm"
               title="Edit Payment"
+              hidden={payment.createElement === "credit" || payment.category === "credit"}
               onClick={(e) => handleOpenEditModal(payment, e)}
               style={{ padding: '2px 6px', fontSize: '0.75rem' }}
             >
@@ -1190,7 +1335,13 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                 variant="outline-danger"
                 size="sm"
                 title="Delete Payment"
-                onClick={(e) => handleDeletePayment(payment._id, e)}
+                // onClick={(e) => handleDeletePayment(payment._id, e)}
+                 onClick={(e) => {
+      e.stopPropagation();
+      setSelectedPaymentIdForDelete(payment._id);
+      setDeleteReason('');
+      setShowDeleteConformationmodal(true);
+    }}
                 style={{ padding: '2px 6px', fontSize: '0.75rem' }}
               >
                 <i className="bi bi-trash"></i>
@@ -2272,6 +2423,115 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
             <div className="text-center py-3">No payments recorded.</div>
           ) : (
             <>
+
+             {selectedPaymentGroup[0]?.category === 'credit' && (() => {
+               const credit = selectedPaymentGroup[0];
+               const repayments = credit.creditRepayments || [];
+             
+               return (
+                 <div className="mb-3">
+                   <div
+                     className="p-3 rounded border border-info mb-3"
+                     style={{ backgroundColor: "rgba(13, 202, 240, 0.05)" }}
+                   >
+                     <h6 className="text-info fw-bold mb-3">
+                       <i className="bi bi-wallet2 me-2"></i>
+                       Credit Summary
+                     </h6>
+             
+                     <Row className="g-2 text-center">
+                       <Col xs={4}>
+                         <small className="text-light opacity-75 d-block">Borrowed</small>
+                         <strong className="text-info">
+                           {formatAmount(credit.creditBorrowedAmount)}
+                         </strong>
+                       </Col>
+             
+                       <Col xs={4}>
+                         <small className="text-light opacity-75 d-block">Repaid</small>
+                         <strong className="text-success">
+                           {formatAmount(credit.creditTotalRepaid)}
+                         </strong>
+                       </Col>
+             
+                       <Col xs={4}>
+                         <small className="text-light opacity-75 d-block">Balance</small>
+                         <strong className="text-danger">
+                           {formatAmount(credit.creditBalance)}
+                         </strong>
+                       </Col>
+                     </Row>
+             
+                     <div className="mt-3 pt-2 border-top border-secondary d-flex justify-content-between">
+                       <span className="small text-light opacity-75">Status</span>
+                       <Badge bg={credit.status === 'paid' ? 'success' : 'warning'}>
+                         {credit.status || 'Pending'}
+                       </Badge>
+                     </div>
+                   </div>
+             
+                   <h6 className="text-success fw-bold mb-2">
+                     <i className="bi bi-clock-history me-2"></i>
+                     Repayment History ({repayments.length})
+                   </h6>
+             
+                   {repayments.length === 0 ? (
+                     <div className="text-center text-light opacity-50 py-3">
+                       No repayments recorded.
+                     </div>
+                   ) : (
+                     <div className="table-responsive">
+                       <Table hover variant="dark" className="mb-0 text-center"
+                         style={{ fontSize: '0.82rem' }}>
+                         <thead>
+                           <tr>
+                             <th>Date</th>
+                             <th>Repayment ID</th>
+                             <th>Amount</th>
+                             <th>Method</th>
+                             <th>Recorded By</th>
+                           </tr>
+                         </thead>
+                         <tbody>
+                           {repayments.map((repayment, index) => (
+                             <tr key={repayment._id || index}>
+                               <td>
+                                 {repayment.repaymentDate
+                                   ? formatISTDateTime(repayment.repaymentDate)
+                                   : 'N/A'}
+                               </td>
+                               <td className="text-info">
+                                 {repayment.repaymentId || 'N/A'}
+                               </td>
+                               <td className="text-success fw-bold">
+                                 {formatAmount(repayment.amount)}
+                               </td>
+                               <td className="text-capitalize">
+                                 {repayment.paymentMethod || 'N/A'}
+                                 {repayment.gpayAccount && (
+                                   <small className="d-block text-info">
+                                     {repayment.gpayAccount === 'other'
+                                       ? repayment.otherAccount
+                                       : repayment.gpayAccount.toUpperCase()}
+                                   </small>
+                                 )}
+                               </td>
+                               <td>
+                                 {repayment.recordedByName || 'N/A'}
+                                 <small className="d-block text-light opacity-50">
+                                   {repayment.recordedByRole || ''}
+                                 </small>
+                               </td>
+                             </tr>
+                           ))}
+                         </tbody>
+                       </Table>
+                     </div>
+                   )}
+                 </div>
+               );
+             })()}
+
               <div className="table-responsive">
                 <Table hover variant="dark" className="mb-0 text-center" style={{ fontSize: '0.85rem' }}>
                   <thead>
@@ -2310,7 +2570,11 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                         </td>
                         <td className="py-2 fw-bold">
                           <span className={pay.refundStatus === 'full' ? 'text-decoration-line-through text-muted' : 'text-success'}>
-                            {formatAmount(pay.paidAmount)}
+                            {formatAmount(
+                              pay.category === "credit"
+                                ? pay.creditTotalRepaid
+                                : pay.paidAmount
+                            )}
                           </span>
                           {pay.refundStatus === 'full' && (
                             <Badge bg="danger" className="ms-1 d-block mt-0.5" style={{ fontSize: '0.62rem', width: 'fit-content' }}>
@@ -2344,7 +2608,11 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                           </div>
                         </td>
                         <td className="py-2 text-danger fw-bold">
-                          {pay.balance !== undefined ? `₹${pay.balance.toLocaleString('en-IN')}` : 'N/A'}
+                         {formatAmount(
+                           pay.category === "credit"
+                             ? pay.creditBalance
+                             : pay.balance
+                         )}
                         </td>
                         <td className="py-2">
                           <div>
@@ -2365,6 +2633,7 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                                   size="sm"
                                   title={pay.refundStatus === "full" ? "Fully Refunded" : "Issue Refund"}
                                   disabled={pay.refundStatus === "full"}
+                                  hidden={pay.category === "credit"}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setSelectedPaymentForRefund(pay);
@@ -2380,21 +2649,27 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                                 size="sm"
                                 title="Edit Payment"
                                 onClick={(e) => handleOpenEditModal(pay, e)}
+                                hidden={pay.category === "credit"}
                                 style={{ padding: '1px 5px', fontSize: '0.7rem' }}
                               >
                                 <i className="bi bi-pencil-square"></i>
                               </Button>
-                              {isSuperAdmin && (
-                                <Button
-                                  variant="outline-danger"
-                                  size="sm"
-                                  title="Delete Payment"
-                                  onClick={(e) => handleDeletePayment(pay._id, e)}
-                                  style={{ padding: '1px 5px', fontSize: '0.7rem' }}
-                                >
-                                  <i className="bi bi-trash"></i>
-                                </Button>
-                              )}
+                             {isSuperAdmin && (
+                            <Button
+                              variant="outline-danger"
+                              size="sm"
+                              title="Delete Payment"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedPaymentIdForDelete(pay._id);
+                                setDeleteReason('');
+                                setShowDeleteConformationmodal(true);
+                              }}
+                              style={{ padding: '1px 5px', fontSize: '0.7rem' }}
+                            >
+                              <i className="bi bi-trash"></i>
+                            </Button>
+                          )}
                             </div>
                           </td>
                         )}
@@ -2476,8 +2751,18 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
                 const studentMatch = globalData?.data?.find(s => 
                   (selectedFormId && (s.formId === selectedFormId || s.groupNo === selectedFormId))
                 );
-                const totalFees = selectedPaymentGroup[0]?.fees || studentMatch?.fees || 0;
-                const totalPaidGross = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.paidAmount) || 0), 0);
+               const isCredit = selectedPaymentGroup[0]?.category === "credit";
+
+const totalFees = isCredit
+  ? Number(selectedPaymentGroup[0]?.creditBorrowedAmount) || 0
+  : selectedPaymentGroup[0]?.fees || studentMatch?.fees || 0;
+
+const totalPaidGross = isCredit
+  ? Number(selectedPaymentGroup[0]?.creditTotalRepaid) || 0
+  : selectedPaymentGroup.reduce(
+      (sum, p) => sum + (Number(p.paidAmount) || 0),
+      0
+    );
                 const totalRefunded = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.refundedAmount) || 0), 0);
                 const netPaid = Math.max(0, totalPaidGross - totalRefunded);
                 const totalDiscount = selectedPaymentGroup.reduce((sum, p) => sum + (Number(p.discount) || 0), 0);
@@ -2865,8 +3150,89 @@ const PaymentView = ({ staffData, isEmbedded = false, isActive = true }) => {
           </Modal.Footer>
         </Form>
       </Modal>
-    </Container>
-  );
-};
-
+     
+      <Modal
+        show={showDeleteConformationmodal}
+        onHide={() => {
+          setShowDeleteConformationmodal(false);
+          setSelectedPaymentIdForDelete(null);
+          setDeleteReason('');
+        }}
+        centered
+        backdrop="static"
+        keyboard={false}
+        contentClassName="bg-dark text-white"
+      >
+        <Modal.Header closeButton closeVariant="white" className="border-secondary">
+          <Modal.Title>Delete Payment</Modal.Title>
+        </Modal.Header>
+      
+        <Modal.Body>
+          <Alert variant="warning" className="small">
+            Are you sure you want to delete this payment? This action cannot be undone.
+          </Alert>
+      
+          <Form.Group className="mb-3">
+            <Form.Label className="fw-semibold">
+              Reason for deletion <span className="text-danger">*</span>
+            </Form.Label>
+      
+            <Form.Control
+              as="textarea"
+              rows={3}
+              placeholder="Enter the reason for deleting this payment..."
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              className="bg-dark text-white border-secondary"
+            />
+      
+            <Form.Text className="text-warning">
+              Minimum 4 characters required.
+            </Form.Text>
+          </Form.Group>
+        </Modal.Body>
+      
+        <Modal.Footer className="border-secondary">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setShowDeleteConformationmodal(false);
+              setSelectedPaymentIdForDelete(null);
+              setDeleteReason('');
+            }}
+          >
+            Cancel
+          </Button>
+      <Button
+        variant="danger"
+        onClick={async () => {
+          if (!selectedPaymentIdForDelete || deleteReason.trim().length < 4) return;
+      
+          const success = await handleDeletePayment(
+            selectedPaymentIdForDelete,
+            null,
+            deleteReason.trim()
+          );
+      
+          if (success) {
+            setShowDeleteConformationmodal(false);
+            setSelectedPaymentIdForDelete(null);
+            setDeleteReason('');
+          }
+        }}
+        disabled={
+          !selectedPaymentIdForDelete ||
+          deleteReason.trim().length < 4 ||
+          loading
+        }
+      >
+        {loading ? 'Deleting...' : 'Delete Payment'}
+      </Button>
+        </Modal.Footer>
+      </Modal>
+      
+          </Container>
+        );
+      };
+      
 export default PaymentView;

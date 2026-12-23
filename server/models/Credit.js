@@ -49,6 +49,10 @@ const repaymentHistorySchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: "Expense",
     },
+    paymentId: {
+  type: Schema.Types.ObjectId,
+  ref: "Payment",
+},
     remarks: {
       type: String,
       default: "",
@@ -57,6 +61,47 @@ const repaymentHistorySchema = new Schema(
     createdAt: {
       type: Date,
       default: Date.now,
+    },
+  },
+  { _id: true }
+);
+
+const editHistorySchema = new Schema(
+  {
+    editedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "Staff",
+      required: true,
+    },
+    editedByName: {
+      type: String,
+      default: "",
+    },
+     editedByEmail: {
+      type: String,
+      default: "",
+    },
+    editedByRole: {
+      type: String,
+      default: "",
+    },
+     action: {
+      type: String,
+      enum: ["create", "update", "delete"],
+      default: "update",
+    },
+    reason: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    changes: {
+      type: Schema.Types.Mixed,
+      default: {},
+    },
+    editedAt: {
+      type: Date,
+      default:null,
     },
   },
   { _id: true }
@@ -146,7 +191,44 @@ const creditSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: "Payment",
     },
+    lastRepaymentSequence: {
+  type: Number,
+  default: 0,
+},
     repaymentHistory: [repaymentHistorySchema],
+    editHistory: [editHistorySchema],
+        // Soft Delete Details
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "Staff",
+      default: null,
+    },
+    deletedByName: {
+      type: String,
+      default: "",
+    },
+    deletedByRole: {
+      type: String,
+      default: "",
+    },
+    deletedByEmail: {
+      type: String,
+      default: "",
+    },
+    deleteReason: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: "Staff",

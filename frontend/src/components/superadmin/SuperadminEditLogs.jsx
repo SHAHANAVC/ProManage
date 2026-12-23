@@ -46,9 +46,15 @@ const SuperadminEditLogs = () => {
       setLoading(true);
       const response = await api.get('/staff/audit-logs');
       if (response.data.success) {
-        setLogs(response.data.logs || []);
-        setError('');
-      } else {
+  const creditLogs = (response.data.logs || []).filter(
+    log => log.type === "credit"
+  );
+
+  console.log("CREDIT AUDIT LOGS:", creditLogs);
+
+  setLogs(response.data.logs || []);
+  setError('');
+} else {
         setError('Failed to load edit logs');
       }
     } catch (err) {
@@ -72,10 +78,18 @@ const SuperadminEditLogs = () => {
     }
 
     // Filter by Month & Year
-    filtered = filtered.filter(log => {
-      const d = new Date(log.timestamp);
-      return d.getMonth() === Number(selectedMonth) && d.getFullYear() === Number(selectedYear);
-    });
+   filtered = filtered.filter(log => {
+  if (!log.timestamp) return false;
+
+  const d = new Date(log.timestamp);
+
+  if (Number.isNaN(d.getTime())) return false;
+
+  return (
+    d.getMonth() === Number(selectedMonth) &&
+    d.getFullYear() === Number(selectedYear)
+  );
+});
 
     // Filter by Search Term (Editor or Target name)
     if (searchTerm) {
@@ -91,6 +105,78 @@ const SuperadminEditLogs = () => {
 
     setFilteredLogs(filtered);
   };
+ 
+
+
+const formatCreditDeletion = (changes) => {
+  const credit = changes?.creditRecord;
+  if (!credit) return null;
+
+  const formatAmount = (amount) =>
+    `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+
+  const from = credit.from || {};
+  const to = credit.to || {};
+
+  const fields = [
+    {
+      label: "Borrowed Amount",
+      oldValue: formatAmount(from.borrowedAmount),
+      newValue: formatAmount(to.borrowedAmount),
+    },
+    {
+      label: "Total Repaid",
+      oldValue: formatAmount(from.totalRepaid),
+      newValue: formatAmount(to.totalRepaid),
+    },
+    {
+      label: "Balance",
+      oldValue: formatAmount(from.balance),
+      newValue: formatAmount(to.balance),
+    },
+    {
+      label: "Status",
+      oldValue: changes.status?.oldValue || "-",
+      newValue: changes.status?.newValue || "-",
+    },
+    {
+      label: "Deleted Amount",
+      oldValue: formatAmount(changes.deletedAmount?.oldValue),
+      newValue: formatAmount(changes.deletedAmount?.newValue),
+    },
+    {
+      label: "Category",
+      oldValue: changes.category?.oldValue || "-",
+      newValue: changes.category?.newValue || "-",
+    },
+    {
+      label: "Company",
+      oldValue: changes.company?.oldValue || "-",
+      newValue: changes.company?.newValue || "-",
+    },
+  ];
+
+  return (
+    <div className="mt-2 d-flex flex-column gap-1">
+      {fields.map((field) => (
+        <div
+          key={field.label}
+          className="d-flex flex-wrap justify-content-between gap-2 small"
+        >
+          <span className="text-secondary">{field.label}</span>
+          <span className="text-end">
+            <span className="text-danger text-decoration-line-through">
+              {field.oldValue}
+            </span>
+            <i className="bi bi-arrow-right text-success mx-2"></i>
+            <strong className="text-light">{field.newValue}</strong>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 
   const formatChanges = (changes) => {
     if (!changes || Object.keys(changes).length === 0) return <em className="text-secondary small">No detailed changes logged</em>;
@@ -100,9 +186,17 @@ const SuperadminEditLogs = () => {
     };
 
     const validEntries = Object.entries(changes).filter(([field, diff]) => {
+      if (
+  field === 'creditRecord' &&
+  changes?.creditRecord &&
+  !changes.creditRecord.from &&
+  !changes.creditRecord.to
+) {
+  return false;
+}
       if (field === 'editHistory' || field === 'history' || field === '_id' || field === '__v' || field === 'updatedAt') return false;
-      const fromVal = diff?.from;
-      const toVal = diff?.to;
+     const fromVal = diff?.from ?? diff?.oldValue;
+const toVal = diff?.to ?? diff?.newValue;
       // Filter out redundant empty -> empty entries (e.g. null -> "", undefined -> "")
       if (isEmptyVal(fromVal) && isEmptyVal(toVal)) return false;
       return true;
@@ -139,8 +233,8 @@ const SuperadminEditLogs = () => {
     return (
       <div className="d-flex flex-column gap-1.5 py-1" style={{ maxWidth: '100%' }}>
         {validEntries.map(([field, diff]) => {
-          const fromVal = diff?.from;
-          const toVal = diff?.to;
+          const fromVal = diff?.from ?? diff?.oldValue;
+          const toVal = diff?.to ?? diff?.newValue;
 
           return (
             <div key={field} className="small d-flex flex-wrap gap-1 align-items-center" style={{ lineHeight: '1.4' }}>
@@ -274,6 +368,7 @@ const SuperadminEditLogs = () => {
                   <option value="task">Task Edits</option>
                   <option value="payment">Payment Edits</option>
                   <option value="expense">Expense Logs</option>
+                  <option value="credit">Liability/credit</option>
                 </Form.Select>
               </Form.Group>
             </Col>
@@ -341,6 +436,7 @@ const SuperadminEditLogs = () => {
                               log.type === "staff" ? "info" : 
                               log.type === "task" ? "primary" : 
                               log.type === "payment" ? "success" : 
+                              log.type === "credit"? "primary":
                               log.type === "expense" ? "danger" : "warning"
                             } 
                             className="text-capitalize px-2 py-0.5"
@@ -408,7 +504,9 @@ const SuperadminEditLogs = () => {
                             </div>
                           </div>
                         )}
-                        {formatChanges(log.changes)}
+                        {formatCreditDeletion(log.changes)}
+                        {!(log.type === 'credit' && log.action === 'delete') &&
+                          formatChanges(log.changes)}
                       </td>
                     </tr>
                   ))
