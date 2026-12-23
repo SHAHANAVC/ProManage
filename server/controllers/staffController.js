@@ -6,6 +6,7 @@ import Client from "../models/Client.js";
 import Expense from "../models/Expense.js";
 import bcrypt from "bcrypt";
 import { getChangedFields } from "../utils/getChangedFields.js";
+import Credit from "../models/Credit.js";
 
 export const registerStaff = async (req, res) => {
   try {
@@ -22,10 +23,15 @@ export const registerStaff = async (req, res) => {
       emergencyContact,
       status,
       dob,
+      role,
     } = req.body;
 
     if (!name || !email || !password || !phone) {
       return res.status(400).json({ message: "Required fields missing" });
+    }
+
+    if (role === "superAdmin" && req.user?.role !== "superAdmin") {
+      return res.status(403).json({ message: "You are not authorized to assign the superAdmin role" });
     }
 
     // Check for existing email/phone
@@ -56,13 +62,14 @@ export const registerStaff = async (req, res) => {
       designation,
       emergencyContact,
       status: status || "active",
+      role: role || "staff",
     });
 
     await newStaff.save();
 
-    res.status(201).json({ 
+    res.status(201).json({
       success: true,
-      message: "Staff registered successfully", 
+      message: "Staff registered successfully",
       staff: {
         _id: newStaff._id,
         name: newStaff.name,
@@ -72,7 +79,7 @@ export const registerStaff = async (req, res) => {
         designation: newStaff.designation,
         phone: newStaff.phone,
         status: newStaff.status,
-      } 
+      }
     });
   } catch (err) {
     console.error("Staff registration error:", err);
@@ -255,22 +262,22 @@ export const changeStaffPassword = async (req, res) => {
 };
 
 
-export const AllStaffData = async (req,res)=>{
+export const AllStaffData = async (req, res) => {
   // console.log(req.params);
-  const {staffID} = req.params
+  const { staffID } = req.params
   console.log(staffID);
-  try{
+  try {
     const StaffDetails = await Staff.findById(staffID)
     // console.log(StaffDetails);
-   if (!StaffDetails) return res.status(404).json({ message: "Staff not found" });
+    if (!StaffDetails) return res.status(404).json({ message: "Staff not found" });
     res.status(200).json({ message: "Details fetched successfully", StaffDetails });
-    
+
   }
-  catch(e){
+  catch (e) {
     console.log(e);
     res.status(500).json({ message: "Server error" });
   }
-  
+
 }
 
 export const getAuditLogs = async (req, res) => {
@@ -314,8 +321,8 @@ export const getAuditLogs = async (req, res) => {
       if (student.history) {
         student.history.forEach(edit => {
           const isDelete = edit.action === "delete";
-          const displayId = student.formId 
-            ? `Form ID: ${student.formId}` 
+          const displayId = student.formId
+            ? `Form ID: ${student.formId}`
             : (student.groupNo ? `Group: ${student.groupNo}` : "");
 
           logs.push({
@@ -338,11 +345,11 @@ export const getAuditLogs = async (req, res) => {
     payments.forEach(payment => {
       if (payment.editHistory) {
         payment.editHistory.forEach(edit => {
-          const displayId = payment.formId 
-            ? `Form ID: ${payment.formId}` 
-            : payment.groupNo 
-            ? `Group No: ${payment.groupNo}` 
-            : "";
+          const displayId = payment.formId
+            ? `Form ID: ${payment.formId}`
+            : payment.groupNo
+              ? `Group No: ${payment.groupNo}`
+              : "";
 
           logs.push({
             id: edit._id,
@@ -399,11 +406,54 @@ export const getAuditLogs = async (req, res) => {
             targetId: `Exp: #${expense._id.toString().slice(-6)}`,
             editedBy: edit.editedByName || "Unknown",
             editedByEmail: edit.editedByEmail || "",
+            editedByRole: edit.editedByRole || "",
+            reason: edit.reason || "",
             changes: edit.changes || {}
           });
         });
       }
     });
+
+
+  
+    // Process Credit and Repayment edit/delete histories
+    const credits = await Credit.find({
+      "editHistory.0": { $exists: true },
+    });
+
+    credits.forEach((credit) => {
+      if (credit.editHistory?.length) {
+        credit.editHistory.forEach((edit) => {
+          const isDelete = edit.action === "delete";
+          const isRepayment = edit.recordType === "repayment";
+
+          logs.push({
+            id: edit._id,
+
+            // Use the actual saved history timestamp
+            timestamp: edit.editedAt || null,
+
+            type: isRepayment ? "repayment" : "credit",
+            action: edit.action || "update",
+
+            targetName: isRepayment
+              ? `Repayment - ${credit.lenderName} (${credit.creditId})`
+              : `${isDelete ? "[DELETED] " : ""}${credit.lenderName} (₹${credit.borrowedAmount}) - ${credit.institution?.toUpperCase()}`,
+
+            targetId: `Credit: #${credit.creditId}`,
+
+            editedBy: edit.editedByName || "Unknown",
+            editedByEmail: edit.editedByEmail || "",
+            editedByRole: edit.editedByRole || "",
+
+            reason: edit.reason || "",
+            changes: edit.changes || {},
+          });
+        });
+      }
+    });
+
+
 
     // Sort chronologically (newest first)
     logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
@@ -502,8 +552,8 @@ export const getDailyStaffUpdates = async (req, res) => {
           const authorId = note.addedBy?._id?.toString() || note.addedBy?.toString();
           const authorName = note.addedBy?.name || "";
 
-          const isStaffMatch = !staffId || 
-            authorId === staffId || 
+          const isStaffMatch = !staffId ||
+            authorId === staffId ||
             (targetStaffName && authorName.toLowerCase() === targetStaffName.toLowerCase());
 
           if (!filterByDate || (noteDate >= startOfDay && noteDate <= endOfDay)) {
@@ -552,7 +602,7 @@ export const getDailyStaffUpdates = async (req, res) => {
             const editorName = hist.updatedBy || "Staff Member";
 
             if (checkStaffMatch(editorName)) {
-              const displayTitle = student.category === "project" 
+              const displayTitle = student.category === "project"
                 ? (student.projectName || student.name || student.formId)
                 : `${student.name || student.formId} (${student.course || student.technologyPreferred || 'Internship'})`;
 
@@ -581,7 +631,7 @@ export const getDailyStaffUpdates = async (req, res) => {
             const editorName = hist.updatedBy || "Staff Member";
 
             if (checkStaffMatch(editorName)) {
-              const displayTitle = student.category === "project" 
+              const displayTitle = student.category === "project"
                 ? (student.projectName || student.name || student.formId)
                 : `${student.name || student.formId} (${student.course || student.technologyPreferred || 'Internship'})`;
 

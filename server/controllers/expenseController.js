@@ -77,7 +77,18 @@ export const updateExpense = async (req, res) => {
 export const deleteExpense = async (req, res) => {
   try {
     const { id } = req.params;
-    const deleted = await deleteExpenseRecord(id, req.user);
+    const { reason } = req.body;
+    const trimmedReason = (reason || "").trim();
+
+    if (trimmedReason.length < 4) {
+      return sendError(
+        res,
+        "Delete reason is required (minimum 4 characters).",
+        400
+      );
+    }
+
+    const deleted = await deleteExpenseRecord(id, req.user,  trimmedReason);
     return sendSuccess(res, { id: deleted._id }, "Expense deleted successfully", 200);
   } catch (error) {
     console.error("Error deleting expense:", error);
