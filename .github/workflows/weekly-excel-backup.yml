@@ -1,0 +1,70 @@
+name: Weekly Excel Database Backup
+
+on:
+  schedule:
+    # 19:00 UTC Saturday = 12:30 AM IST Sunday weekly
+    - cron: "0 19 * * 6"
+  workflow_dispatch:
+
+jobs:
+  weekly-excel-backup:
+    name: Weekly Excel Export & Optional Email
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check MONGO_URI Secret
+        id: check_secret
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+        run: |
+          if [ -z "$MONGO_URI" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::MONGO_URI secret is not set. Add it under Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+            echo "::warning::MONGO_URI secret is not configured on this repository; skipping weekly Excel backup."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout Repository
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install Server Dependencies
+        if: steps.check_secret.outputs.configured == 'true'
+        run: npm ci || npm install
+        working-directory: server
+
+      - name: Generate Weekly Excel Backup (& Email if Configured)
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          BACKUP_EMAIL_TO: ${{ secrets.BACKUP_EMAIL_TO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+          EMAIL_FROM_NAME: ${{ secrets.EMAIL_FROM_NAME }}
+          BACKUP_OUTPUT_DIR: ${{ github.workspace }}/backups
+        run: node scripts/weeklyExcelBackup.js
+        working-directory: server
+
+      - name: Upload Weekly Excel Artifact (90-Day Retention)
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: promanage-weekly-excel-${{ github.run_number }}
+          path: backups/*.xlsx
+          retention-days: 90
+          if-no-files-found: error

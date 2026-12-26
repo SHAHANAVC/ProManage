@@ -12,13 +12,22 @@ import Payment from "../models/Payment.js";
 import Staff from "../models/staff.js";
 import Notification from "../models/Notification.js";
 import { updatePayment } from "../controllers/paymentController.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import * as xlsxModule from "xlsx";
 import { authorize } from "../middleware/authMiddleware.js";
 import {
   BACKUP_COLLECTIONS,
+  buildExcelBackupBuffer,
   formatISTBackupTimestamp,
   generateJsonBackupPayload,
   getBackupSummary,
 } from "../services/backupService.js";
+import {
+  runWeeklyExcelBackup,
+  sendWeeklyBackupEmailIfConfigured,
+} from "../scripts/weeklyExcelBackup.js";
 import { createTask, deleteTask, editTaskProgressUpdate } from "../controllers/taskController.js";
 import { ROBOTS_CONFIG, generateRobotsTxt } from "../routes/robots.js";
 
@@ -143,6 +152,12 @@ describe("ProManage API System & Security Integration Tests", () => {
 
     it("GET /api/backup/download blocks unauthenticated access with 401", async () => {
       const res = await request(app).get("/api/backup/download");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/backup/download-excel blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/backup/download-excel");
       assert.equal(res.statusCode, 401);
       assert.ok(res.body.message.includes("Not authorized"));
     });
@@ -671,6 +686,138 @@ describe("ProManage API System & Security Integration Tests", () => {
           orig.model.find = orig.find;
         }
       }
+    });
+
+    it("buildExcelBackupBuffer creates Overview and collection sheets while serializing ObjectIds, Dates, and nested arrays cleanly", () => {
+      const XLSX = xlsxModule.read ? xlsxModule : xlsxModule.default;
+      const sampleObjectId = new mongoose.Types.ObjectId("65f123456789abcdef012345");
+      const sampleDate = new Date("2026-12-26T05:30:00.000Z");
+
+      const payload = {
+        metadata: {
+          app: "ProManage",
+          format: "promanage-json-backup-v1",
+          exportedAtIST: "2026-12-26_11-00-IST",
+          exportedBy: "SuperAdmin",
+          totalDocuments: 2,
+          collectionCounts: {
+            students: 1,
+            tasks: 1,
+          },
+        },
+        collections: {
+          students: [
+            {
+              _id: sampleObjectId,
+              __v: 0,
+              name: "Rohan",
+              totalFees: 20000,
+              createdAt: sampleDate,
+              rateHistory: [{ rate: 20000, effectiveFrom: sampleDate }],
+            },
+          ],
+          tasks: [
+            {
+              _id: "t_1",
+              title: "Verify Excel",
+              tags: ["urgent", "backup"],
+            },
+          ],
+          payments: [],
+        },
+      };
+
+      const buffer = buildExcelBackupBuffer(payload);
+      assert.ok(Buffer.isBuffer(buffer));
+
+      const workbook = XLSX.read(buffer, { type: "buffer" });
+      assert.equal(workbook.SheetNames[0], "Overview");
+      assert.ok(workbook.SheetNames.includes("Students"));
+      assert.ok(workbook.SheetNames.includes("Payments"));
+      assert.equal(workbook.SheetNames.length, BACKUP_COLLECTIONS.length + 1);
+
+      const studentsRows = XLSX.utils.sheet_to_json(workbook.Sheets.Students);
+      assert.equal(studentsRows.length, 1);
+      assert.equal(studentsRows[0]._id, "65f123456789abcdef012345");
+      assert.equal(studentsRows[0].__v, undefined);
+      assert.equal(studentsRows[0].totalFees, 20000);
+      assert.ok(String(studentsRows[0].createdAt).includes("26/12/2026"));
+      assert.ok(String(studentsRows[0].rateHistory).includes("20000"));
+
+      const tasksRows = XLSX.utils.sheet_to_json(workbook.Sheets.Tasks);
+      assert.equal(tasksRows[0].tags, "urgent, backup");
+
+      const paymentsRows = XLSX.utils.sheet_to_json(workbook.Sheets.Payments);
+      assert.equal(paymentsRows[0].Status, "No records found in this collection");
+    });
+
+    it("runWeeklyExcelBackup exports weekly .xlsx file and skips email cleanly when SMTP secrets are unset", async () => {
+      const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "promanage-weekly-backup-"));
+      let connectedUri = null;
+      let disconnected = false;
+
+      try {
+        const result = await runWeeklyExcelBackup({
+          env: {
+            MONGO_URI: "mongodb://localhost:27017/testdb",
+            BACKUP_OUTPUT_DIR: tempDir,
+          },
+          db: {
+            connect: async (uri) => {
+              connectedUri = uri;
+            },
+            disconnect: async () => {
+              disconnected = true;
+            },
+          },
+          createExcelPayload: async () => ({
+            buffer: Buffer.from("fake-xlsx-content"),
+            metadata: {
+              exportedAtIST: "2026-12-27_00-30-IST",
+              totalDocuments: 42,
+            },
+          }),
+        });
+
+        assert.equal(connectedUri, "mongodb://localhost:27017/testdb");
+        assert.equal(disconnected, true);
+        assert.equal(result.filename, "promanage-weekly-backup-2026-12-27_00-30-IST.xlsx");
+        assert.equal(fs.existsSync(result.filePath), true);
+        assert.equal(result.emailResult.sent, false);
+        assert.equal(result.emailResult.skipped, true);
+      } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    });
+
+    it("sendWeeklyBackupEmailIfConfigured emails weekly workbook when SMTP and recipient secrets exist", async () => {
+      let sentMail = null;
+      const result = await sendWeeklyBackupEmailIfConfigured({
+        filePath: "/tmp/test.xlsx",
+        filename: "promanage-weekly-backup-2026-12-27_00-30-IST.xlsx",
+        metadata: {
+          exportedAtIST: "2026-12-27_00-30-IST",
+          totalDocuments: 526,
+        },
+        env: {
+          EMAIL_USER: "sender@example.com",
+          EMAIL_PASS: "app-password",
+          BACKUP_EMAIL_TO: "client@example.com",
+          SMTP_HOST: "smtp.gmail.com",
+          SMTP_PORT: "587",
+        },
+        createTransport: () => ({
+          sendMail: async (mail) => {
+            sentMail = mail;
+          },
+        }),
+      });
+
+      assert.equal(result.sent, true);
+      assert.equal(result.skipped, false);
+      assert.equal(sentMail.to, "client@example.com");
+      assert.ok(sentMail.subject.includes("2026-12-27_00-30-IST"));
+      assert.equal(sentMail.attachments[0].filename, "promanage-weekly-backup-2026-12-27_00-30-IST.xlsx");
     });
   });
 

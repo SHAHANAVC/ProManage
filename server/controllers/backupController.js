@@ -1,5 +1,6 @@
 import {
   formatISTBackupTimestamp,
+  generateExcelBackupPayload,
   generateJsonBackupPayload,
   getBackupSummary,
 } from "../services/backupService.js";
@@ -49,6 +50,40 @@ export const downloadDatabaseBackup = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to generate database backup",
+    });
+  }
+};
+
+/**
+ * GET /api/backup/download-excel
+ * Streams a multi-sheet .xlsx workbook containing all business collections.
+ */
+export const downloadExcelBackup = async (req, res) => {
+  try {
+    const exportedBy = req.user?.name || req.user?.email || "SuperAdmin";
+    const { buffer, metadata } = await generateExcelBackupPayload({ exportedBy });
+    const filename = `promanage_backup_${formatISTBackupTimestamp()}.xlsx`;
+
+    await notifySuperAdmins({
+      title: "Excel Backup Downloaded 📊",
+      message: `${exportedBy} downloaded a full Excel backup (${metadata.totalDocuments} records).`,
+      type: "audit",
+      link: "backups",
+      excludeUser: req.user?._id,
+    });
+
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("X-Backup-Filename", filename);
+    return res.status(200).send(buffer);
+  } catch (error) {
+    console.error("Error generating Excel database backup:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to generate Excel backup",
     });
   }
 };

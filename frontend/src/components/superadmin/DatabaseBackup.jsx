@@ -4,7 +4,7 @@ import api from "../../api";
 import { useTheme } from "../../context/ThemeContext";
 import { getTodayISTDateString } from "../../utils/dateUtils";
 
-const extractDownloadFilename = (headers) => {
+const extractDownloadFilename = (headers, extension = "json") => {
   const headerName = headers?.["x-backup-filename"];
   if (headerName) return headerName;
 
@@ -12,7 +12,7 @@ const extractDownloadFilename = (headers) => {
   const match = disposition.match(/filename="?([^"]+)"?/i);
   if (match && match[1]) return match[1];
 
-  return `promanage_backup_${getTodayISTDateString()}.json`;
+  return `promanage_backup_${getTodayISTDateString()}.${extension}`;
 };
 
 const formatFileSize = (bytes) => {
@@ -29,9 +29,11 @@ const DatabaseBackup = () => {
 
   const [summary, setSummary] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
-  const [downloading, setDownloading] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState("");
   const [error, setError] = useState("");
   const [successInfo, setSuccessInfo] = useState(null);
+
+  const isDownloading = Boolean(downloadingFormat);
 
   const fetchSummary = async () => {
     try {
@@ -55,19 +57,25 @@ const DatabaseBackup = () => {
     fetchSummary();
   }, []);
 
-  const handleDownloadBackup = async () => {
+  const handleDownloadBackup = async (format = "json") => {
+    const isExcel = format === "xlsx";
+    const endpoint = isExcel ? "/backup/download-excel" : "/backup/download";
+    const mimeType = isExcel
+      ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      : "application/json;charset=utf-8";
+
     try {
-      setDownloading(true);
+      setDownloadingFormat(format);
       setError("");
       setSuccessInfo(null);
 
-      const res = await api.get("/backup/download", {
+      const res = await api.get(endpoint, {
         responseType: "blob",
         timeout: 120000,
       });
 
-      const blob = new Blob([res.data], { type: "application/json;charset=utf-8" });
-      const filename = extractDownloadFilename(res.headers);
+      const blob = new Blob([res.data], { type: mimeType });
+      const filename = extractDownloadFilename(res.headers, isExcel ? "xlsx" : "json");
       const url = window.URL.createObjectURL(blob);
 
       const link = document.createElement("a");
@@ -83,10 +91,12 @@ const DatabaseBackup = () => {
         size: formatFileSize(blob.size),
       });
     } catch (err) {
-      console.error("Error downloading backup:", err);
-      setError("Failed to download database backup. Please try again.");
+      console.error(`Error downloading ${format} backup:`, err);
+      setError(
+        `Failed to download ${isExcel ? "Excel" : "JSON"} database backup. Please try again.`
+      );
     } finally {
-      setDownloading(false);
+      setDownloadingFormat("");
     }
   };
 
@@ -113,7 +123,7 @@ const DatabaseBackup = () => {
                 Database Backups
               </h2>
               <p className={`mb-0 small ${isLight ? "text-secondary" : "text-light opacity-75"}`}>
-                Download instant SuperAdmin snapshots &amp; review daily automated cloud backups
+                Download instant Excel / JSON snapshots &amp; review automated cloud backups
               </p>
             </div>
           </div>
@@ -123,28 +133,47 @@ const DatabaseBackup = () => {
             variant={isLight ? "outline-secondary" : "outline-light"}
             size="sm"
             onClick={fetchSummary}
-            disabled={loadingSummary || downloading}
+            disabled={loadingSummary || isDownloading}
             className="d-inline-flex align-items-center gap-1.5"
           >
             {loadingSummary ? <Spinner animation="border" size="sm" /> : <i className="bi bi-arrow-clockwise"></i>}
             Refresh Counts
           </Button>
           <Button
-            variant="primary"
+            variant="success"
             size="sm"
-            onClick={handleDownloadBackup}
-            disabled={downloading}
+            onClick={() => handleDownloadBackup("xlsx")}
+            disabled={isDownloading}
             className="d-inline-flex align-items-center gap-1.5 fw-semibold px-3"
           >
-            {downloading ? (
+            {downloadingFormat === "xlsx" ? (
               <>
                 <Spinner animation="border" size="sm" />
-                Preparing Backup...
+                Preparing Excel...
+              </>
+            ) : (
+              <>
+                <i className="bi bi-file-earmark-spreadsheet-fill"></i>
+                Download Excel (.xlsx)
+              </>
+            )}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => handleDownloadBackup("json")}
+            disabled={isDownloading}
+            className="d-inline-flex align-items-center gap-1.5 fw-semibold px-3"
+          >
+            {downloadingFormat === "json" ? (
+              <>
+                <Spinner animation="border" size="sm" />
+                Preparing JSON...
               </>
             ) : (
               <>
                 <i className="bi bi-download"></i>
-                Download Full Backup (.json)
+                Download JSON (.json)
               </>
             )}
           </Button>
@@ -231,51 +260,67 @@ const DatabaseBackup = () => {
           </Card>
         </Col>
 
-        {/* Automated Daily Backup Info */}
-        <Col xs={12} lg={5}>
+        {/* Automated Cloud Backup Schedules */}
+        <Col xs={12} lg={5} className="d-flex flex-column gap-3">
           <Card
-            className={`h-100 border ${isLight ? "bg-white text-dark border-secondary border-opacity-25 shadow-sm" : "bg-dark text-white border-secondary"}`}
+            className={`border ${isLight ? "bg-white text-dark border-secondary border-opacity-25 shadow-sm" : "bg-dark text-white border-secondary"}`}
           >
             <Card.Header className={`py-2.5 d-flex justify-content-between align-items-center ${isLight ? "bg-light border-bottom" : "border-secondary"}`}>
               <span className="fw-bold small d-flex align-items-center gap-2">
                 <i className="bi bi-clock-history text-warning"></i>
-                Automated Daily Backup
+                Automated Daily DB Backup
               </span>
               <Badge bg="success">Daily 12:00 AM IST</Badge>
             </Card.Header>
-            <Card.Body className="p-3 d-flex flex-column gap-3 small">
+            <Card.Body className="p-3 d-flex flex-column gap-2.5 small">
               <div
-                className="p-3 rounded border border-info border-opacity-25"
+                className="p-2.5 rounded border border-info border-opacity-25"
                 style={{ background: isLight ? "#f0f9ff" : "rgba(6, 182, 212, 0.08)" }}
               >
                 <div className="fw-bold text-info mb-1">
                   <i className="bi bi-github me-1.5"></i>
-                  GitHub Actions Cloud Schedule
+                  Full MongoDB Disaster Recovery
                 </div>
                 <p className="mb-0 opacity-90" style={{ lineHeight: 1.5 }}>
-                  Runs full <code>mongodump --gzip</code> every night at <strong>12:00 AM IST</strong> (<code>18:30 UTC</code>) and stores compressed <code>.archive.gz</code> snapshots in your Private GitHub Actions Artifacts.
+                  Runs <code>mongodump --gzip</code> every night (<code>18:30 UTC</code>) and stores compressed <code>.archive.gz</code> snapshots in private GitHub Artifacts (30-day auto cleanup).
                 </p>
               </div>
+              <div className="d-flex align-items-start gap-2">
+                <i className="bi bi-key-fill text-warning mt-0.5"></i>
+                <div>
+                  Uses repository secret <code>MONGO_URI</code> inside GitHub <em>Actions ➔ Automated MongoDB Backup</em>.
+                </div>
+              </div>
+            </Card.Body>
+          </Card>
 
-              <div className="d-flex flex-column gap-2">
-                <div className="d-flex align-items-start gap-2">
-                  <i className="bi bi-trash3-fill text-success mt-0.5"></i>
-                  <div>
-                    <strong>Automatic Cleanup (30-Day Retention):</strong> GitHub automatically deletes backups older than <strong>30 days</strong>, so you never have to manually remove old files.
-                  </div>
+          <Card
+            className={`border ${isLight ? "bg-white text-dark border-secondary border-opacity-25 shadow-sm" : "bg-dark text-white border-secondary"}`}
+          >
+            <Card.Header className={`py-2.5 d-flex justify-content-between align-items-center ${isLight ? "bg-light border-bottom" : "border-secondary"}`}>
+              <span className="fw-bold small d-flex align-items-center gap-2">
+                <i className="bi bi-file-earmark-spreadsheet-fill text-success"></i>
+                Weekly Excel Backup (.xlsx)
+              </span>
+              <Badge bg="primary">Sun 12:30 AM IST</Badge>
+            </Card.Header>
+            <Card.Body className="p-3 d-flex flex-column gap-2.5 small">
+              <div
+                className="p-2.5 rounded border border-success border-opacity-25"
+                style={{ background: isLight ? "#f0fdf4" : "rgba(34, 197, 94, 0.08)" }}
+              >
+                <div className="fw-bold text-success mb-1">
+                  <i className="bi bi-table me-1.5"></i>
+                  Client-Ready Multi-Sheet Workbook
                 </div>
-                <div className="d-flex align-items-start gap-2">
-                  <i className="bi bi-hdd-network-fill text-info mt-0.5"></i>
-                  <div>
-                    <strong>Zero Hostinger Disk Usage:</strong> Automated backups stay outside Hostinger inside your private GitHub repository artifacts.
-                  </div>
-                </div>
-                <div className="d-flex align-items-start gap-2">
-                  <i className="bi bi-key-fill text-warning mt-0.5"></i>
-                  <div>
-                    <strong>One-Time Setup Required on GitHub:</strong> Add <code>MONGO_URI</code> in your private repo under{" "}
-                    <em>Settings ➔ Secrets and variables ➔ Actions ➔ New repository secret</em>, then test anytime via <em>Actions ➔ Automated MongoDB Backup ➔ Run workflow</em>.
-                  </div>
+                <p className="mb-0 opacity-90" style={{ lineHeight: 1.5 }}>
+                  Generates a formatted <code>.xlsx</code> workbook with separate tabs for every collection every Sunday (90-day GitHub Artifact retention, zero Hostinger disk usage).
+                </p>
+              </div>
+              <div className="d-flex align-items-start gap-2">
+                <i className="bi bi-envelope-check-fill text-info mt-0.5"></i>
+                <div>
+                  <strong>Optional Weekly Email:</strong> Add <code>EMAIL_USER</code>, <code>EMAIL_PASS</code>, and <code>BACKUP_EMAIL_TO</code> in GitHub Actions secrets to automatically receive the weekly Excel file in your inbox.
                 </div>
               </div>
             </Card.Body>
