@@ -25,6 +25,12 @@ const notificationSchema = new mongoose.Schema({
   },
   link: {
     type: String
+  },
+  taskId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Task',
+    default: null,
+    index: true
   }
 }, { timestamps: true });
 

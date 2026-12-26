@@ -1,5 +1,6 @@
 import Task from "../models/Task.js";
 import Staff from "../models/staff.js";
+import Notification from "../models/Notification.js";
 import { createNotificationInternal } from "./notificationController.js";
 
 // ✅ Create Task
@@ -35,9 +36,10 @@ export const createTask = async (req, res) => {
     await createNotificationInternal({
       recipient: assignedTo,
       title: "New Task Assigned 📋",
-      message: `You have been assigned a new task: "${title}"`,
+      message: `You have been assigned a new task: "${newTask.title || title}"`,
       type: 'task',
-      link: 'tasks'
+      link: 'tasks',
+      taskId: newTask._id
     });
 
     res.status(201).json({
@@ -193,6 +195,21 @@ export const deleteTask = async (req, res) => {
     const { id } = req.params;
     const task = await Task.findByIdAndDelete(id);
     if (!task) return res.status(404).json({ message: "Task not found" });
+
+    try {
+      const deletedLinked = await Notification.deleteMany({ taskId: task._id });
+      if ((deletedLinked?.deletedCount ?? 0) === 0) {
+        await Notification.deleteMany({
+          type: "task",
+          title: "New Task Assigned 📋",
+          message: `You have been assigned a new task: "${task.title}"`,
+          ...(task.assignedTo ? { recipient: task.assignedTo } : {}),
+          $or: [{ taskId: null }, { taskId: { $exists: false } }]
+        });
+      }
+    } catch (notifyErr) {
+      console.error("Error deleting task notifications:", notifyErr);
+    }
 
     res.status(200).json({ message: "Task deleted successfully" });
   } catch (err) {

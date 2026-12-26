@@ -9,7 +9,7 @@ import {
 } from "../services/pushService.js";
 
 // Helper to create notifications internally from backend controllers
-export const createNotificationInternal = async ({ recipient, title, message, type = 'general', link = '' }) => {
+export const createNotificationInternal = async ({ recipient, title, message, type = 'general', link = '', taskId = null }) => {
   try {
     if (!recipient) return null;
     const notification = await Notification.create({
@@ -18,7 +18,8 @@ export const createNotificationInternal = async ({ recipient, title, message, ty
       message,
       type,
       link,
-      isRead: false
+      isRead: false,
+      ...(taskId ? { taskId } : {})
     });
 
     // Deliver background Web Push notification (non-blocking for notification creation)

@@ -19,7 +19,7 @@ import {
   generateJsonBackupPayload,
   getBackupSummary,
 } from "../services/backupService.js";
-import { editTaskProgressUpdate } from "../controllers/taskController.js";
+import { createTask, deleteTask, editTaskProgressUpdate } from "../controllers/taskController.js";
 import { ROBOTS_CONFIG, generateRobotsTxt } from "../routes/robots.js";
 
 describe("ProManage API System & Security Integration Tests", () => {
@@ -844,6 +844,198 @@ describe("ProManage API System & Security Integration Tests", () => {
         assert.equal(mockTask.status, "Completed");
       } finally {
         Task.findById = originalFindById;
+      }
+    });
+  });
+
+  describe("12. Task Notification Linking & Cleanup on Delete", () => {
+    it("createTask stores taskId on the generated task notification", async () => {
+      const originalFindById = Staff.findById;
+      const originalSave = Task.prototype.save;
+      const originalCreate = Notification.create;
+      let capturedNotification = null;
+
+      try {
+        const staffId = new mongoose.Types.ObjectId().toString();
+        const creatorId = new mongoose.Types.ObjectId().toString();
+        Staff.findById = async () => ({ _id: staffId, name: "Shahana" });
+        Task.prototype.save = async function () {
+          return this;
+        };
+        Notification.create = async (doc) => {
+          capturedNotification = doc;
+          return { _id: new mongoose.Types.ObjectId(), ...doc };
+        };
+
+        const req = {
+          body: {
+            title: "Test Notification",
+            description: "Check notification linking",
+            assignedTo: staffId,
+          },
+          user: { _id: creatorId, role: "teamlead" },
+        };
+        let status = 0;
+        let jsonResponse = {};
+        const res = {
+          status: (code) => {
+            status = code;
+            return {
+              json: (data) => {
+                jsonResponse = data;
+                return data;
+              },
+            };
+          },
+        };
+
+        await createTask(req, res);
+        assert.equal(status, 201);
+        assert.ok(capturedNotification, "Notification.create should be called");
+        assert.equal(String(capturedNotification.taskId), String(jsonResponse.task._id));
+        assert.equal(capturedNotification.type, "task");
+        assert.equal(
+          capturedNotification.message,
+          'You have been assigned a new task: "Test Notification"'
+        );
+      } finally {
+        Staff.findById = originalFindById;
+        Task.prototype.save = originalSave;
+        Notification.create = originalCreate;
+      }
+    });
+
+    it("deleteTask deletes only the linked task notification when taskId matches", async () => {
+      const originalFindByIdAndDelete = Task.findByIdAndDelete;
+      const originalDeleteMany = Notification.deleteMany;
+      const deleteQueries = [];
+
+      try {
+        Task.findByIdAndDelete = async () => ({
+          _id: "task-del-1",
+          title: "Test Notification",
+          assignedTo: "staff-1",
+        });
+        Notification.deleteMany = async (query) => {
+          deleteQueries.push(query);
+          return { deletedCount: 1 };
+        };
+
+        const req = { params: { id: "task-del-1" } };
+        let status = 0;
+        let jsonResponse = {};
+        const res = {
+          status: (code) => {
+            status = code;
+            return {
+              json: (data) => {
+                jsonResponse = data;
+                return data;
+              },
+            };
+          },
+        };
+
+        await deleteTask(req, res);
+        assert.equal(status, 200);
+        assert.equal(jsonResponse.message, "Task deleted successfully");
+        assert.equal(deleteQueries.length, 1);
+        assert.deepEqual(deleteQueries[0], { taskId: "task-del-1" });
+      } finally {
+        Task.findByIdAndDelete = originalFindByIdAndDelete;
+        Notification.deleteMany = originalDeleteMany;
+      }
+    });
+
+    it("deleteTask removes only matching unlinked legacy notification without touching other notifications", async () => {
+      const originalFindByIdAndDelete = Task.findByIdAndDelete;
+      const originalDeleteMany = Notification.deleteMany;
+
+      let store = [
+        {
+          _id: "n-legacy-target",
+          recipient: "staff-1",
+          type: "task",
+          title: "New Task Assigned 📋",
+          message: 'You have been assigned a new task: "test notification"',
+        },
+        {
+          _id: "n-other-task",
+          recipient: "staff-1",
+          type: "task",
+          title: "New Task Assigned 📋",
+          message: 'You have been assigned a new task: "Other Task"',
+          taskId: "task-other",
+        },
+        {
+          _id: "n-newer-same-title",
+          recipient: "staff-1",
+          type: "task",
+          title: "New Task Assigned 📋",
+          message: 'You have been assigned a new task: "test notification"',
+          taskId: "task-newer",
+        },
+        {
+          _id: "n-birthday",
+          recipient: "staff-1",
+          type: "birthday",
+          title: "Today is ABHISHEK P's birthday!",
+          message: "Wish them!",
+        },
+      ];
+
+      const matchesCondition = (doc, cond) => {
+        if ("taskId" in cond) {
+          if (cond.taskId && typeof cond.taskId === "object" && "$exists" in cond.taskId) {
+            return cond.taskId.$exists ? doc.taskId !== undefined : doc.taskId === undefined;
+          }
+          return doc.taskId === cond.taskId;
+        }
+        return true;
+      };
+
+      const matchesFilter = (doc, filter) => {
+        for (const [key, val] of Object.entries(filter)) {
+          if (key === "$or") {
+            if (!val.some((sub) => matchesCondition(doc, sub))) return false;
+          } else if (doc[key] !== val) {
+            return false;
+          }
+        }
+        return true;
+      };
+
+      try {
+        Task.findByIdAndDelete = async () => ({
+          _id: "task-legacy-1",
+          title: "test notification",
+          assignedTo: "staff-1",
+        });
+
+        Notification.deleteMany = async (filter) => {
+          const before = store.length;
+          store = store.filter((doc) => !matchesFilter(doc, filter));
+          return { deletedCount: before - store.length };
+        };
+
+        const req = { params: { id: "task-legacy-1" } };
+        let status = 0;
+        const res = {
+          status: (code) => {
+            status = code;
+            return { json: (data) => data };
+          },
+        };
+
+        await deleteTask(req, res);
+        assert.equal(status, 200);
+        assert.deepEqual(
+          store.map((d) => d._id),
+          ["n-other-task", "n-newer-same-title", "n-birthday"]
+        );
+      } finally {
+        Task.findByIdAndDelete = originalFindByIdAndDelete;
+        Notification.deleteMany = originalDeleteMany;
       }
     });
   });
