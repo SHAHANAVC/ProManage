@@ -609,7 +609,7 @@ export const getDailyStaffUpdates = async (req, res) => {
               updates.push({
                 id: hist._id || `${student._id}-ph-${histDate.getTime()}`,
                 category: student.category === "project" ? "academic_project" : "internship",
-                categoryLabel: student.category === "project" ? "Project Update" : "Internship Update",
+                categoryLabel: student.category === "project" ? "Student Progress Update" : "Internship Update",
                 title: displayTitle,
                 message: hist.message ? `${hist.message} (${hist.percentage || 0}% Complete)` : `${hist.percentage || 0}% Progress updated`,
                 status: `${hist.percentage || 0}%`,
@@ -638,7 +638,7 @@ export const getDailyStaffUpdates = async (req, res) => {
               updates.push({
                 id: hist._id || `${student._id}-sph-${histDate.getTime()}`,
                 category: student.category === "project" ? "academic_project" : "internship",
-                categoryLabel: student.category === "project" ? "Project Guidance" : "Internship Guidance",
+                categoryLabel: student.category === "project" ? "Staff Progress Update" : "Internship Guidance",
                 title: displayTitle,
                 message: hist.message ? `${hist.message} (${hist.percentage || 0}% Complete)` : `${hist.percentage || 0}% Guidance updated`,
                 status: `${hist.percentage || 0}%`,
