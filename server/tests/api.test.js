@@ -12,7 +12,23 @@ import Payment from "../models/Payment.js";
 import Staff from "../models/staff.js";
 import Notification from "../models/Notification.js";
 import { updatePayment } from "../controllers/paymentController.js";
-import { editTaskProgressUpdate } from "../controllers/taskController.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import * as xlsxModule from "xlsx";
+import { authorize } from "../middleware/authMiddleware.js";
+import {
+  BACKUP_COLLECTIONS,
+  buildExcelBackupBuffer,
+  formatISTBackupTimestamp,
+  generateJsonBackupPayload,
+  getBackupSummary,
+} from "../services/backupService.js";
+import {
+  runWeeklyExcelBackup,
+  sendWeeklyBackupEmailIfConfigured,
+} from "../scripts/weeklyExcelBackup.js";
+import { createTask, deleteTask, editTaskProgressUpdate } from "../controllers/taskController.js";
 import { ROBOTS_CONFIG, generateRobotsTxt } from "../routes/robots.js";
 
 describe("ProManage API System & Security Integration Tests", () => {
@@ -124,6 +140,24 @@ describe("ProManage API System & Security Integration Tests", () => {
 
     it("DELETE /api/payment/:id blocks unauthenticated payment deletion with 401", async () => {
       const res = await request(app).delete("/api/payment/66d56f000000000000000000");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/backup/summary blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/backup/summary");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/backup/download blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/backup/download");
+      assert.equal(res.statusCode, 401);
+      assert.ok(res.body.message.includes("Not authorized"));
+    });
+
+    it("GET /api/backup/download-excel blocks unauthenticated access with 401", async () => {
+      const res = await request(app).get("/api/backup/download-excel");
       assert.equal(res.statusCode, 401);
       assert.ok(res.body.message.includes("Not authorized"));
     });
@@ -583,7 +617,211 @@ describe("ProManage API System & Security Integration Tests", () => {
     });
   });
 
-  describe("9. Task Progress Updates & 24-Hour Edit Window Engine", () => {
+  describe("9. SuperAdmin Database Backup Engine", () => {
+    it("restricts backup access strictly to superAdmin via authorize middleware", () => {
+      const guard = authorize("superAdmin", "superadmin");
+      for (const role of ["admin", "staff", "teamlead", "administrative"]) {
+        let status = 0;
+        let calledNext = false;
+        const req = { user: { role } };
+        const res = {
+          status: (code) => {
+            status = code;
+            return { json: () => {} };
+          },
+        };
+        guard(req, res, () => {
+          calledNext = true;
+        });
+        assert.equal(status, 403);
+        assert.equal(calledNext, false);
+      }
+
+      let superAdminAllowed = false;
+      guard({ user: { role: "superAdmin" } }, {}, () => {
+        superAdminAllowed = true;
+      });
+      assert.equal(superAdminAllowed, true);
+    });
+
+    it("formats IST backup filename timestamps consistently", () => {
+      const stamp = formatISTBackupTimestamp(new Date("2026-12-16T08:15:00.000Z"));
+      assert.equal(stamp, "2026-12-16_13-45-IST");
+    });
+
+    it("exports all business collections with metadata while excluding sensitive credentials", async () => {
+      const originals = BACKUP_COLLECTIONS.map(({ model }) => ({
+        model,
+        countDocuments: model.countDocuments,
+        find: model.find,
+      }));
+
+      try {
+        for (const { key, model } of BACKUP_COLLECTIONS) {
+          model.countDocuments = async () => (key === "students" ? 2 : 1);
+          model.find = () => ({
+            select: () => ({
+              lean: async () => [{ _id: `${key}_1`, name: `Sample ${key}` }],
+            }),
+            lean: async () =>
+              key === "students"
+                ? [{ _id: "stu_1" }, { _id: "stu_2" }]
+                : [{ _id: `${key}_1` }],
+          });
+        }
+
+        const summary = await getBackupSummary();
+        assert.equal(summary.collections.length, BACKUP_COLLECTIONS.length);
+        assert.equal(summary.totalDocuments, BACKUP_COLLECTIONS.length + 1);
+
+        const payload = await generateJsonBackupPayload({ exportedBy: "SUPER ADMIN" });
+        assert.equal(payload.metadata.app, "ProManage");
+        assert.equal(payload.metadata.exportedBy, "SUPER ADMIN");
+        assert.equal(payload.metadata.totalDocuments, BACKUP_COLLECTIONS.length + 1);
+        assert.equal(payload.collections.students.length, 2);
+        assert.equal(payload.collections.staff[0].password, undefined);
+      } finally {
+        for (const orig of originals) {
+          orig.model.countDocuments = orig.countDocuments;
+          orig.model.find = orig.find;
+        }
+      }
+    });
+
+    it("buildExcelBackupBuffer creates Overview and collection sheets while serializing ObjectIds, Dates, and nested arrays cleanly", () => {
+      const XLSX = xlsxModule.read ? xlsxModule : xlsxModule.default;
+      const sampleObjectId = new mongoose.Types.ObjectId("65f123456789abcdef012345");
+      const sampleDate = new Date("2026-12-26T05:30:00.000Z");
+
+      const payload = {
+        metadata: {
+          app: "ProManage",
+          format: "promanage-json-backup-v1",
+          exportedAtIST: "2026-12-26_11-00-IST",
+          exportedBy: "SuperAdmin",
+          totalDocuments: 2,
+          collectionCounts: {
+            students: 1,
+            tasks: 1,
+          },
+        },
+        collections: {
+          students: [
+            {
+              _id: sampleObjectId,
+              __v: 0,
+              name: "Rohan",
+              totalFees: 20000,
+              createdAt: sampleDate,
+              rateHistory: [{ rate: 20000, effectiveFrom: sampleDate }],
+            },
+          ],
+          tasks: [
+            {
+              _id: "t_1",
+              title: "Verify Excel",
+              tags: ["urgent", "backup"],
+            },
+          ],
+          payments: [],
+        },
+      };
+
+      const buffer = buildExcelBackupBuffer(payload);
+      assert.ok(Buffer.isBuffer(buffer));
+
+      const workbook = XLSX.read(buffer, { type: "buffer" });
+      assert.equal(workbook.SheetNames[0], "Overview");
+      assert.ok(workbook.SheetNames.includes("Students"));
+      assert.ok(workbook.SheetNames.includes("Payments"));
+      assert.equal(workbook.SheetNames.length, BACKUP_COLLECTIONS.length + 1);
+
+      const studentsRows = XLSX.utils.sheet_to_json(workbook.Sheets.Students);
+      assert.equal(studentsRows.length, 1);
+      assert.equal(studentsRows[0]._id, "65f123456789abcdef012345");
+      assert.equal(studentsRows[0].__v, undefined);
+      assert.equal(studentsRows[0].totalFees, 20000);
+      assert.ok(String(studentsRows[0].createdAt).includes("26/12/2026"));
+      assert.ok(String(studentsRows[0].rateHistory).includes("20000"));
+
+      const tasksRows = XLSX.utils.sheet_to_json(workbook.Sheets.Tasks);
+      assert.equal(tasksRows[0].tags, "urgent, backup");
+
+      const paymentsRows = XLSX.utils.sheet_to_json(workbook.Sheets.Payments);
+      assert.equal(paymentsRows[0].Status, "No records found in this collection");
+    });
+
+    it("runWeeklyExcelBackup exports weekly .xlsx file and skips email cleanly when SMTP secrets are unset", async () => {
+      const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "promanage-weekly-backup-"));
+      let connectedUri = null;
+      let disconnected = false;
+
+      try {
+        const result = await runWeeklyExcelBackup({
+          env: {
+            MONGO_URI: "mongodb://localhost:27017/testdb",
+            BACKUP_OUTPUT_DIR: tempDir,
+          },
+          db: {
+            connect: async (uri) => {
+              connectedUri = uri;
+            },
+            disconnect: async () => {
+              disconnected = true;
+            },
+          },
+          createExcelPayload: async () => ({
+            buffer: Buffer.from("fake-xlsx-content"),
+            metadata: {
+              exportedAtIST: "2026-12-27_00-30-IST",
+              totalDocuments: 42,
+            },
+          }),
+        });
+
+        assert.equal(connectedUri, "mongodb://localhost:27017/testdb");
+        assert.equal(disconnected, true);
+        assert.equal(result.filename, "promanage-weekly-backup-2026-12-27_00-30-IST.xlsx");
+        assert.equal(fs.existsSync(result.filePath), true);
+        assert.equal(result.emailResult.sent, false);
+        assert.equal(result.emailResult.skipped, true);
+      } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    });
+
+    it("sendWeeklyBackupEmailIfConfigured emails weekly workbook when SMTP and recipient secrets exist", async () => {
+      let sentMail = null;
+      const result = await sendWeeklyBackupEmailIfConfigured({
+        filePath: "/tmp/test.xlsx",
+        filename: "promanage-weekly-backup-2026-12-27_00-30-IST.xlsx",
+        metadata: {
+          exportedAtIST: "2026-12-27_00-30-IST",
+          totalDocuments: 526,
+        },
+        env: {
+          EMAIL_USER: "sender@example.com",
+          EMAIL_PASS: "app-password",
+          BACKUP_EMAIL_TO: "client@example.com",
+          SMTP_HOST: "smtp.gmail.com",
+          SMTP_PORT: "587",
+        },
+        createTransport: () => ({
+          sendMail: async (mail) => {
+            sentMail = mail;
+          },
+        }),
+      });
+
+      assert.equal(result.sent, true);
+      assert.equal(result.skipped, false);
+      assert.equal(sentMail.to, "client@example.com");
+      assert.ok(sentMail.subject.includes("2026-12-27_00-30-IST"));
+      assert.equal(sentMail.attachments[0].filename, "promanage-weekly-backup-2026-12-27_00-30-IST.xlsx");
+    });
+  });
+
+  describe("10. Task Progress Updates & 24-Hour Edit Window Engine", () => {
     it("rejects edit when message is empty or whitespace", async () => {
       const req = {
         params: { id: "task1", updateId: "up1" },
@@ -753,6 +991,198 @@ describe("ProManage API System & Security Integration Tests", () => {
         assert.equal(mockTask.status, "Completed");
       } finally {
         Task.findById = originalFindById;
+      }
+    });
+  });
+
+  describe("12. Task Notification Linking & Cleanup on Delete", () => {
+    it("createTask stores taskId on the generated task notification", async () => {
+      const originalFindById = Staff.findById;
+      const originalSave = Task.prototype.save;
+      const originalCreate = Notification.create;
+      let capturedNotification = null;
+
+      try {
+        const staffId = new mongoose.Types.ObjectId().toString();
+        const creatorId = new mongoose.Types.ObjectId().toString();
+        Staff.findById = async () => ({ _id: staffId, name: "Shahana" });
+        Task.prototype.save = async function () {
+          return this;
+        };
+        Notification.create = async (doc) => {
+          capturedNotification = doc;
+          return { _id: new mongoose.Types.ObjectId(), ...doc };
+        };
+
+        const req = {
+          body: {
+            title: "Test Notification",
+            description: "Check notification linking",
+            assignedTo: staffId,
+          },
+          user: { _id: creatorId, role: "teamlead" },
+        };
+        let status = 0;
+        let jsonResponse = {};
+        const res = {
+          status: (code) => {
+            status = code;
+            return {
+              json: (data) => {
+                jsonResponse = data;
+                return data;
+              },
+            };
+          },
+        };
+
+        await createTask(req, res);
+        assert.equal(status, 201);
+        assert.ok(capturedNotification, "Notification.create should be called");
+        assert.equal(String(capturedNotification.taskId), String(jsonResponse.task._id));
+        assert.equal(capturedNotification.type, "task");
+        assert.equal(
+          capturedNotification.message,
+          'You have been assigned a new task: "Test Notification"'
+        );
+      } finally {
+        Staff.findById = originalFindById;
+        Task.prototype.save = originalSave;
+        Notification.create = originalCreate;
+      }
+    });
+
+    it("deleteTask deletes only the linked task notification when taskId matches", async () => {
+      const originalFindByIdAndDelete = Task.findByIdAndDelete;
+      const originalDeleteMany = Notification.deleteMany;
+      const deleteQueries = [];
+
+      try {
+        Task.findByIdAndDelete = async () => ({
+          _id: "task-del-1",
+          title: "Test Notification",
+          assignedTo: "staff-1",
+        });
+        Notification.deleteMany = async (query) => {
+          deleteQueries.push(query);
+          return { deletedCount: 1 };
+        };
+
+        const req = { params: { id: "task-del-1" } };
+        let status = 0;
+        let jsonResponse = {};
+        const res = {
+          status: (code) => {
+            status = code;
+            return {
+              json: (data) => {
+                jsonResponse = data;
+                return data;
+              },
+            };
+          },
+        };
+
+        await deleteTask(req, res);
+        assert.equal(status, 200);
+        assert.equal(jsonResponse.message, "Task deleted successfully");
+        assert.equal(deleteQueries.length, 1);
+        assert.deepEqual(deleteQueries[0], { taskId: "task-del-1" });
+      } finally {
+        Task.findByIdAndDelete = originalFindByIdAndDelete;
+        Notification.deleteMany = originalDeleteMany;
+      }
+    });
+
+    it("deleteTask removes only matching unlinked legacy notification without touching other notifications", async () => {
+      const originalFindByIdAndDelete = Task.findByIdAndDelete;
+      const originalDeleteMany = Notification.deleteMany;
+
+      let store = [
+        {
+          _id: "n-legacy-target",
+          recipient: "staff-1",
+          type: "task",
+          title: "New Task Assigned 📋",
+          message: 'You have been assigned a new task: "test notification"',
+        },
+        {
+          _id: "n-other-task",
+          recipient: "staff-1",
+          type: "task",
+          title: "New Task Assigned 📋",
+          message: 'You have been assigned a new task: "Other Task"',
+          taskId: "task-other",
+        },
+        {
+          _id: "n-newer-same-title",
+          recipient: "staff-1",
+          type: "task",
+          title: "New Task Assigned 📋",
+          message: 'You have been assigned a new task: "test notification"',
+          taskId: "task-newer",
+        },
+        {
+          _id: "n-birthday",
+          recipient: "staff-1",
+          type: "birthday",
+          title: "Today is ABHISHEK P's birthday!",
+          message: "Wish them!",
+        },
+      ];
+
+      const matchesCondition = (doc, cond) => {
+        if ("taskId" in cond) {
+          if (cond.taskId && typeof cond.taskId === "object" && "$exists" in cond.taskId) {
+            return cond.taskId.$exists ? doc.taskId !== undefined : doc.taskId === undefined;
+          }
+          return doc.taskId === cond.taskId;
+        }
+        return true;
+      };
+
+      const matchesFilter = (doc, filter) => {
+        for (const [key, val] of Object.entries(filter)) {
+          if (key === "$or") {
+            if (!val.some((sub) => matchesCondition(doc, sub))) return false;
+          } else if (doc[key] !== val) {
+            return false;
+          }
+        }
+        return true;
+      };
+
+      try {
+        Task.findByIdAndDelete = async () => ({
+          _id: "task-legacy-1",
+          title: "test notification",
+          assignedTo: "staff-1",
+        });
+
+        Notification.deleteMany = async (filter) => {
+          const before = store.length;
+          store = store.filter((doc) => !matchesFilter(doc, filter));
+          return { deletedCount: before - store.length };
+        };
+
+        const req = { params: { id: "task-legacy-1" } };
+        let status = 0;
+        const res = {
+          status: (code) => {
+            status = code;
+            return { json: (data) => data };
+          },
+        };
+
+        await deleteTask(req, res);
+        assert.equal(status, 200);
+        assert.deepEqual(
+          store.map((d) => d._id),
+          ["n-other-task", "n-newer-same-title", "n-birthday"]
+        );
+      } finally {
+        Task.findByIdAndDelete = originalFindByIdAndDelete;
+        Notification.deleteMany = originalDeleteMany;
       }
     });
   });

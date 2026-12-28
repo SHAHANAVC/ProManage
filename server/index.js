@@ -35,6 +35,7 @@ import expenseRoutes from "./routes/expenseRoutes.js";
 import transferRoutes from "./routes/transferRoutes.js";
 import refundRoutes from "./routes/refundRoutes.js";
 import creditRoutes from "./routes/creditRoutes.js";
+import backupRoutes from "./routes/backupRoutes.js";
 import robotsRoutes from "./routes/robots.js";
 
 // Middleware
@@ -62,6 +63,7 @@ app.use(
         imgSrc: ["'self'", "data:", "blob:", "https:"],
         scriptSrc: ["'self'", "'unsafe-inline'"],
         workerSrc: ["'self'"],
+        manifestSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
       },
@@ -124,6 +126,7 @@ app.use("/api/expenses", expenseRoutes);
 app.use("/api/transfers", transferRoutes);
 app.use("/api/refunds", refundRoutes);
 app.use("/api/credits", creditRoutes);
+app.use("/api/backup", backupRoutes);
 
 // Web Crawler & SEO rules
 app.use("/robots.txt", robotsRoutes);
@@ -134,9 +137,13 @@ if (fs.existsSync(frontendDistPath) && process.env.NODE_ENV !== "test") {
   app.use(
     express.static(frontendDistPath, {
       setHeaders: (res, filePath) => {
-        if (path.basename(filePath) === "sw.js") {
+        const baseName = path.basename(filePath);
+        if (baseName === "sw.js") {
           res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
           res.setHeader("Service-Worker-Allowed", "/");
+        } else if (baseName === "manifest.webmanifest") {
+          res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+          res.setHeader("Cache-Control", "no-cache");
         }
       },
     })
