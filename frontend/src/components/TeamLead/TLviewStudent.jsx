@@ -331,7 +331,7 @@ const handleRefresh = async () => {
 
 
   // Mobile Card View
-  const MobileStudentCard = ({ student }) => {
+  const MobileStudentCard = ({ student, index }) => {
     const isDropped = student.projectStatus === 'dropped';
     const isProject = student.category === 'project';
     const hasValidName = isProject ? !!student.projectName : !!student.name;
@@ -346,6 +346,21 @@ const handleRefresh = async () => {
         }}
         onClick={() => handleViewDetails(student)}
       >
+          <span className="d-inline-flex align-items-center justify-content-center rounded-circle me-2 flex-shrink-0 fw-bold"
+            style={{
+              width: '25px',
+              height: '25px',
+              minWidth: '25px',
+              fontSize: '0.68rem',
+              color: '#fff',
+              background: 'linear-gradient(135deg, #0d6efd, #6610f2)',
+              border: '1px solid rgba(255,255,255,0.2)',
+              boxShadow: '0 2px 6px rgba(13,110,253,0.3)'
+            }}
+            title={`Serial Number ${index + 1}`}
+          >
+            {index + 1}
+          </span>
         <Card.Body className="p-2 p-sm-3">
           {/* Header with basic info */}
           <div className="d-flex justify-content-between align-items-start mb-2">
@@ -362,6 +377,7 @@ const handleRefresh = async () => {
                 <i className="bi bi-person-fill"></i>
               </div>
               <div className="min-w-0 flex-grow-1">
+              
                 <h6 className="mb-0 fw-bold text-truncate small"
                  style={{
                   whiteSpace: 'normal',
@@ -482,7 +498,7 @@ const handleRefresh = async () => {
   };
 
   // Desktop Table Row
-  const DesktopTableRow = ({ student }) => {
+  const DesktopTableRow = ({ student ,index}) => {
     const isDropped = student.projectStatus === 'dropped';
     const isProject = student.category === 'project';
     const bgColor = isDropped ? 'rgba(220, 53, 69, 0.15)' : '';
@@ -495,7 +511,8 @@ const handleRefresh = async () => {
           style={{ cursor: 'pointer', ...(bgColor ? { backgroundColor: bgColor, '--bs-table-bg': bgColor } : {}) }}
           onClick={() => handleViewDetails(student)}
         >
-          <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} className="d-none d-lg-table-cell">
+          <td>{index + 1}</td>
+          <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} className="d-none d-sm-table-cell">
             {student.isDelivered ? (
               <span className="badge bg-success text-white font-monospace fw-bold px-2 py-1 shadow-sm d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }} title="Project Delivered">
                 {/* <i className="bi bi-box-seam-fill me-0.5"></i> */}
@@ -597,7 +614,8 @@ const handleRefresh = async () => {
           style={{ cursor: 'pointer', ...(bgColor ? { backgroundColor: bgColor, '--bs-table-bg': bgColor } : {}) }}
           onClick={() => handleViewDetails(student)}
         >
-          <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} className="d-none d-lg-table-cell">
+          <td>{index + 1}</td>
+          <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} className="d-none d-sm-table-cell">
             {student.isDelivered ? (
               <span className="badge bg-success text-white font-monospace fw-bold px-2 py-1 shadow-sm d-inline-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }} title="Completed">
                 <i className="bi bi-patch-check-fill me-0.5"></i>
@@ -660,7 +678,8 @@ const handleRefresh = async () => {
         }}
         onClick={() => handleViewDetails(student)}
       >
-        <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} className="d-none d-lg-table-cell">
+        <td>{index + 1}</td>
+        <td style={{ borderColor: 'rgba(255,255,255,0.1)' }} className="d-none d-sm-table-cell">
           <code className="small" style={{ color: (student.paymentStatus === 'completed' || student.paymentStatus === 'paid') ? '#22c55e' : '#e879f9', fontWeight: 'bold' }}>
             {student.groupNo || student.formId}
           </code>
@@ -1016,7 +1035,17 @@ const handleRefresh = async () => {
         style={{ fontSize: "clamp(0.65rem, 1vw, 0.82rem)", padding: "8px 3px", whiteSpace: "nowrap" }}
       >
         <i className="bi bi-folder2-open me-1"></i>
-        Projects ({students.filter(s => s.category === "project").length})
+       Projects ({students.filter(s =>s.category?.toLowerCase() === "project" &&
+          (selectedstaffFiltered === "all" ||
+            s.assignedStaff?.some(assigned => {
+              const id =typeof assigned === "string"
+                  ? assigned: assigned?.staffId?._id ||
+                    assigned?.staffId ||assigned?._id;
+              return String(id) === String(selectedstaffFiltered);
+            })
+          )
+        ).length}
+      )
       </button>
 
       <button
@@ -1034,9 +1063,22 @@ const handleRefresh = async () => {
         style={{ fontSize: "clamp(0.65rem, 1vw, 0.82rem)", padding: "8px 3px", whiteSpace: "nowrap" }}
       >
         <i className="bi bi-mortarboard me-1"></i>
-        Internships ({students.filter(s =>
-          ["internship", "academic internship", "academic"].includes(s.category)
-        ).length})
+        Internships (
+        {students.filter(s =>
+          s.category?.toLowerCase() === "internship" &&
+          (
+            selectedstaffFiltered === "all" ||
+            s.assignedStaff?.some(assigned => {
+              const id =
+                typeof assigned === "string"
+                  ? assigned: assigned?.staffId?._id ||
+                    assigned?.staffId ||assigned?._id;
+      
+              return String(id) === String(selectedstaffFiltered);
+            })
+          )
+        ).length}
+      )
       </button>
 
       <button
@@ -1059,8 +1101,14 @@ const handleRefresh = async () => {
             : "rgba(255,255,255,0.06)"
         }}
       >
-        <i className="bi bi-people me-1"></i>
-        All ({students.length})
+       <i className="bi bi-people me-1"></i>
+        All ({students.filter(s =>selectedstaffFiltered === "all" ||
+          s.assignedStaff?.some(assigned => {
+            const id =typeof assigned === "string"? assigned
+                : assigned?.staffId?._id ||assigned?.staffId ||assigned?._id;
+            return String(id) === String(selectedstaffFiltered);
+          })).length}
+      )
       </button>
 
     </div>
@@ -1287,7 +1335,7 @@ const handleRefresh = async () => {
             ) : (
               <div>
                 {filteredStudents.map((student, index) => (
-                  <MobileStudentCard key={student._id || student.formId || index} student={student} />
+                  <MobileStudentCard key={student._id || student.formId || index} student={student} index={index} />
                 ))}
               </div>
             )}
@@ -1317,7 +1365,8 @@ const handleRefresh = async () => {
                       <thead style={{ position: 'sticky', top: 0, zIndex: 1 }} className="table-dark">
                         {enrollmentFilter === 'project' ? (
                           <tr>
-                            <th className="border-secondary py-2 small d-none d-lg-table-cell">Form ID</th>
+                            <th className="border-secondary py-2 small">S.No.</th>
+                            <th className="border-secondary py-2 small d-none d-sm-table-cell">Form ID</th>
                             <th className="border-secondary py-2 small">Project Name</th>
                             <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
                             <th className="border-secondary py-2 small d-none d-md-table-cell">Dept / Qual</th>
@@ -1332,7 +1381,8 @@ const handleRefresh = async () => {
                           </tr>
                         ) : enrollmentFilter === 'internship' ? (
                           <tr>
-                            <th className="border-secondary py-2 small d-none d-lg-table-cell">Form ID</th>
+                            <th className="border-secondary py-2 small">S.No.</th>
+                            <th className="border-secondary py-2 small d-none d-sm-table-cell">Form ID</th>
                             <th className="border-secondary py-2 small">Student Name</th>
                             <th className="border-secondary py-2 small d-none d-md-table-cell">Dept / Qual</th>
                             <th className="border-secondary py-2 small d-none d-md-table-cell">Phone</th>
@@ -1342,7 +1392,8 @@ const handleRefresh = async () => {
                           </tr>
                         ) : (
                           <tr>
-                            <th className="border-secondary py-2 small d-none d-lg-table-cell">Form ID</th>
+                            <th className="border-secondary py-2 small">S.No.</th>
+                            <th className="border-secondary py-2 small d-none d-sm-table-cell">Form ID</th>
                             <th className="border-secondary py-2 small">Name / Project</th>
                             <th className="border-secondary py-2 small d-none d-lg-table-cell">College</th>
                             <th className="border-secondary py-2 small d-none d-md-table-cell">Dept / Qual</th>
@@ -1359,7 +1410,7 @@ const handleRefresh = async () => {
                       </thead>
                       <tbody>
                         {filteredStudents.map((student, index) => (
-                          <DesktopTableRow key={student._id || student.formId || index} student={student} />
+                          <DesktopTableRow key={student._id || student.formId || index} student={student} index={index}/>
                         ))}
                       </tbody>
                     </Table>
