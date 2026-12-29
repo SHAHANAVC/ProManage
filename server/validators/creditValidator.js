@@ -124,3 +124,67 @@ export const queryCreditSchema = z.object({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
 });
+
+export const updateCreditSchema = z
+  .object({
+    institution: z.preprocess(
+      normalizeString,
+      z.enum(["trycode", "nexus"])
+    ),
+
+    lenderName: z.string().trim().min(1, "Lender name is required"),
+    lenderContact: z.string().trim().optional(),
+
+    borrowedAmount: z.coerce
+      .number()
+      .positive("Borrowed amount must be greater than 0"),
+
+    paymentMethod: z.preprocess(
+      normalizeString,
+      z.enum(["cash", "gpay", "bank", "card", "other"])
+    ),
+
+    gpayAccount: z.preprocess(
+      normalizeString,
+      z.string().trim().optional().nullable()
+    ),
+
+    otherAccount: z.string().trim().optional().nullable(),
+
+    receivedDate: z.string().or(z.date()).optional(),
+    purpose: z.string().trim().optional(),
+    remarks: z.string().trim().optional(),
+
+    reason: z.string().trim().min(4, "Please enter a reason (minimum 4 characters)"),
+  })
+  .refine(
+    (data) => {
+      if (
+        ["gpay", "bank"].includes(data.paymentMethod) &&
+        !data.gpayAccount
+      ) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: "Please select an account (NSIB, TSIB, or Other)",
+      path: ["gpayAccount"],
+    }
+  )
+  .refine(
+    (data) => {
+      if (
+        ["gpay", "bank"].includes(data.paymentMethod) &&
+        data.gpayAccount === "other" &&
+        !data.otherAccount?.trim()
+      ) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: "Please specify the bank or account name when 'Other Account' is selected",
+      path: ["otherAccount"],
+    }
+  );

@@ -1,5 +1,5 @@
 import React from "react";
-import { Modal, Alert, Button, Spinner } from "react-bootstrap";
+import { Modal, Alert, Button, Spinner, Form} from "react-bootstrap";
 import { formatINR } from "./expenseUtils";
 
 const ExpenseDeleteModal = ({
@@ -7,6 +7,8 @@ const ExpenseDeleteModal = ({
   setShowDeleteModal,
   expenseToDelete,
   deleting,
+  deleteReason,
+  setDeleteReason,
   handleConfirmDelete,
 }) => {
   return (
@@ -29,6 +31,25 @@ const ExpenseDeleteModal = ({
           </strong>{" "}
           ({expenseToDelete?.category})?
         </p>
+         <Form.Group className="mb-3">
+          <Form.Label className="fw-semibold">
+            Delete Reason <span className="text-danger">*</span>
+          </Form.Label>
+
+          <Form.Control
+            as="textarea"
+            rows={3}
+            value={deleteReason}
+            onChange={(e) => setDeleteReason(e.target.value)}
+            placeholder="Enter reason for deleting this expense..."
+            className="bg-dark text-white border-secondary"
+            disabled={deleting}
+          />
+
+          <Form.Text className="text-muted">
+            Minimum 4 characters required.
+          </Form.Text>
+        </Form.Group>
         <Alert variant="warning" className="py-2 small mb-0">
           <i className="bi bi-shield-exclamation me-1"></i>
           This deletion will be logged in the SuperAdmin audit trail with your name and
@@ -46,7 +67,7 @@ const ExpenseDeleteModal = ({
         <Button
           variant="danger"
           onClick={handleConfirmDelete}
-          disabled={deleting}
+          disabled={deleting || deleteReason.trim().length < 4}
         >
           {deleting ? (
             <>

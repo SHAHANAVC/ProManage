@@ -13,11 +13,15 @@ const paymentSchema = new Schema({
   },
   formId: String,   // For internship
   groupNo: String,  // For  project
+  creditId: {
+  type: String,
+  default: "",
+},                // For Borrowing / Credit
   clientId: { type: Schema.Types.ObjectId, ref: 'Client' },
   memberEmail: String,
   memberName: String,
   paidAmount: { type: Number, required: true },
-  paymentMethod: { type: String, enum: ["cash", "gpay", "bank", "split"], required: true },
+  paymentMethod: { type: String, enum: ["cash", "gpay", "bank", "split", "card", "other"], required: true },
   splitGroupId: { type: String, default: "" },
   isSplit: { type: Boolean, default: false },
   gpayAccount: {
@@ -37,8 +41,19 @@ const paymentSchema = new Schema({
   fees: { type: Number },
   balance: { type: Number },
   discount: { type: Number, default: 0 },
-  discountReason: String,
+    discountReason: String,
   remarks: String,
+
+  // Soft Delete
+  isDeleted: {
+    type: Boolean,
+    default: false,
+  },
+  deletedAt: {
+    type: Date,
+    default: null,
+  },
+
   subCategory: { type: String, default: "" },
   refundedAmount: { type: Number, default: 0 },
   refundStatus: {

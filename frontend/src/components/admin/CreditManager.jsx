@@ -16,7 +16,7 @@ import {
   Dropdown,
 } from "react-bootstrap";
 import api from "../../api";
-import { formatISTDate } from "../../utils/dateUtils";
+import { formatISTDate ,toISTDateInputString, } from "../../utils/dateUtils";
 import PaginationBar from "../common/PaginationBar";
 import { dispatchFinancialSync } from "../../utils/syncEvents";
 import { useTheme } from "../../context/ThemeContext";
@@ -74,6 +74,132 @@ const CreditManager = ({ userData }) => {
     remarks: "",
   });
 
+    // Edit Credit Modal
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [editCredit, setEditCredit] = useState(null);
+
+  const [editForm, setEditForm] = useState({
+    institution: "trycode",
+    lenderName: "",
+    lenderContact: "",
+    borrowedAmount: "",
+    paymentMethod: "cash",
+    gpayAccount: "tsib",
+    otherAccount: "",
+    receivedDate: "",
+    purpose: "",
+    remarks: "",
+    reason: "",
+  });
+
+   // Open Edit Credit Modal
+const handleOpenEditModal = (credit) => {
+  setEditCredit(credit);
+
+  setEditForm({
+    institution: credit.institution || "trycode",
+    lenderName: credit.lenderName || "",
+    lenderContact: credit.lenderContact || "",
+    borrowedAmount: credit.borrowedAmount || "",
+    paymentMethod: credit.paymentMethod || "cash",
+    gpayAccount: credit.gpayAccount || "",
+    otherAccount: credit.otherAccount || "",
+    receivedDate: toISTDateInputString(credit.receivedDate),
+    purpose: credit.purpose || "",
+    remarks: credit.remarks || "",
+    reason: "",
+  });
+
+  setShowEditModal(true);
+};
+
+  // Update Edit Form
+  const handleEditChange = (field, value) => {
+    setEditForm((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  // Update Credit
+  const handleUpdateCredit = async (e) => {
+    e.preventDefault();
+
+    if (!editCredit) return;
+
+    if (!editForm.lenderName.trim()) {
+      alert("Please enter the lender name.");
+      return;
+    }
+
+    const amount = Number(editForm.borrowedAmount);
+
+    if (!amount || amount <= 0) {
+      alert("Please enter a valid borrowed amount.");
+      return;
+    }
+
+    if (amount < Number(editCredit.totalRepaid || 0)) {
+      alert(
+        `Borrowed amount cannot be less than already repaid amount ${formatINR(
+          editCredit.totalRepaid
+        )}.`
+      );
+      return;
+    }
+
+    const isOnline =
+      editForm.paymentMethod === "gpay" ||
+      editForm.paymentMethod === "bank";
+
+    if (isOnline && !editForm.gpayAccount) {
+      alert("Please select the receiving account.");
+      return;
+    }
+
+    if (
+      isOnline &&
+      editForm.gpayAccount === "other" &&
+      !editForm.otherAccount.trim()
+    ) {
+      alert("Please specify the Bank or Account Name.");
+      return;
+    }
+
+    try {
+      setEditSubmitting(true);
+
+      const res = await api.put(`/credits/${editCredit._id}`, {
+        ...editForm,
+       borrowedAmount: Number(editForm.borrowedAmount),
+       reason: editForm.reason,
+      });
+
+      if (res.data?.success) {
+        setShowEditModal(false);
+        setEditCredit(null);
+
+        setSuccessMsg(
+          `Credit agreement #${editCredit.creditId} updated successfully.`
+        );
+
+        fetchStats();
+        fetchCredits();
+        dispatchFinancialSync("payment-updated");
+
+        setTimeout(() => setSuccessMsg(""), 6000);
+      }
+    } catch (err) {
+      console.error("Error updating credit:", err);
+      alert(err.response?.data?.message || "Failed to update credit");
+    } finally {
+      setEditSubmitting(false);
+    }
+  };
+
+
+
   // Repayment Modal
   const [showRepayModal, setShowRepayModal] = useState(false);
   const [selectedCredit, setSelectedCredit] = useState(null);
@@ -94,6 +220,7 @@ const CreditManager = ({ userData }) => {
   // Role permissions
   const userRole = (userData?.role || localStorage.getItem("role") || "").toLowerCase();
   const canModify = ["superadmin", "admin", "administrative"].includes(userRole);
+  const canEdit = ["superadmin", "admin"].includes(userRole);
 
   // ------------------------------------------
   // 3. DATA FETCHING
@@ -295,31 +422,84 @@ const CreditManager = ({ userData }) => {
     setActiveHistoryCredit(credit);
     setShowHistoryModal(true);
   };
+  // Delete Credit Modal
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteCredit, setDeleteCredit] = useState(null);
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  // Open Delete Credit Modal
+const handleDeleteCredit = (credit) => {
+  setDeleteCredit(credit);
+  setDeleteReason("");
+  setShowDeleteModal(true);
+};
 
-  const handleDeleteCredit = async (credit) => {
-    if (
-      !window.confirm(
-        `Are you sure you want to delete credit #${credit.creditId} (${credit.lenderName})? This will also remove the linked revenue and any loan repayment records.`
-      )
-    ) {
-      return;
-    }
+// Confirm Delete Credit
+const handleConfirmDeleteCredit = async (e) => {
+  e.preventDefault();
 
-    try {
-      const res = await api.delete(`/credits/${credit._id}`);
-      if (res.data?.success) {
-        setSuccessMsg(`Credit #${credit.creditId} deleted successfully.`);
-        fetchStats();
-        fetchCredits();
-        dispatchFinancialSync("payment-updated");
-        dispatchFinancialSync("expense-updated");
-        setTimeout(() => setSuccessMsg(""), 5000);
-      }
-    } catch (err) {
-      console.error("Failed to delete credit:", err);
-      alert(err.response?.data?.message || "Failed to delete credit");
+  if (!deleteCredit) return;
+
+  if (deleteReason.trim().length < 4) {
+    alert("Please enter a delete reason (minimum 4 characters).");
+    return;
+  }
+
+  try {
+    setDeleteSubmitting(true);
+
+    const res = await api.delete(`/credits/${deleteCredit._id}`, {
+      data: {
+        reason: deleteReason.trim(),
+      },
+    });
+
+    if (res.data?.success) {
+      setShowDeleteModal(false);
+      setSuccessMsg(`Credit #${deleteCredit.creditId} deleted successfully.`);
+
+      setDeleteCredit(null);
+      setDeleteReason("");
+
+      fetchStats();
+      fetchCredits();
+
+      dispatchFinancialSync("payment-updated");
+      dispatchFinancialSync("expense-updated");
+
+      setTimeout(() => setSuccessMsg(""), 5000);
     }
-  };
+  } catch (err) {
+    console.error("Failed to delete credit:", err);
+    alert(err.response?.data?.message || "Failed to delete credit");
+  } finally {
+    setDeleteSubmitting(false);
+  }
+};
+  // const handleDeleteCredit = async (credit) => {
+  //   if (
+  //     !window.confirm(
+  //       `Are you sure you want to delete credit #${credit.creditId} (${credit.lenderName})? This will also remove the linked revenue and any loan repayment records.`
+  //     )
+  //   ) {
+  //     return;
+  //   }
+
+  //   try {
+  //     const res = await api.delete(`/credits/${credit._id}`);
+  //     if (res.data?.success) {
+  //       setSuccessMsg(`Credit #${credit.creditId} deleted successfully.`);
+  //       fetchStats();
+  //       fetchCredits();
+  //       dispatchFinancialSync("payment-updated");
+  //       dispatchFinancialSync("expense-updated");
+  //       setTimeout(() => setSuccessMsg(""), 5000);
+  //     }
+  //   } catch (err) {
+  //     console.error("Failed to delete credit:", err);
+  //     alert(err.response?.data?.message || "Failed to delete credit");
+  //   }
+  // };
 
   // Status Badge Component
   const renderStatusBadge = (status) => {
@@ -865,6 +1045,18 @@ const CreditManager = ({ userData }) => {
                             <span>Passbook</span>
                           </Button>
 
+                          {/* Edit Button */}
+                          {canEdit && (
+                            <Button
+                              variant="outline-primary"
+                              size="sm"
+                              onClick={() => handleOpenEditModal(item)}
+                              title="Edit Record"
+                            >
+                              <i className="bi bi-pencil"></i>
+                            </Button>
+                          )}
+
                           {/* Delete Button */}
                           {canModify && (
                             <Button
@@ -1112,6 +1304,302 @@ const CreditManager = ({ userData }) => {
                 </>
               ) : (
                 "Save & Record Income"
+              )}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* ------------------------------------------ */}
+      {/* MODAL: EDIT CREDIT / BORROWING */}
+      {/* ------------------------------------------ */}
+      <Modal
+        show={showEditModal}
+        onHide={() => !editSubmitting && setShowEditModal(false)}
+        centered
+        backdrop="static"
+        size="lg"
+      >
+        <Modal.Header closeButton className="border-secondary border-opacity-25">
+          <Modal.Title className="fw-bold d-flex align-items-center gap-2">
+            <i className="bi bi-pencil-square text-primary"></i>
+            <span>Edit Credit / Borrowing</span>
+          </Modal.Title>
+        </Modal.Header>
+
+        <Form onSubmit={handleUpdateCredit}>
+          <Modal.Body className="p-4">
+            {editCredit && (
+              <Alert variant="info" className="d-flex align-items-start gap-2 mb-3">
+                <i className="bi bi-info-circle-fill mt-1"></i>
+                <div className="small">
+                  <strong>{editCredit.creditId}</strong>
+                  <div>
+                    Already Repaid:{" "}
+                    <strong>{formatINR(editCredit.totalRepaid)}</strong>
+                  </div>
+                  <div>
+                    Repayment history will remain unchanged.
+                  </div>
+                </div>
+              </Alert>
+            )}
+
+            <Row className="g-3">
+              {/* Institution */}
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Institution *
+                  </Form.Label>
+                  <Form.Select
+                    value={editForm.institution}
+                    onChange={(e) =>
+                      handleEditChange("institution", e.target.value)
+                    }
+                    required
+                  >
+                    <option value="trycode">TryCode</option>
+                    <option value="nexus">Nexus</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              {/* Borrowed Amount */}
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Borrowed Amount (₹) *
+                  </Form.Label>
+                  <Form.Control
+                    type="number"
+                    min={editCredit?.totalRepaid || 1}
+                    step="any"
+                    value={editForm.borrowedAmount}
+                    onChange={(e) =>
+                      handleEditChange("borrowedAmount", e.target.value)
+                    }
+                disabled={Number(editCredit?.totalRepaid || 0) > 0 ||
+                (editCredit?.repaymentHistory?.length || 0) > 0}         
+                    required
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Lender Name */}
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Lender Name / Person *
+                  </Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={editForm.lenderName}
+                    onChange={(e) =>
+                      handleEditChange("lenderName", e.target.value)
+                    }
+                    required
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Contact */}
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Lender Contact Phone
+                  </Form.Label>
+                  <Form.Control
+                    type="tel"
+                    maxLength={10}
+                    value={editForm.lenderContact}
+                    onChange={(e) =>
+                      handleEditChange("lenderContact", e.target.value)
+                    }
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Payment Method */}
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Received Via (Payment Mode) *
+                  </Form.Label>
+                  <Form.Select
+                    value={editForm.paymentMethod}
+                    onChange={(e) => {
+                      const pm = e.target.value;
+                      setEditForm((prev) => ({
+                        ...prev,
+                        paymentMethod: pm,
+                        gpayAccount:
+                          pm === "gpay" || pm === "bank"
+                            ? prev.gpayAccount ||
+                              (prev.institution === "nexus" ? "nsib" : "tsib")
+                            : "",
+                        otherAccount:
+                          pm === "gpay" || pm === "bank"
+                            ? prev.otherAccount
+                            : "",
+                      }));
+                    }}
+                    required
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="gpay">GPay / UPI</option>
+                    <option value="bank">Bank Transfer</option>
+                    <option value="card">Card</option>
+                    <option value="other">Other</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              {/* Receiving Account */}
+              {(editForm.paymentMethod === "gpay" ||
+                editForm.paymentMethod === "bank") && (
+                <Col md={6}>
+                  <Form.Group>
+                    <Form.Label className="small fw-semibold">
+                      Receiving Account *
+                    </Form.Label>
+                    <Form.Select
+                      value={editForm.gpayAccount}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          gpayAccount: e.target.value,
+                          otherAccount:
+                            e.target.value === "other"
+                              ? prev.otherAccount
+                              : "",
+                        }))
+                      }
+                      required
+                    >
+                      <option value="tsib">TSIB (TryCode SIB)</option>
+                      <option value="nsib">NSIB (Nexus SIB)</option>
+                      <option value="other">Other Account (Specify)</option>
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
+              )}
+
+              {/* Other Account */}
+              {(editForm.paymentMethod === "gpay" ||
+                editForm.paymentMethod === "bank") &&
+                editForm.gpayAccount === "other" && (
+                  <Col md={12}>
+                    <Form.Group>
+                      <Form.Label className="small fw-semibold">
+                        Specify Account / Bank Name *
+                      </Form.Label>
+                      <Form.Control
+                        type="text"
+                        value={editForm.otherAccount}
+                        onChange={(e) =>
+                          handleEditChange("otherAccount", e.target.value)
+                        }
+                        required
+                      />
+                    </Form.Group>
+                  </Col>
+                )}
+
+              {/* Received Date */}
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Date Received *
+                  </Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={editForm.receivedDate}
+                    onChange={(e) =>
+                      handleEditChange("receivedDate", e.target.value)
+                    }
+                    required
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Purpose */}
+              <Col md={12}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Purpose / Reason
+                  </Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={editForm.purpose}
+                    onChange={(e) =>
+                      handleEditChange("purpose", e.target.value)
+                    }
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Remarks */}
+              <Col md={12}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Additional Remarks
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={editForm.remarks}
+                    onChange={(e) =>
+                      handleEditChange("remarks", e.target.value)
+                    }
+                  />
+                </Form.Group>
+              </Col>
+
+              {/* Edit Reason */}
+              <Col md={12}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">
+                    Edit Reason / Remark
+                  </Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="e.g. Corrected borrowed amount or lender details (shown in Edit Logs)"
+                    value={editForm.reason || ""}
+                    onChange={(e) =>
+                      handleEditChange("reason", e.target.value)
+                    }
+                    maxLength={500}
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+          </Modal.Body>
+
+          <Modal.Footer className="border-secondary border-opacity-25">
+            <Button
+              variant="secondary"
+              onClick={() => setShowEditModal(false)}
+              disabled={editSubmitting}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={editSubmitting}
+            >
+              {editSubmitting ? (
+                <>
+                  <Spinner size="sm" animation="border" className="me-2" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-check-circle me-1"></i>
+                  Update Credit
+                </>
               )}
             </Button>
           </Modal.Footer>
@@ -1446,6 +1934,92 @@ const CreditManager = ({ userData }) => {
           </Button>
         </Modal.Footer>
       </Modal>
+
+
+{/* DELETE CREDIT CONFIRMATION MODAL */}
+<Modal
+  show={showDeleteModal}
+  onHide={() => !deleteSubmitting && setShowDeleteModal(false)}
+  centered
+  backdrop="static"
+>
+  <Modal.Header closeButton className="border-secondary">
+    <Modal.Title className="fw-bold text-danger">
+      <i className="bi bi-trash me-2"></i>
+      Delete Credit
+    </Modal.Title>
+  </Modal.Header>
+
+  <Form onSubmit={handleConfirmDeleteCredit}>
+    <Modal.Body>
+      {deleteCredit && (
+        <>
+          <Alert variant="warning">
+            Are you sure you want to delete this credit?
+            <div className="mt-2">
+              <strong>Credit ID:</strong> {deleteCredit.creditId}
+              <br />
+              <strong>Lender:</strong> {deleteCredit.lenderName}
+              <br />
+              <strong>Borrowed Amount:</strong>{" "}
+              {formatINR(deleteCredit.borrowedAmount)}
+            </div>
+          </Alert>
+
+          <Form.Group>
+            <Form.Label className="fw-semibold">
+              Delete Reason <span className="text-danger">*</span>
+            </Form.Label>
+
+            <Form.Control
+              as="textarea"
+              rows={3}
+              placeholder="Enter reason for deleting this credit..."
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              maxLength={500}
+              minLength={4}
+              required
+            />
+
+            <Form.Text className="text-muted">
+              Minimum 4 characters required.
+            </Form.Text>
+          </Form.Group>
+        </>
+      )}
+    </Modal.Body>
+
+    <Modal.Footer className="border-secondary">
+      <Button
+        variant="secondary"
+        onClick={() => setShowDeleteModal(false)}
+        disabled={deleteSubmitting}
+      >
+        Cancel
+      </Button>
+
+      <Button
+        variant="danger"
+        type="submit"
+        disabled={deleteSubmitting || deleteReason.trim().length < 4}
+      >
+        {deleteSubmitting ? (
+          <>
+            <Spinner size="sm" className="me-2" />
+            Deleting...
+          </>
+        ) : (
+          <>
+            <i className="bi bi-trash me-1"></i>
+            Confirm Delete
+          </>
+        )}
+      </Button>
+    </Modal.Footer>
+  </Form>
+</Modal>
+
     </Container>
   );
 };

@@ -5,6 +5,7 @@ import {
   repayCreditService,
   getLiabilityStatsService,
   deleteCreditService,
+  updateCreditService,
 } from "../services/creditService.js";
 import { sendSuccess, sendError, sendPaginated } from "../utils/apiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
@@ -65,14 +66,28 @@ export const getCreditById = asyncHandler(async (req, res) => {
  */
 export const repayCredit = asyncHandler(async (req, res) => {
   try {
-    const updatedCredit = await repayCreditService(req.params.id, req.body, req.user);
+    const updatedCredit = await repayCreditService(
+      req.params.id,
+      req.body,
+      req.user
+    );
+
     return sendSuccess(
       res,
       updatedCredit,
       `Repayment of ₹${req.body.amount} recorded successfully. Remaining balance: ₹${updatedCredit.balance}`
     );
   } catch (error) {
-    return sendError(res, error.message, error.statusCode || 400, error);
+    console.error("REPAYMENT ERROR:", error);
+    console.error("REPAYMENT ERROR MESSAGE:", error.message);
+    console.error("REPAYMENT ERROR STACK:", error.stack);
+
+    return sendError(
+      res,
+      error.message,
+      error.statusCode || 400,
+      error
+    );
   }
 });
 
@@ -97,9 +112,58 @@ export const getLiabilityStats = asyncHandler(async (req, res) => {
  */
 export const deleteCredit = asyncHandler(async (req, res) => {
   try {
-    const result = await deleteCreditService(req.params.id, req.user);
+    const { reason } = req.body;
+
+    if (typeof reason !== "string" || reason.trim().length < 4) {
+      return sendError(
+        res,
+        "Delete reason is required (minimum 4 characters).",
+        400
+      );
+    }
+
+    const result = await deleteCreditService(
+      req.params.id,
+      req.user,
+      reason.trim()
+    );
+
     return sendSuccess(res, result, result.message);
   } catch (error) {
-    return sendError(res, error.message, error.statusCode || 400, error);
+    return sendError(
+      res,
+      error.message,
+      error.statusCode || 400,
+      error
+    );
+  }
+});
+
+
+/**
+ * @desc    Update existing Credit / Borrowing record
+ * @route   PUT /api/credits/:id
+ * @access  Private (Admin, SuperAdmin)
+ */
+export const updateCredit = asyncHandler(async (req, res) => {
+  try {
+    const updatedCredit = await updateCreditService(
+      req.params.id,
+      req.body,
+      req.user
+    );
+
+    return sendSuccess(
+      res,
+      updatedCredit,
+      "Credit record updated successfully"
+    );
+  } catch (error) {
+    return sendError(
+      res,
+      error.message,
+      error.statusCode || 400,
+      error
+    );
   }
 });

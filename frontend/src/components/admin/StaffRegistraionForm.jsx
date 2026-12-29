@@ -26,6 +26,7 @@ const StaffRegistrationForm = ({
     designation: '',
     emergencyContact: { name: '', phone: '', relation: '' },
     status: 'active',
+    role: 'staff',
     // documents: []
   });
 
@@ -36,6 +37,8 @@ const StaffRegistrationForm = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showQualDropdown, setShowQualDropdown] = useState(false);
   const [qualSearch, setQualSearch] = useState('');
+
+  const roles = ['staff', 'admin', 'teamlead', 'administrative'];
 
   const filteredQualifications = React.useMemo(() => {
     if (!qualSearch) return qualifications;
@@ -205,6 +208,7 @@ const StaffRegistrationForm = ({
       designation: '',
       emergencyContact: { name: '', phone: '', relation: '' },
       status: 'active',
+      role: 'staff',
       // documents: []
     });
     // setDocumentFiles([]);
@@ -332,7 +336,7 @@ const StaffRegistrationForm = ({
             </Col>
 
             {/* Phone */}
-            <Col xs={12} md={6}>
+            <Col xl={4} xs={12} md={4}>
               <Form.Group>
                 <Form.Label className="text-light small">Phone Number *</Form.Label>
                 <InputGroup size="sm">
@@ -356,7 +360,7 @@ const StaffRegistrationForm = ({
             </Col>
 
             {/* Date of Birth */}
-            <Col xs={12} md={6}>
+            <Col xl={4} xs={12} md={4}>
               <Form.Group>
                 <Form.Label className="text-light small">Date of Birth *</Form.Label>
                 <Form.Control
@@ -369,6 +373,25 @@ const StaffRegistrationForm = ({
                   className="bg-dark text-white border-secondary"
                 />
                 <Form.Control.Feedback type="invalid" className="small">{errors.dob}</Form.Control.Feedback>
+              </Form.Group>
+            </Col>
+             {/* Role */}
+            <Col xl={4} xs={12} md={4}>
+              <Form.Group>
+                <Form.Label className="text-light small">Role</Form.Label>
+                <Form.Select
+                  size="sm"
+                  name="role"
+                  value={staffData.role}
+                  onChange={handleChange}
+                  className="bg-dark text-white border-secondary"
+                >
+                  {roles.map((role) => (
+                    <option key={role} value={role}>
+                      {role === 'teamlead' ? 'Team Lead' : role.charAt(0).toUpperCase() + role.slice(1)}
+                    </option>
+                  ))}
+                </Form.Select>
               </Form.Group>
             </Col>
 
@@ -551,7 +574,7 @@ const StaffRegistrationForm = ({
             </Col>
 
             {/* Employment Status */}
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <Form.Group>
                 <Form.Label className="text-light small">Employment Status</Form.Label>
                 <div className="d-flex flex-wrap gap-2">

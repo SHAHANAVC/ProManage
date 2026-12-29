@@ -881,7 +881,9 @@ if (categoryFilter === "internship") {
                           const currentProgress = selectedStudent?.completionPercentage || 0;
                           if (val < currentProgress) val = currentProgress;
                           if (val === 100 && selectedStudent?.paymentStatus !== 'completed') val = 99;
-                          setProgressData({ ...progressData, percentage: val });
+                          setProgressData({ ...progressData, percentage: val,
+                            status: val > 0  && val < 100 ? "Ongoing" : progressData.status,
+                           });
                         }}
                         min={selectedStudent?.completionPercentage || 0}
                         max="100"
@@ -960,6 +962,9 @@ if (categoryFilter === "internship") {
                       if (val < currentProgress) val = currentProgress;
                       if (val === 100 && selectedStudent?.paymentStatus !== 'completed') val = 99;
                       setProgressData({ ...progressData, percentage: val });
+                       if (val >0 && val < 100) {
+                        setProgressData({ ...progressData, percentage: val, status: "Ongoing" });
+                      }                      
                     }}
                     min={selectedStudent?.completionPercentage || 0}
                     max="100"

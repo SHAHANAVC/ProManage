@@ -12,6 +12,7 @@ import {
   getStartOfISTDay,
   normalizeISTDate,
 } from "../utils/dateUtils.js";
+import Credit from "../models/Credit.js";
 
 /**
  * Create a new expense record
@@ -221,42 +222,262 @@ export const getExpenseStatistics = async (query = {}) => {
 /**
  * Update an existing expense with audit tracking & SuperAdmin notification
  */
+// export const updateExpenseRecord = async (id, updateData, user) => {
+//   const expense = await Expense.findOne({ _id: id, isDeleted: { $ne: true } });
+//   if (!expense) {
+//     throw new Error("Expense record not found or already deleted");
+//   }
+
+//   const oldData = expense.toObject();
+
+//   if (updateData.date) expense.date = normalizeISTDate(updateData.date);
+//   if (updateData.category) expense.category = updateData.category.trim();
+//   if (updateData.company) expense.company = updateData.company.trim().toLowerCase();
+//   if (updateData.amount !== undefined) expense.amount = Number(updateData.amount);
+//   if (updateData.paymentMethod !== undefined) {
+//     expense.paymentMethod = updateData.paymentMethod;
+//     if (updateData.paymentMethod === "gpay") {
+//       if (updateData.gpayAccount !== undefined) expense.gpayAccount = updateData.gpayAccount;
+//       if (updateData.otherAccount !== undefined) {
+//         expense.otherAccount = expense.gpayAccount === "other" ? updateData.otherAccount.trim() : "";
+//       }
+//     } else {
+//       expense.gpayAccount = "";
+//       expense.otherAccount = "";
+//     }
+//   } else if (expense.paymentMethod === "gpay") {
+//     if (updateData.gpayAccount !== undefined) expense.gpayAccount = updateData.gpayAccount;
+//     if (updateData.otherAccount !== undefined) {
+//       expense.otherAccount = expense.gpayAccount === "other" ? updateData.otherAccount.trim() : "";
+//     }
+//   }
+//   if (updateData.remark !== undefined) expense.remark = updateData.remark.trim();
+
+//   // Compute exact field-level differences
+//   const changes = getChangedFields(oldData, expense.toObject());
+
+//   if (Object.keys(changes).length > 0) {
+//     expense.editHistory = expense.editHistory || [];
+//     expense.editHistory.push({
+//       editedBy: user._id,
+//       editedByName: user.name || "Admin",
+//       editedByEmail: user.email || "",
+//       editedByRole: user.role || "admin",
+//       action: "update",
+//       changes,
+//       timestamp: new Date(),
+//     });
+
+//     await expense.save();
+
+//     // Notify SuperAdmins
+//     try {
+//       const changedFieldNames = Object.keys(changes).join(", ");
+//       await notifySuperAdmins({
+//         title: "Expense Record Edited",
+//         message: `${user.name || "Admin"} (${user.role}) edited expense #${expense._id.toString().slice(-6)} [${expense.category} - ₹${expense.amount}]: Changed ${changedFieldNames}.`,
+//         type: "audit",
+//         link: "/superadmin",
+//       });
+//     } catch (notifErr) {
+//       console.error("Error dispatching expense edit notification:", notifErr);
+//     }
+//   }
+
+//   return expense;
+// };
+
+/**
+ * Update an existing expense with audit tracking,
+ * Credit Liability Ledger synchronization & SuperAdmin notification.
+ */
 export const updateExpenseRecord = async (id, updateData, user) => {
-  const expense = await Expense.findOne({ _id: id, isDeleted: { $ne: true } });
+  const expense = await Expense.findOne({
+    _id: id,
+    isDeleted: { $ne: true },
+  });
+
   if (!expense) {
     throw new Error("Expense record not found or already deleted");
   }
 
   const oldData = expense.toObject();
 
-  if (updateData.date) expense.date = normalizeISTDate(updateData.date);
-  if (updateData.category) expense.category = updateData.category.trim();
-  if (updateData.company) expense.company = updateData.company.trim().toLowerCase();
-  if (updateData.amount !== undefined) expense.amount = Number(updateData.amount);
+  // Identify linked Credit repayment.
+  let linkedCredit = null;
+  let linkedRepayment = null;
+
+  if (expense.category === "Loan Payment") {
+    linkedCredit = await Credit.findOne({
+      "repaymentHistory.expenseId": expense._id,
+    });
+
+    if (!linkedCredit) {
+      throw new Error(
+        "Linked Credit record not found for this Loan Payment."
+      );
+    }
+
+    linkedRepayment = linkedCredit.repaymentHistory.find(
+      (r) => String(r.expenseId) === String(expense._id)
+    );
+
+    if (!linkedRepayment) {
+      throw new Error("Linked repayment history entry not found.");
+    }
+
+    // Prevent changing the institution of a linked repayment.
+    if (
+      updateData.company &&
+      updateData.company.trim().toLowerCase() !== linkedCredit.institution
+    ) {
+      throw new Error(
+        "Company cannot be changed for a linked Loan Payment."
+      );
+    }
+
+    // Prevent changing a linked Loan Payment into another category.
+    if (
+      updateData.category &&
+      updateData.category.trim() !== "Loan Payment"
+    ) {
+      throw new Error(
+        "Linked Loan Payment category cannot be changed."
+      );
+    }
+  }
+
+  // Update Expense fields.
+  if (updateData.date) {
+    expense.date = normalizeISTDate(updateData.date);
+  }
+
+  if (updateData.category) {
+    expense.category = updateData.category.trim();
+  }
+
+  if (updateData.company) {
+    expense.company = updateData.company.trim().toLowerCase();
+  }
+
+  if (updateData.amount !== undefined) {
+    const newAmount = Number(updateData.amount);
+
+    if (!Number.isFinite(newAmount) || newAmount <= 0) {
+      throw new Error("Expense amount must be greater than zero.");
+    }
+
+    expense.amount = newAmount;
+  }
+
   if (updateData.paymentMethod !== undefined) {
     expense.paymentMethod = updateData.paymentMethod;
+
     if (updateData.paymentMethod === "gpay") {
-      if (updateData.gpayAccount !== undefined) expense.gpayAccount = updateData.gpayAccount;
+      if (updateData.gpayAccount !== undefined) {
+        expense.gpayAccount = updateData.gpayAccount;
+      }
+
       if (updateData.otherAccount !== undefined) {
-        expense.otherAccount = expense.gpayAccount === "other" ? updateData.otherAccount.trim() : "";
+        expense.otherAccount =
+          expense.gpayAccount === "other"
+            ? updateData.otherAccount.trim()
+            : "";
       }
     } else {
       expense.gpayAccount = "";
       expense.otherAccount = "";
     }
   } else if (expense.paymentMethod === "gpay") {
-    if (updateData.gpayAccount !== undefined) expense.gpayAccount = updateData.gpayAccount;
+    if (updateData.gpayAccount !== undefined) {
+      expense.gpayAccount = updateData.gpayAccount;
+    }
+
     if (updateData.otherAccount !== undefined) {
-      expense.otherAccount = expense.gpayAccount === "other" ? updateData.otherAccount.trim() : "";
+      expense.otherAccount =
+        expense.gpayAccount === "other"
+          ? updateData.otherAccount.trim()
+          : "";
     }
   }
-  if (updateData.remark !== undefined) expense.remark = updateData.remark.trim();
 
-  // Compute exact field-level differences
+  if (updateData.remark !== undefined) {
+    expense.remark = updateData.remark.trim();
+  }
+
+  // Calculate exact field-level differences.
   const changes = getChangedFields(oldData, expense.toObject());
 
   if (Object.keys(changes).length > 0) {
+
+   // Synchronize linked Credit repayment.
+if (linkedCredit && linkedRepayment) {
+  const newRepaymentAmount = Number(expense.amount);
+
+  // Update repayment entry.
+  linkedRepayment.amount = newRepaymentAmount;
+  linkedRepayment.repaymentDate = expense.date;
+  linkedRepayment.paymentMethod = expense.paymentMethod;
+  linkedRepayment.gpayAccount = expense.gpayAccount || "";
+  linkedRepayment.otherAccount = expense.otherAccount || "";
+
+  // Recalculate total repayment from repayment history.
+  const newTotalRepaid = linkedCredit.repaymentHistory.reduce(
+    (total, repayment) =>
+      total + Number(repayment.amount || 0),
+    0
+  );
+
+  // Validate before saving linked records.
+  if (newTotalRepaid > Number(linkedCredit.borrowedAmount)) {
+    throw new Error(
+      "Total repayments cannot exceed the borrowed amount."
+    );
+  }
+
+  linkedCredit.totalRepaid = Number(newTotalRepaid.toFixed(2));
+
+  linkedCredit.balance = Number(
+    (
+      Number(linkedCredit.borrowedAmount) -
+      linkedCredit.totalRepaid
+    ).toFixed(2)
+  );
+
+  linkedCredit.status =
+    linkedCredit.balance === 0
+      ? "settled"
+      : linkedCredit.totalRepaid > 0
+        ? "partially_repaid"
+        : "active";
+
+  // Sync linked Payment record.
+  if (linkedRepayment.paymentId) {
+    const linkedPayment = await Payment.findOne({
+      _id: linkedRepayment.paymentId,
+      isDeleted: { $ne: true },
+    });
+
+    if (!linkedPayment) {
+      throw new Error("Linked repayment Payment record not found.");
+    }
+
+    linkedPayment.paidAmount = newRepaymentAmount;
+    linkedPayment.fees = newRepaymentAmount;
+    linkedPayment.paymentDate = expense.date;
+    linkedPayment.paymentMethod = expense.paymentMethod;
+    linkedPayment.gpayAccount = expense.gpayAccount || "";
+    linkedPayment.otherAccount = expense.otherAccount || "";
+
+    await linkedPayment.save();
+  }
+
+  await linkedCredit.save();
+}
+
+    // Save Expense edit history.
     expense.editHistory = expense.editHistory || [];
+
     expense.editHistory.push({
       editedBy: user._id,
       editedByName: user.name || "Admin",
@@ -269,9 +490,10 @@ export const updateExpenseRecord = async (id, updateData, user) => {
 
     await expense.save();
 
-    // Notify SuperAdmins
+    // Notify SuperAdmins.
     try {
       const changedFieldNames = Object.keys(changes).join(", ");
+
       await notifySuperAdmins({
         title: "Expense Record Edited",
         message: `${user.name || "Admin"} (${user.role}) edited expense #${expense._id.toString().slice(-6)} [${expense.category} - ₹${expense.amount}]: Changed ${changedFieldNames}.`,
@@ -279,7 +501,10 @@ export const updateExpenseRecord = async (id, updateData, user) => {
         link: "/superadmin",
       });
     } catch (notifErr) {
-      console.error("Error dispatching expense edit notification:", notifErr);
+      console.error(
+        "Error dispatching expense edit notification:",
+        notifErr
+      );
     }
   }
 
@@ -287,48 +512,155 @@ export const updateExpenseRecord = async (id, updateData, user) => {
 };
 
 /**
- * Soft delete an expense with audit log & SuperAdmin notification
+ * Soft delete an expense with audit log,
+ * Credit repayment synchronization & SuperAdmin notification.
  */
-export const deleteExpenseRecord = async (id, user) => {
-  const expense = await Expense.findOne({ _id: id, isDeleted: { $ne: true } });
+export const deleteExpenseRecord = async (id, user, reason) => {
+
+   const trimmedReason = (reason || "").trim();
+
+  if (trimmedReason.length < 4) {
+    throw new Error(
+      "Delete reason is required (minimum 4 characters)."
+    );
+  }
+  const expense = await Expense.findOne({
+    _id: id,
+    isDeleted: { $ne: true },
+  });
+
   if (!expense) {
     throw new Error("Expense record not found or already deleted");
   }
 
+ let linkedCredit = null;
+let linkedRepayment = null;
+const deletionTime = new Date();
+
+// Find linked Credit for Loan Payment.
+if (expense.category === "Loan Payment") {
+  linkedCredit = await Credit.findOne({
+    "repaymentHistory.expenseId": expense._id,
+  });
+
+  if (linkedCredit) {
+    // Find the exact repayment entry.
+    linkedRepayment = linkedCredit.repaymentHistory.find(
+      (repayment) =>
+        String(repayment.expenseId) === String(expense._id)
+    );
+
+    // Soft delete the linked Payment entry.
+    if (linkedRepayment?.paymentId) {
+      const linkedPayment = await Payment.findOne({
+        _id: linkedRepayment.paymentId,
+        isDeleted: { $ne: true },
+      });
+
+      if (linkedPayment) {
+        linkedPayment.isDeleted = true;
+        linkedPayment.deletedAt = deletionTime;
+        await linkedPayment.save();
+      }
+    }
+
+    // Remove only this repayment from Credit history.
+    linkedCredit.repaymentHistory =
+      linkedCredit.repaymentHistory.filter(
+        (repayment) =>
+          String(repayment.expenseId) !== String(expense._id)
+      );
+
+    // Recalculate total repayment.
+    const newTotalRepaid =
+      linkedCredit.repaymentHistory.reduce(
+        (total, repayment) =>
+          total + Number(repayment.amount || 0),
+        0
+      );
+
+    linkedCredit.totalRepaid = Number(
+      newTotalRepaid.toFixed(2)
+    );
+
+    // Recalculate pending balance.
+    linkedCredit.balance = Number(
+      (
+        Number(linkedCredit.borrowedAmount) -
+        linkedCredit.totalRepaid
+      ).toFixed(2)
+    );
+
+    // Update Credit status.
+    linkedCredit.status =
+      linkedCredit.balance === 0
+        ? "settled"
+        : linkedCredit.totalRepaid > 0
+          ? "partially_repaid"
+          : "active";
+
+    await linkedCredit.save();
+  }
+}
+
+  // Soft delete Expense.
   expense.isDeleted = true;
-  expense.deletedAt = new Date();
+  // expense.deletedAt = new Date();
+  expense.deletedAt = deletionTime;
   expense.deletedBy = user._id;
   expense.deletedByName = user.name || "Admin";
   expense.deletedByRole = user.role || "admin";
 
+  // Preserve Expense audit history.
   expense.editHistory = expense.editHistory || [];
+
   expense.editHistory.push({
     editedBy: user._id,
     editedByName: user.name || "Admin",
     editedByEmail: user.email || "",
     editedByRole: user.role || "admin",
     action: "delete",
+    reason: trimmedReason,
     changes: {
-      status: { from: "active", to: "deleted" },
-      deletedAmount: { from: expense.amount, to: 0 },
-      category: { from: expense.category, to: expense.category },
-      company: { from: expense.company, to: expense.company },
+      status: {
+        from: "active",
+        to: "deleted",
+      },
+      deletedAmount: {
+        from: expense.amount,
+        to: 0,
+      },
+      category: {
+        from: expense.category,
+        to: expense.category,
+      },
+      company: {
+        from: expense.company,
+        to: expense.company,
+      },
+       deleteReason: {
+        from: "",
+        to: trimmedReason,
+      },
     },
     timestamp: new Date(),
   });
 
   await expense.save();
 
-  // Notify SuperAdmins of deletion
+  // Notify SuperAdmins.
   try {
     await notifySuperAdmins({
       title: "Expense Record Deleted",
-      message: `${user.name || "Admin"} (${user.role}) deleted expense #${expense._id.toString().slice(-6)} of ₹${expense.amount} [${expense.category} - ${expense.company?.toUpperCase()}].`,
+      message: `${user.name || "Admin"} (${user.role}) deleted expense #${expense._id.toString().slice(-6)} of ₹${expense.amount} [${expense.category} - ${expense.company?.toUpperCase()}].Reason: ${trimmedReason}`,
       type: "audit",
       link: "/superadmin",
     });
   } catch (notifErr) {
-    console.error("Error dispatching expense delete notification:", notifErr);
+    console.error(
+      "Error dispatching expense delete notification:",
+      notifErr
+    );
   }
 
   return expense;
@@ -351,7 +683,14 @@ export const getFinancialOverviewData = async (query = {}) => {
   } = query;
 
   // 1. Build Base Filters
-  const paymentDateFilter = {};
+  // const paymentDateFilter = {};
+ const paymentDateFilter = {
+  isDeleted: { $ne: true },
+  $or: [
+    { category: { $ne: "credit" } },
+    { category: "credit", subCategory: { $ne: "Credit Repayment" } },
+  ],
+};
   const expenseDateFilter = { isDeleted: { $ne: true } };
 
   if (company && company !== "all") {

@@ -1,9 +1,11 @@
 import Payment from "../models/Payment.js";
 import Student from "../models/Student.js";
+import Credit from "../models/Credit.js";
 import { getChangedFields } from "../utils/getChangedFields.js";
 import { recordPaymentTransaction, calculateClientExpectedTotal } from "../services/paymentService.js";
 import { notifySuperAdmins } from "./notificationController.js";
 import { parseISTStartOfDay, parseISTEndOfDay, normalizeISTDate } from "../utils/dateUtils.js";
+import Expense from "../models/Expense.js";
 
 // In-memory cache to prevent duplicate multi-click submissions (within 3 seconds)
 const recentPaymentSubmissions = new Map();
@@ -112,7 +114,9 @@ export const getAllPayments = async (req, res) => {
   
   try {
     const { startDate, endDate, page, limit, clientId, category } = req.query;
-    const filter = {};
+    const filter = {
+  isDeleted: { $ne: true }
+};
 
     if (clientId) {
       filter.clientId = clientId;
@@ -138,6 +142,20 @@ export const getAllPayments = async (req, res) => {
 
     const payments = await Payment.find(filter).sort({ paymentDate: -1, createdAt: -1, _id: -1 }).lean();
     console.log("Payments found:", payments.length);
+
+    // Fetch linked Credit records
+const creditIds = payments
+  .filter(p => p.category === "credit" && p.creditId)
+  .map(p => p.creditId);
+
+const credits = creditIds.length
+  ? await Credit.find({ creditId: { $in: creditIds } }).lean()
+  : [];
+
+const creditMap = {};
+credits.forEach(credit => {
+  creditMap[credit.creditId] = credit;
+});
 
     if (!payments.length) {
       return res.status(200).json({
@@ -176,7 +194,12 @@ export const getAllPayments = async (req, res) => {
       if (formIds.length > 0) orConditions.push({ formId: { $in: formIds } });
       if (groupNos.length > 0) orConditions.push({ groupNo: { $in: groupNos } });
       
-      allRelatedPayments = await Payment.find({ $or: orConditions }).sort({ paymentDate: 1, createdAt: 1, _id: 1 });
+     allRelatedPayments = await Payment.find({
+  $and: [
+    { $or: orConditions },
+    { isDeleted: { $ne: true } }
+  ]
+}).sort({ paymentDate: 1, createdAt: 1, _id: 1 });
     }
 
     // Group all payments by student key (formId/groupNo) or clientId
@@ -203,7 +226,10 @@ export const getAllPayments = async (req, res) => {
 
     // Fetch all related client payments
     if (clientIds.length > 0) {
-      const allClientPayments = await Payment.find({ clientId: { $in: clientIds } }).sort({ paymentDate: 1, createdAt: 1, _id: 1 });
+const allClientPayments = await Payment.find({
+  clientId: { $in: clientIds },
+  isDeleted: { $ne: true }
+}).sort({ paymentDate: 1, createdAt: 1, _id: 1 });
       allClientPayments.forEach(p => {
         const key = p.clientId.toString();
         if (!paymentsByStudent[key]) paymentsByStudent[key] = [];
@@ -249,6 +275,21 @@ export const getAllPayments = async (req, res) => {
     const enhancedPayments = payments.map(p => {
       const paymentObj = typeof p.toObject === 'function' ? p.toObject() : { ...p };
       const pIdStr = paymentObj._id.toString();
+      // Attach linked Credit details
+if (paymentObj.category === "credit") {
+  const credit = creditMap[paymentObj.creditId];
+
+  if (credit) {
+    paymentObj.status = credit.status;
+    paymentObj.creditBalance = credit.balance;
+    paymentObj.creditBorrowedAmount = credit.borrowedAmount;
+    paymentObj.creditTotalRepaid = credit.totalRepaid;
+    paymentObj.lenderName = credit.lenderName;
+
+    // Individual repayment records
+    paymentObj.creditRepayments = credit.repaymentHistory || [];
+  }
+}
       const key = paymentObj.clientId ? paymentObj.clientId.toString() : (paymentObj.formId || paymentObj.groupNo || "").toLowerCase();
       const student = studentMap[key];
       const client = clientMap[key];
@@ -334,7 +375,7 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
       const clientRecord = await Client.findById(clientId);
       if (!clientRecord) return;
 
-      const payments = await Payment.find({ clientId });
+      const payments = await Payment.find({ clientId , isDeleted: { $ne: true } });
       const totalPaid = payments.reduce((sum, p) => sum + Math.max(0, (p.paidAmount || 0) - (p.refundedAmount || 0)), 0);
       const totalDiscount = payments.reduce((sum, p) => sum + (p.discount || 0), 0);
 
@@ -367,7 +408,10 @@ export const recalculateTargetPaymentInfo = async ({ formId, groupNo, clientId, 
       if (student.formId) filterConditions.push({ formId: student.formId });
       if (student.groupNo) filterConditions.push({ groupNo: student.groupNo });
 
-      const payments = filterConditions.length ? await Payment.find({ $or: filterConditions }) : [];
+      const payments = filterConditions.length ? await Payment.find({ $and: [
+        { $or: filterConditions },
+        { isDeleted: { $ne: true } }
+      ] }) : [];
       const totalPaid = payments.reduce((sum, p) => sum + Math.max(0, (p.paidAmount || 0) - (p.refundedAmount || 0)), 0);
       const totalDiscount = payments.reduce((sum, p) => sum + (p.discount || 0), 0);
       const balance = Math.max((student.fees || 0) - totalPaid - totalDiscount, 0);
@@ -540,58 +584,265 @@ export const updatePayment = async (req, res) => {
   }
 };
 
+
+
 export const deletePayment = async (req, res) => {
   try {
-    if (!req.user || (req.user.role !== "superAdmin" && req.user.role !== "superadmin")) {
-      return res.status(403).json({ message: "Access denied. Only Super Admin can delete payments." });
+    const userRole = (req.user?.role || "").toLowerCase();
+
+    if (!req.user || !["superadmin", "admin"].includes(userRole)) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Only Super Admin can delete payments."
+      });
     }
 
     const { id } = req.params;
+    const reason = String(req.body?.reason || "").trim();
+
+    if (reason.length < 4) {
+      return res.status(400).json({
+        success: false,
+        message: "Deletion reason is mandatory (minimum 4 characters)."
+      });
+    }
+
     const payment = await Payment.findById(id);
 
     if (!payment) {
-      return res.status(404).json({ message: "Payment record not found." });
-    }
-
-    if ((payment.refundedAmount && payment.refundedAmount > 0) || (payment.refundHistory && payment.refundHistory.length > 0)) {
-      return res.status(400).json({
+      return res.status(404).json({
         success: false,
-        message: "Cannot delete a payment that has processed refunds. Please revert active refunds first.",
+        message: "Payment record not found."
       });
     }
+
+    if (payment.isDeleted) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment is already deleted."
+      });
+    }
+
+    if (
+      (payment.refundedAmount && payment.refundedAmount > 0) ||
+      (payment.refundHistory && payment.refundHistory.length > 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot delete a payment that has processed refunds. Please revert active refunds first."
+      });
+    }
+
+    const deletedAt = new Date();
 
     const targetInfo = {
       formId: payment.formId,
       groupNo: payment.groupNo,
-      clientId: payment.clientId ? payment.clientId.toString() : null,
+      clientId: payment.clientId
+        ? payment.clientId.toString()
+        : null,
       category: payment.category
     };
 
     const deletedAmount = payment.paidAmount;
-    const targetDesc = payment.formId || payment.groupNo || 'Client';
+    const targetDesc =
+      payment.formId || payment.groupNo || payment.memberName || "Client";
 
-    await Payment.findByIdAndDelete(id);
+    // Credit deletion details for audit log.
+    let creditDeletionDetails = null;
 
+    // Only process linked Credit records.
+    if (payment.category === "credit") {
+      const creditConditions = [
+        { incomePaymentId: payment._id }
+      ];
+
+      if (payment.creditId) {
+        creditConditions.push({ creditId: payment.creditId });
+      }
+
+      const credit = await Credit.findOne({
+        $or: creditConditions
+      });
+
+      if (!credit) {
+        return res.status(404).json({
+          success: false,
+          message: "Linked Credit record not found. Payment was not deleted."
+        });
+      }
+
+    const repaymentHistory = credit.repaymentHistory || [];
+
+const expenseIds = [
+  ...new Set(
+    repaymentHistory
+      .map((item) => item.expenseId?.toString())
+      .filter(Boolean)
+  ),
+];
+
+// Find both new and old repayment Expense records.
+const repaymentExpenses = await Expense.find({
+  $or: [
+    { creditId: credit.creditId },
+    { _id: { $in: expenseIds } },
+  ],
+  isDeleted: { $ne: true },
+});
+      creditDeletionDetails = {
+        creditId: credit.creditId,
+        lenderName: credit.lenderName,
+        borrowedAmount: credit.borrowedAmount,
+        totalRepaid: credit.totalRepaid,
+        balance: credit.balance,
+         status: credit.status,
+        repaymentCount: repaymentHistory.length,
+        repaymentExpenseIds: expenseIds.map(id => id.toString())
+      };
+
+    // Soft-delete repayment Expenses without creating individual audit logs.
+await Expense.updateMany(
+  {
+    _id: { $in: repaymentExpenses.map(expense => expense._id) },
+    isDeleted: { $ne: true },
+  },
+  {
+    $set: {
+      isDeleted: true,
+      deletedAt,
+      deletedBy: req.user._id || req.user.id,
+      deletedByName: req.user.name || "SuperAdmin",
+      deletedByRole: req.user.role || "superAdmin",
+    },
+  }
+);
+
+      // Keep Credit record and reset only repayment details.
+      credit.totalRepaid = 0;
+      credit.balance = credit.borrowedAmount;
+      credit.status = "active";
+      credit.repaymentHistory = [];
+      credit.lastRepaymentSequence = 0;
+
+
+      await credit.save();
+
+      // Store before/after values for audit log.
+      creditDeletionDetails.newTotalRepaid = 0;
+      creditDeletionDetails.newBalance = credit.borrowedAmount;
+      creditDeletionDetails.newStatus = "active";
+
+      // Save one consolidated deletion audit log in the original Payment.
+const changes = {
+  isDeleted: {
+    from: false,
+    to: false
+  },
+  deletedAt: {
+    from: null,
+    to: deletedAt
+  },
+  creditRecord: {
+    from: {
+      borrowedAmount: creditDeletionDetails.borrowedAmount,
+      totalRepaid: creditDeletionDetails.totalRepaid,
+      balance: creditDeletionDetails.balance,
+    },
+    to: {
+      borrowedAmount: creditDeletionDetails.borrowedAmount,
+      totalRepaid: 0,
+      balance: credit.borrowedAmount,
+    }
+  },
+  repaymentExpenses: {
+    from: repaymentExpenses.length,
+    to: 0
+  }
+};
+
+payment.editHistory = payment.editHistory || [];
+
+payment.editHistory.push({
+  editedBy: req.user._id || req.user.id,
+  editedByName: req.user.name || "SuperAdmin",
+  editedByEmail: req.user.email || "",
+  editedByRole: req.user.role || "superAdmin",
+  reason,
+  changes,
+  action: "delete",
+  timestamp: deletedAt
+});
+
+await payment.save();
+    }
+
+    // Soft-delete only non-credit payments.
+// Keep original Borrowing Payment active.
+if (payment.category !== "credit") {
+  payment.isDeleted = true;
+  payment.deletedAt = deletedAt;
+
+  payment.editHistory = payment.editHistory || [];
+
+  const changes = {
+    isDeleted: {
+      from: false,
+      to: true
+    },
+    deletedAt: {
+      from: null,
+      to: deletedAt
+    }
+  };
+
+  payment.editHistory.push({
+    editedBy: req.user._id || req.user.id,
+    editedByName: req.user.name || "SuperAdmin",
+    editedByEmail: req.user.email || "",
+    editedByRole: req.user.role || "",
+    reason,
+    changes,
+    action: "delete",
+    timestamp: deletedAt
+  });
+
+  await payment.save();
+}
+    // Recalculate only Student / Client payment information.
     await recalculateTargetPaymentInfo(targetInfo);
 
-    // Notify SuperAdmins about payment deletion
+    // Notify SuperAdmins.
+    const creditMessage = creditDeletionDetails
+  ? ` Credit ID: ${creditDeletionDetails.creditId}, Lender: ${creditDeletionDetails.lenderName}, Borrowed: ₹${creditDeletionDetails.borrowedAmount}, Previous Repaid: ₹${creditDeletionDetails.totalRepaid}. Repayment details reset; Credit record retained.`
+  : "";
+
     await notifySuperAdmins({
       title: `Payment Deleted: ₹${deletedAmount} ⚠️`,
-      message: `${req.user?.name || 'Staff'} deleted payment #${id} of ₹${deletedAmount} for ${targetDesc}`,
+      message: `${req.user?.name || "SuperAdmin"} deleted payment #${id} of ₹${deletedAmount} for ${targetDesc}.${creditMessage} Reason: ${reason}`,
       type: "payment",
-      link: "/admin/students",
+      link: "edit-logs",
       excludeUser: req.user?._id
-
     });
 
     return res.status(200).json({
-      success: true,
-      message: "Payment deleted successfully"
-    });
+  success: true,
+  message: creditDeletionDetails
+    ? "Credit payment deleted and repayment details reset successfully."
+    : "Payment deleted successfully",
+  creditDeleted: false,
+  repaymentReset: Boolean(creditDeletionDetails)
+});
 
   } catch (error) {
     console.error("Error deleting payment:", error);
-    return res.status(500).json({ success: false, message: error.message });
+
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 };
+
+
 
