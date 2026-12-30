@@ -252,10 +252,15 @@ const handleOpenEditModal = (credit) => {
       const res = await api.get("/credits", { params });
       if (res.data?.success) {
         setCredits(res.data.data || []);
-        if (res.data.pagination) {
-          setTotalPages(res.data.pagination.totalPages || 1);
-          setTotalItems(res.data.pagination.totalItems || 0);
-        }
+        // if (res.data.pagination) {
+        //   setTotalPages(res.data.pagination.totalPages || 1);
+        //   setTotalItems(res.data.pagination.totalItems || 0);
+        // }
+           if (res.data?.success) {
+             setCredits(res.data.data || []);
+             setTotalPages(res.data.totalPages || 1);
+             setTotalItems(res.data.total || 0);
+          }
       }
     } catch (err) {
       console.error("Failed to fetch credits:", err);
