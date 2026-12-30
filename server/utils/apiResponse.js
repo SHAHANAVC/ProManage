@@ -40,6 +40,13 @@ export const sendPaginated = (
     totalPages,
     currentPage: parseInt(page, 10),
     data: items,
+    pagination: {
+      total,
+      totalItems: total,
+      totalPages,
+      page: parseInt(page, 10),
+      limit,
+    },
   });
 };
 
